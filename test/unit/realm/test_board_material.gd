@@ -43,3 +43,15 @@ func test_the_width_cannot_be_dialled_past_the_hex_in_the_inspector() -> void:
 	var ceiling: float = (widths[0]["hint_string"] as String).split(",")[1].to_float()
 	assert_lt(ceiling, HexCoordinates.CIRCUMRADIUS * sqrt(3.0) / 2.0)
 
+
+
+## The riser's grout runs down the hex's vertical corner edges, and a corner is where the
+## boundary reaches the circumradius rather than the inradius.
+## https://github.com/snackpackgames/cosmicparade/issues/163
+func test_the_riser_grout_finds_the_corners_circumradius_puts_it_at() -> void:
+	assert_almost_eq(
+		BoardMaterial.create_ground().get_shader_parameter("hex_circumradius") as float,
+		HexCoordinates.CIRCUMRADIUS,
+		0.0001,
+		"the corner band must follow CIRCUMRADIUS, not a copied number"
+	)

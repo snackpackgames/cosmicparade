@@ -17,11 +17,33 @@ mosaic has between tesserae (`adr/0001`).
 - The hex size stays sourced from `HexCoordinates.CIRCUMRADIUS`, which its own doc calls
   the single source of truth.
 
-## Non-goals
+## Revision, same day
 
-- The risers (the vertical side faces). A raised hex's sides already read as separate
-  planes under the lighting from #160. Grouting them needs a different edge test and can
-  come later.
+Two changes after seeing it render. `grout_width` halved, 0.08 to 0.04. And the risers are
+in scope after all — see "The risers" below, which replaces their entry under Non-goals.
+
+## The risers
+
+A side face needs a different question asked of it. `reach` is degenerate there: every
+fragment of a riser sits exactly on the hex boundary, so it equals `hex_inradius` across the
+whole wall. What bounds a wall is its two vertical corner edges and its lip.
+
+**Corners.** On the boundary, how far a point reaches from the centre runs from the inradius
+halfway along an edge up to the circumradius at a corner, and it falls by about half the
+distance walked away from that corner. So a threshold half a width in from the circumradius
+gives a band one width wide along the edge, matching the lid's. That needs `hex_circumradius`
+as a second uniform, set from `CIRCUMRADIUS` like the first.
+
+**The lip.** The shader cannot know how tall this hex stands: one material serves every space
+on the board, so the top height cannot be a uniform. `HexSpace._add_vertex` carries each
+vertex's drop below its own top face in **UV2** instead, and the lip is where that drop is
+under one grout width. This is the one geometry change the design otherwise avoids, and it is
+additive — a channel, not a reordering, so it cannot recur #150 or #161.
+
+**Not the bottom.** A riser runs down to `BASE_Y = -2.0`, far below anything visible; where a
+wall meets the ground in front of it, the lower hex's own lid band already draws the line.
+
+## Non-goals
 - Furniture prisms. `FurnitureView` happens to borrow `BoardMaterial.create()`, but a
   multi-hex piece is one object; whether its internal hex seams should show is a separate
   look decision, not this one.
@@ -117,7 +139,8 @@ one.
 
 ## My calls, not theirs
 
-- `grout_width` defaults to 0.08 — about a third of a tessera.
+- `grout_width` defaults to 0.04 (revised down from 0.08), so the seam between two
+  neighbours is 0.08 against a 0.25-unit tessera.
 - `grout_color` defaults to a dark violet-grey, lit rather than unshaded, so grout darkens
   with the ground it sits in instead of punching through the shadows from #160.
 - `hex_inradius` is a uniform rather than a shader constant, so `CIRCUMRADIUS` stays the one

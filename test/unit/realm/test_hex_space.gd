@@ -182,3 +182,30 @@ func test_raising_a_hex_does_not_move_its_top_face_sideways() -> void:
 	for i in 18:
 		assert_almost_eq(raised_vertices[i].x, flat_vertices[i].x, 0.0001)
 		assert_almost_eq(raised_vertices[i].z, flat_vertices[i].z, 0.0001)
+
+
+## The risers carry their own grout, and the shader cannot know how tall this hex stands: one
+## material serves the whole board, so the top height cannot be a uniform. UV2 carries how far
+## each vertex sits below its own hex's top face instead, which is what lets the band find the
+## lip of a wall. https://github.com/snackpackgames/cosmicparade/issues/163
+func test_uv2_carries_how_far_each_vertex_falls_below_the_top_face() -> void:
+	var space := _space(Vector2i(-1, 2), 3)
+	var arrays: Array = space.get_node("MeshInstance3D").mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var drops: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	var top := Elevation.height_for_depth(3)
+	assert_eq(drops.size(), vertices.size(), "every vertex needs its own drop")
+	for i in vertices.size():
+		assert_almost_eq(
+			drops[i].x, top - vertices[i].y, 0.0001, "vertex %d carries the wrong drop" % i
+		)
+
+
+func test_the_top_face_falls_no_distance_at_all_below_itself() -> void:
+	var space := _space(Vector2i.ZERO, 2)
+	var arrays: Array = space.get_node("MeshInstance3D").mesh.surface_get_arrays(0)
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var drops: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	for i in normals.size():
+		if normals[i].y > 0.5:
+			assert_almost_eq(drops[i].x, 0.0, 0.0001, "top vertex %d should not fall" % i)

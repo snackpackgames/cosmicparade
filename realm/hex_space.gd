@@ -119,8 +119,14 @@ func _build_mesh() -> ArrayMesh:
 
 
 # UVs come from world position so the tessera pattern runs across the board.
+#
+# UV2 carries how far this vertex falls below the hex's own top face, which is what lets
+# `hex_surface.gdshader` grout the lip of a riser. It cannot be a uniform: one material serves
+# every space on the board, so the shader has no way to know how tall this particular hex
+# stands. https://github.com/snackpackgames/cosmicparade/issues/163
 func _add_vertex(tool: SurfaceTool, vertex: Vector3, normal: Vector3) -> void:
 	var world := vertex + HexCoordinates.center_of(hex)
 	tool.set_normal(normal)
 	tool.set_uv(Vector2(world.x, world.z) * UV_SCALE)
+	tool.set_uv2(Vector2(_top_height - vertex.y, 0.0))
 	tool.add_vertex(vertex)

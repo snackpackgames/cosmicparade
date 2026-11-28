@@ -14,8 +14,13 @@ shader_type spatial;
 
 #include "res://common/surface_sampler.gdshaderinc"
 
-// Distance from a hex's centre to the middle of an edge. Set from CIRCUMRADIUS, never here.
+// Distance from a hex's centre to the middle of an edge, and to a corner. Both are set from
+// CIRCUMRADIUS, never here. The lid's band is measured against the first, a riser's vertical
+// corner edges against the second: a point on the hex boundary sits at the inradius halfway
+// along an edge and at the circumradius at a corner, so how far out it reaches is what says
+// whether it is near a corner.
 uniform float hex_inradius;
+uniform float hex_circumradius;
 // How far in from the rim the band reaches, in world units. The seam between two neighbours
 // is twice this, since each hex draws its own half; the board's outer rim is therefore half
 // as wide as an interior seam, which is accepted -- telling rim from interior would need
@@ -28,11 +33,16 @@ uniform vec3 grout_color : source_color;
 // vertex's model-space xz is already its offset from the hex centre.
 varying vec3 local_vertex;
 varying vec3 local_normal;
+// How far this fragment falls below its own hex's top face, carried in UV2 by
+// `HexSpace._add_vertex`. One material serves the whole board, so the hex's height cannot be
+// a uniform and the mesh has to say it.
+varying float drop;
 
 
 void vertex() {
 	local_vertex = VERTEX;
 	local_normal = NORMAL;
+	drop = UV2.x;
 }
 
 
@@ -50,12 +60,26 @@ void fragment() {
 			abs(dot(point, vec2(0.866025404, 0.5))),
 			max(abs(point.y), abs(dot(point, vec2(0.866025404, -0.5)))));
 	// `step`, not `smoothstep`: a soft band would blur against the nearest-filtered tesserae.
-	float band = step(hex_inradius - grout_width, reach);
-	// Load-bearing, not an optimisation. Every fragment of a riser sits *exactly* on the hex
-	// boundary, so `reach` equals `hex_inradius` there and the band would swallow the whole
-	// side face -- and speckle it, at that equality. The top fan carries straight-up normals
-	// and the risers carry horizontal ones, and no triangle mixes the two, so this is 1 or 0
-	// per face and never in between. `test_hex_space.gd` pins that mesh invariant.
+	float lid = step(hex_inradius - grout_width, reach);
+
+	// A riser needs a different question asked of it. `reach` is no use there -- every fragment
+	// of a side face sits exactly on the hex boundary, so it equals `hex_inradius` across the
+	// whole wall. What bounds a wall instead is its two vertical corner edges and its lip.
+	//
+	// On the boundary, how far a point reaches from the centre runs from the inradius halfway
+	// along an edge up to the circumradius at a corner, and it falls by about half the distance
+	// walked away from that corner -- so a threshold half a width in from the circumradius
+	// gives a band one width wide along the edge, matching the lid's.
+	float corner = step(hex_circumradius - grout_width * 0.5, length(point));
+	float lip = step(drop, grout_width);
+	float wall = max(corner, lip);
+
+	// Which question to ask. This is the same gate that used to switch grout off entirely on a
+	// riser, and it is still load-bearing: `reach` is degenerate on a side face, so asking the
+	// lid's question there would swallow the whole wall and speckle it at the equality. The top
+	// fan carries straight-up normals and the risers carry horizontal ones, and no triangle
+	// mixes the two, so this is 1 or 0 per face and never in between. `test_hex_space.gd` pins
+	// that mesh invariant.
 	float top = step(0.5, local_normal.y);
-	ALBEDO = mix(texture(albedo_texture, UV).rgb, grout_color, band * top);
+	ALBEDO = mix(texture(albedo_texture, UV).rgb, grout_color, mix(wall, lid, top));
 }

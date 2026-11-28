@@ -15,7 +15,7 @@ extends RefCounted
 ## defaulted uniform could not be tested either.
 
 const TEXTURE_SIZE := 8
-const GROUT_WIDTH := 0.08
+const GROUT_WIDTH := 0.04
 const GROUT_COLOR := Color(0.14, 0.12, 0.2)
 
 
@@ -30,6 +30,7 @@ static func create_ground() -> ShaderMaterial:
 	material.set_shader_parameter(
 		"hex_inradius", HexCoordinates.CIRCUMRADIUS * sqrt(3.0) / 2.0
 	)
+	material.set_shader_parameter("hex_circumradius", HexCoordinates.CIRCUMRADIUS)
 	material.set_shader_parameter("grout_width", GROUT_WIDTH)
 	material.set_shader_parameter("grout_color", GROUT_COLOR)
 	return material
