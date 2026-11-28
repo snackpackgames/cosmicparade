@@ -43,7 +43,7 @@ func _ready() -> void:
 
 
 func build(hexes: Array[Vector2i]) -> void:
-	_material = BoardMaterial.create()
+	_material = BoardMaterial.create_ground()
 	for hex in hexes:
 		_add_space(hex)
 
@@ -100,7 +100,7 @@ func _preview_hexes() -> Array[Vector2i]:
 ## `@onready`, so neither `configure` nor `set_depth` can run before it is in the tree.
 func _add_space(hex: Vector2i) -> void:
 	if _material == null:
-		_material = BoardMaterial.create()
+		_material = BoardMaterial.create_ground()
 	var space: HexSpace = HEX_SPACE.instantiate()
 	add_child(space)
 	space.configure(hex, _material)

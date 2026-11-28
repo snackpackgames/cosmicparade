@@ -38,7 +38,7 @@ var _material: Material
 ## https://github.com/snackpackgames/cosmicparade/issues/148
 func _ready() -> void:
 	if Engine.is_editor_hint() and get_tree().edited_scene_root == self:
-		configure(Vector2i.ZERO, BoardMaterial.create())
+		configure(Vector2i.ZERO, BoardMaterial.create_ground())
 		set_depth(0)
 
 
