@@ -8,3 +8,38 @@ func test_it_uses_the_shared_surface_shader() -> void:
 
 func test_it_supplies_the_albedo_texture_the_shader_samples() -> void:
 	assert_not_null(BoardMaterial.create().get_shader_parameter("albedo_texture"))
+
+
+func test_the_ground_uses_the_hex_shader_that_grouts_its_edges() -> void:
+	var material := BoardMaterial.create_ground()
+	assert_eq(material.shader, load("res://realm/hex_surface.gdshader"))
+	assert_not_null(material.get_shader_parameter("albedo_texture"))
+
+
+func test_the_grout_sits_at_the_hex_edge_circumradius_puts_it_at() -> void:
+	var material := BoardMaterial.create_ground()
+	assert_almost_eq(
+		material.get_shader_parameter("hex_inradius") as float,
+		HexCoordinates.CIRCUMRADIUS * sqrt(3.0) / 2.0,
+		0.0001,
+		"the band must follow CIRCUMRADIUS, not a copied number"
+	)
+
+
+func test_the_grout_is_narrower_than_the_hex_so_it_reads_as_a_band() -> void:
+	var material := BoardMaterial.create_ground()
+	assert_lt(
+		material.get_shader_parameter("grout_width") as float,
+		material.get_shader_parameter("hex_inradius") as float,
+		"a band as wide as the inradius grouts the whole hex"
+	)
+
+
+func test_the_width_cannot_be_dialled_past_the_hex_in_the_inspector() -> void:
+	var shader: Shader = BoardMaterial.create_ground().shader
+	var widths: Array = RenderingServer.get_shader_parameter_list(shader.get_rid()).filter(
+		func(parameter: Dictionary) -> bool: return parameter["name"] == "grout_width"
+	)
+	var ceiling: float = (widths[0]["hint_string"] as String).split(",")[1].to_float()
+	assert_lt(ceiling, HexCoordinates.CIRCUMRADIUS * sqrt(3.0) / 2.0)
+
