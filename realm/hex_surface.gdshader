@@ -26,6 +26,10 @@ uniform float hex_circumradius;
 // as wide as an interior seam, which is accepted -- telling rim from interior would need
 // per-hex data the board does not otherwise carry.
 uniform float grout_width : hint_range(0.0, 0.3);
+// The risers get their own, wider: a lid is seen nearly face-on from the realm's camera and
+// projects at close to its full width, while a riser is seen edge-on and its band compresses
+// with the wall, so the lid's number reads as a hairline there.
+uniform float riser_grout_width : hint_range(0.0, 0.3);
 uniform vec3 grout_color : source_color;
 
 // `VERTEX` and `NORMAL` are in model space in `vertex()` but view space in `fragment()`, and
@@ -70,8 +74,8 @@ void fragment() {
 	// along an edge up to the circumradius at a corner, and it falls by about half the distance
 	// walked away from that corner -- so a threshold half a width in from the circumradius
 	// gives a band one width wide along the edge, matching the lid's.
-	float corner = step(hex_circumradius - grout_width * 0.5, length(point));
-	float lip = step(drop, grout_width);
+	float corner = step(hex_circumradius - riser_grout_width * 0.5, length(point));
+	float lip = step(drop, riser_grout_width);
 	float wall = max(corner, lip);
 
 	// Which question to ask. This is the same gate that used to switch grout off entirely on a

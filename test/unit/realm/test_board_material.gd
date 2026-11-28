@@ -55,3 +55,21 @@ func test_the_riser_grout_finds_the_corners_circumradius_puts_it_at() -> void:
 		0.0001,
 		"the corner band must follow CIRCUMRADIUS, not a copied number"
 	)
+
+
+## The risers carry a wider band than the lids. A lid is seen nearly face-on from the realm's
+## camera and projects at close to its full width; a riser is seen edge-on and its band
+## compresses with the wall, so the same number reads as a hairline there.
+## https://github.com/snackpackgames/cosmicparade/issues/163
+func test_the_risers_carry_a_wider_band_than_the_lids() -> void:
+	var material := BoardMaterial.create_ground()
+	assert_gt(
+		material.get_shader_parameter("riser_grout_width") as float,
+		material.get_shader_parameter("grout_width") as float,
+		"a riser band the width of a lid's reads as a hairline at the camera's angle"
+	)
+	assert_lt(
+		material.get_shader_parameter("riser_grout_width") as float,
+		material.get_shader_parameter("hex_inradius") as float,
+		"a band as wide as the inradius grouts the whole wall"
+	)

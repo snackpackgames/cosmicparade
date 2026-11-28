@@ -43,6 +43,13 @@ additive — a channel, not a reordering, so it cannot recur #150 or #161.
 **Not the bottom.** A riser runs down to `BASE_Y = -2.0`, far below anything visible; where a
 wall meets the ground in front of it, the lower hex's own lid band already draws the line.
 
+**A riser's band is wider than a lid's**, `RISER_GROUT_WIDTH = 0.09` against `0.04`. Not a
+taste call: from the realm's camera a lid is seen nearly face-on and its seam projects at
+close to full width, while a riser is seen edge-on and its band compresses along with the
+wall. Measured across the board's rim skirt at the scene's own camera, the dividing bands run
+1-4 px at the lid's width and 3-10 px at the riser's. At the lid's width the skirt reads as
+one continuous ribbon, which is the thing this is for.
+
 ## Non-goals
 - Furniture prisms. `FurnitureView` happens to borrow `BoardMaterial.create()`, but a
   multi-hex piece is one object; whether its internal hex seams should show is a separate

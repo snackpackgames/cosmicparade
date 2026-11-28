@@ -16,6 +16,9 @@ extends RefCounted
 
 const TEXTURE_SIZE := 8
 const GROUT_WIDTH := 0.04
+## Wider than the lids': a riser is seen edge-on from the realm's camera, so its band
+## compresses with the wall where a lid's projects at close to full width.
+const RISER_GROUT_WIDTH := 0.09
 const GROUT_COLOR := Color(0.14, 0.12, 0.2)
 
 
@@ -32,6 +35,7 @@ static func create_ground() -> ShaderMaterial:
 	)
 	material.set_shader_parameter("hex_circumradius", HexCoordinates.CIRCUMRADIUS)
 	material.set_shader_parameter("grout_width", GROUT_WIDTH)
+	material.set_shader_parameter("riser_grout_width", RISER_GROUT_WIDTH)
 	material.set_shader_parameter("grout_color", GROUT_COLOR)
 	return material
 
