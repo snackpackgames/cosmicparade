@@ -129,3 +129,83 @@ func test_changing_depth_replaces_the_geometry_rather_than_adding_to_it() -> voi
 	space.set_depth(4)
 	assert_eq(space.get_child_count(), before)
 	assert_almost_eq(space.top_height(), Elevation.height_for_depth(4), 0.0001)
+
+
+## The grout band in `realm/hex_surface.gdshader` is gated on the model-space normal's `y`,
+## because every fragment of a riser sits exactly on the hex boundary and the band would
+## otherwise swallow the whole side face -- and speckle it, at that exact equality. The gate
+## only works while the top fan carries `Vector3.UP` and the risers carry horizontal normals,
+## so this pins the mesh invariant the shader leans on.
+## https://github.com/snackpackgames/cosmicparade/issues/163
+func test_the_top_face_is_the_only_part_the_grout_gate_lets_through() -> void:
+	var space := _space(Vector2i(1, -2), 2)
+	var mesh: ArrayMesh = space.get_node("MeshInstance3D").mesh
+	var arrays: Array = mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var top := Elevation.height_for_depth(2)
+	for i in vertices.size():
+		# `0.5` is the gate's own threshold, so this asks the mesh the question the shader asks.
+		var lets_grout_through := normals[i].y > 0.5
+		if lets_grout_through:
+			# Not an exact `Vector3.UP` comparison: `ArrayMesh` stores normals compressed, so a
+			# vertex authored as straight up reads back about 1.5e-5 off it. That is nowhere near
+			# the gate's threshold, which is the whole point -- but it is not equality.
+			assert_almost_eq(
+				normals[i].y, 1.0, 0.001, "vertex %d: a top normal must point up" % i
+			)
+			assert_lt(
+				Vector2(normals[i].x, normals[i].z).length(),
+				0.001,
+				"vertex %d: a top normal must not lean" % i
+			)
+			assert_almost_eq(
+				vertices[i].y, top, 0.0001, "vertex %d is grouted but not on the top face" % i
+			)
+		else:
+			assert_almost_eq(
+				normals[i].y, 0.0, 0.0001, "vertex %d: a riser normal must be horizontal" % i
+			)
+
+
+## The shader reads only `xz`, so a hex has to keep its footprint as it rises or a raised hex
+## would lose its grout. https://github.com/snackpackgames/cosmicparade/issues/163
+func test_raising_a_hex_does_not_move_its_top_face_sideways() -> void:
+	var flat := _space(Vector2i.ZERO, 0)
+	var raised := _space(Vector2i.ZERO, 4)
+	var flat_vertices: PackedVector3Array = (
+		flat.get_node("MeshInstance3D").mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	)
+	var raised_vertices: PackedVector3Array = (
+		raised.get_node("MeshInstance3D").mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	)
+	for i in 18:
+		assert_almost_eq(raised_vertices[i].x, flat_vertices[i].x, 0.0001)
+		assert_almost_eq(raised_vertices[i].z, flat_vertices[i].z, 0.0001)
+
+
+## The risers carry their own grout, and the shader cannot know how tall this hex stands: one
+## material serves the whole board, so the top height cannot be a uniform. UV2 carries how far
+## each vertex sits below its own hex's top face instead, which is what lets the band find the
+## lip of a wall. https://github.com/snackpackgames/cosmicparade/issues/163
+func test_uv2_carries_how_far_each_vertex_falls_below_the_top_face() -> void:
+	var space := _space(Vector2i(-1, 2), 3)
+	var arrays: Array = space.get_node("MeshInstance3D").mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var drops: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	var top := Elevation.height_for_depth(3)
+	assert_eq(drops.size(), vertices.size(), "every vertex needs its own drop")
+	for i in vertices.size():
+		assert_almost_eq(
+			drops[i].x, top - vertices[i].y, 0.0001, "vertex %d carries the wrong drop" % i
+		)
+
+
+func test_the_top_face_falls_no_distance_at_all_below_itself() -> void:
+	var space := _space(Vector2i.ZERO, 2)
+	var arrays: Array = space.get_node("MeshInstance3D").mesh.surface_get_arrays(0)
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var drops: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	for i in normals.size():
+		if normals[i].y > 0.5:
+			assert_almost_eq(drops[i].x, 0.0, 0.0001, "top vertex %d should not fall" % i)

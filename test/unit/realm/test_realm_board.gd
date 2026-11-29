@@ -6,6 +6,7 @@ const HEXES: Array[Vector2i] = [Vector2i.ZERO, Vector2i(1, 0), Vector2i(0, 1)]
 # HEXES with the one hex a Swell brings. Spelt out because adding two typed arrays
 # yields an untyped one, which set_hexes refuses.
 const GROWN: Array[Vector2i] = [Vector2i.ZERO, Vector2i(1, 0), Vector2i(0, 1), Vector2i(5, 0)]
+const GROUND_SHADER := preload("res://realm/hex_surface.gdshader")
 
 
 func _board(zones: Array[InfluenceZone]) -> RealmBoard:
@@ -165,3 +166,26 @@ func test_the_preview_draws_the_core_at_the_radius_it_was_given() -> void:
 	assert_eq(board._preview_hexes().size(), 91, "the concentric ceiling")
 	board.preview_in_editor = false
 	assert_eq(board._preview_hexes().size(), 0, "switched off, it draws nothing")
+
+
+## The ground's own shader, not the shared one: it is what draws grout along every hex edge,
+## without which two neighbours at the same height read as one surface.
+## https://github.com/snackpackgames/cosmicparade/issues/163
+func test_every_space_it_builds_wears_the_grouted_ground_material() -> void:
+	var board := _board([] as Array[InfluenceZone])
+	for hex: Vector2i in HEXES:
+		var instance: MeshInstance3D = board.hex_space(hex).get_node("MeshInstance3D")
+		assert_eq(
+			(instance.material_override as ShaderMaterial).shader,
+			GROUND_SHADER,
+			"hex %s is not grouted" % hex
+		)
+
+
+# Reaches `_add_space` with no material built yet, which is the path an editor preview takes:
+# `set_hexes` without a `build` before it.
+func test_a_space_added_without_a_build_first_is_grouted_too() -> void:
+	var board: RealmBoard = add_child_autofree(RealmBoard.new())
+	board.set_hexes([Vector2i(3, -1)] as Array[Vector2i])
+	var instance: MeshInstance3D = board.hex_space(Vector2i(3, -1)).get_node("MeshInstance3D")
+	assert_eq((instance.material_override as ShaderMaterial).shader, GROUND_SHADER)

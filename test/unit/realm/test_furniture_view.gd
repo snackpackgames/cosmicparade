@@ -114,3 +114,24 @@ func test_every_face_of_the_ghost_is_wound_so_it_is_not_culled() -> void:
 	var view: FurnitureView = add_child_autofree(FurnitureView.new())
 	view.show_ghost([Vector2i.ZERO] as Array[Vector2i], true, [] as Array[InfluenceZone])
 	_assert_wound_outward(_mesh_of(view.get_child(0)), "ghost")
+
+
+## A prism is a hex too, but inset by `FurnitureView.PRISM_INSET`, so the board's inradius
+## would band the middle of a prism's face instead of its rim. Furniture keeps the plain
+## surface until someone decides what a multi-hex piece's internal seams should look like.
+## https://github.com/snackpackgames/cosmicparade/issues/163
+func test_a_placed_piece_is_not_grouted_at_the_board_hex_radius() -> void:
+	var view: FurnitureView = add_child_autofree(FurnitureView.new())
+	var placement := _stool_placement()
+	view.show_placements([placement], [] as Array[InfluenceZone])
+	assert_eq(
+		_material_of(view.body_for(placement)).shader,
+		load("res://common/surface.gdshader")
+	)
+
+
+func _material_of(root: Node3D) -> ShaderMaterial:
+	for child in root.get_children():
+		if child is MeshInstance3D:
+			return (child as MeshInstance3D).material_override as ShaderMaterial
+	return null
