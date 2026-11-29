@@ -113,7 +113,7 @@ Screens live under `ui/` (`ui/title/`, `ui/character_creation/`); `realm/realm.t
 | Structural directory | Holds | `test/unit/` mirror |
 |---|---|---|
 | `addons/` | Third-party plugins (GUT). Excluded from lint | No |
-| `assets/` | Imported assets, mirroring system names; `.import` sidecars committed | No |
+| `assets/` | Imported assets, mirroring system names; `.import` sidecars committed. Art **sources** live here beside their bakes — `assets/realm/cobble.ptex` is a Material Maker graph Godot never imports, re-baked with `scripts/bake-materials.sh` | No |
 | `common/` | Cross-cutting source (scripts and shaders) used by more than one system and owned by none | Yes |
 | `data/` | Authored `.tres`, as `data/<system>/<type>/<instance>.tres` | No |
 | `documentation/` | `adr/`, `agents/`, `plans/` | No |

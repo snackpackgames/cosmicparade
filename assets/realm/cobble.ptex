@@ -1,0 +1,475 @@
+{
+	"type": "graph",
+	"label": "Graph",
+	"name": "cobble",
+	"node_position": {
+		"x": 0,
+		"y": 0
+	},
+	"parameters": {},
+	"nodes": [
+		{
+			"name": "voronoi_0",
+			"type": "voronoi",
+			"node_position": {
+				"x": -900,
+				"y": 0
+			},
+			"parameters": {
+				"scale_x": 6,
+				"scale_y": 6,
+				"stretch_x": 1,
+				"stretch_y": 1,
+				"intensity": 1,
+				"randomness": 1
+			}
+		},
+		{
+			"name": "height",
+			"type": "colorize",
+			"node_position": {
+				"x": -700,
+				"y": 160
+			},
+			"parameters": {
+				"gradient": {
+					"type": "Gradient",
+					"interpolation": 1,
+					"points": [
+						{
+							"pos": 0.0,
+							"r": 0.0,
+							"g": 0.0,
+							"b": 0.0,
+							"a": 1
+						},
+						{
+							"pos": 0.075,
+							"r": 0.3,
+							"g": 0.3,
+							"b": 0.3,
+							"a": 1
+						},
+						{
+							"pos": 0.375,
+							"r": 1.0,
+							"g": 1.0,
+							"b": 1.0,
+							"a": 1
+						}
+					]
+				}
+			}
+		},
+		{
+			"name": "normal_map_0",
+			"type": "normal_map",
+			"node_position": {
+				"x": -480,
+				"y": 230
+			},
+			"parameters": {
+				"amount": 0.5,
+				"param0": 11,
+				"param1": 0.99,
+				"param2": 0,
+				"param3": 0,
+				"param4": 1,
+				"size": 11
+			}
+		},
+		{
+			"name": "stone_mask",
+			"type": "colorize",
+			"node_position": {
+				"x": -700,
+				"y": -60
+			},
+			"parameters": {
+				"gradient": {
+					"type": "Gradient",
+					"interpolation": 1,
+					"points": [
+						{
+							"pos": 0.04125,
+							"r": 0.0,
+							"g": 0.0,
+							"b": 0.0,
+							"a": 1
+						},
+						{
+							"pos": 0.075,
+							"r": 1.0,
+							"g": 1.0,
+							"b": 1.0,
+							"a": 1
+						}
+					]
+				}
+			}
+		},
+		{
+			"name": "decompose_0",
+			"type": "decompose",
+			"node_position": {
+				"x": -880,
+				"y": -230
+			},
+			"parameters": {}
+		},
+		{
+			"name": "quantize_0",
+			"type": "quantize",
+			"node_position": {
+				"x": -700,
+				"y": -230
+			},
+			"parameters": {
+				"steps": 6
+			}
+		},
+		{
+			"name": "stone_tint",
+			"type": "colorize",
+			"node_position": {
+				"x": -520,
+				"y": -230
+			},
+			"parameters": {
+				"gradient": {
+					"type": "Gradient",
+					"interpolation": 1,
+					"points": [
+						{
+							"pos": 0.0,
+							"r": 0.26,
+							"g": 0.25,
+							"b": 0.34,
+							"a": 1
+						},
+						{
+							"pos": 0.16656666666666667,
+							"r": 0.26,
+							"g": 0.25,
+							"b": 0.34,
+							"a": 1
+						},
+						{
+							"pos": 0.16666666666666666,
+							"r": 0.34,
+							"g": 0.32,
+							"b": 0.42,
+							"a": 1
+						},
+						{
+							"pos": 0.3332333333333333,
+							"r": 0.34,
+							"g": 0.32,
+							"b": 0.42,
+							"a": 1
+						},
+						{
+							"pos": 0.3333333333333333,
+							"r": 0.32,
+							"g": 0.36,
+							"b": 0.48,
+							"a": 1
+						},
+						{
+							"pos": 0.4999,
+							"r": 0.32,
+							"g": 0.36,
+							"b": 0.48,
+							"a": 1
+						},
+						{
+							"pos": 0.5,
+							"r": 0.44,
+							"g": 0.42,
+							"b": 0.52,
+							"a": 1
+						},
+						{
+							"pos": 0.6665666666666666,
+							"r": 0.44,
+							"g": 0.42,
+							"b": 0.52,
+							"a": 1
+						},
+						{
+							"pos": 0.6666666666666666,
+							"r": 0.46,
+							"g": 0.4,
+							"b": 0.42,
+							"a": 1
+						},
+						{
+							"pos": 0.8332333333333334,
+							"r": 0.46,
+							"g": 0.4,
+							"b": 0.42,
+							"a": 1
+						},
+						{
+							"pos": 0.8333333333333334,
+							"r": 0.58,
+							"g": 0.56,
+							"b": 0.64,
+							"a": 1
+						},
+						{
+							"pos": 0.9999,
+							"r": 0.58,
+							"g": 0.56,
+							"b": 0.64,
+							"a": 1
+						}
+					]
+				}
+			}
+		},
+		{
+			"name": "mortar",
+			"type": "uniform",
+			"node_position": {
+				"x": -520,
+				"y": -140
+			},
+			"parameters": {
+				"color": {
+					"type": "Color",
+					"r": 0.055,
+					"g": 0.045,
+					"b": 0.105,
+					"a": 1.0
+				}
+			}
+		},
+		{
+			"name": "blend_0",
+			"type": "blend",
+			"node_position": {
+				"x": -330,
+				"y": -160
+			},
+			"parameters": {
+				"blend_type": 0,
+				"amount": 1
+			}
+		},
+		{
+			"name": "emission",
+			"type": "colorize",
+			"node_position": {
+				"x": -700,
+				"y": 330
+			},
+			"parameters": {
+				"gradient": {
+					"type": "Gradient",
+					"interpolation": 1,
+					"points": [
+						{
+							"pos": 0.0,
+							"r": 0.35,
+							"g": 0.85,
+							"b": 1.0,
+							"a": 1
+						},
+						{
+							"pos": 0.07875,
+							"r": 0,
+							"g": 0,
+							"b": 0,
+							"a": 1
+						}
+					]
+				}
+			}
+		},
+		{
+			"name": "roughness",
+			"type": "colorize",
+			"node_position": {
+				"x": -700,
+				"y": 430
+			},
+			"parameters": {
+				"gradient": {
+					"type": "Gradient",
+					"interpolation": 1,
+					"points": [
+						{
+							"pos": 0.0,
+							"r": 0.95,
+							"g": 0.95,
+							"b": 0.95,
+							"a": 1
+						},
+						{
+							"pos": 0.075,
+							"r": 0.75,
+							"g": 0.75,
+							"b": 0.75,
+							"a": 1
+						},
+						{
+							"pos": 1.0,
+							"r": 0.55,
+							"g": 0.55,
+							"b": 0.55,
+							"a": 1
+						}
+					]
+				}
+			}
+		},
+		{
+			"name": "metallic",
+			"type": "uniform",
+			"node_position": {
+				"x": -340,
+				"y": 60
+			},
+			"parameters": {
+				"color": {
+					"type": "Color",
+					"r": 0.0,
+					"g": 0.0,
+					"b": 0.0,
+					"a": 1.0
+				}
+			}
+		},
+		{
+			"name": "Material",
+			"type": "material",
+			"node_position": {
+				"x": 60,
+				"y": 0
+			},
+			"parameters": {
+				"albedo_color": {
+					"type": "Color",
+					"r": 1,
+					"g": 1,
+					"b": 1,
+					"a": 1.0
+				},
+				"ao_light_affect": 1,
+				"depth_scale": 0.5,
+				"emission_energy": 1.6,
+				"metallic": 1,
+				"normal_scale": 1,
+				"resolution": 1,
+				"roughness": 1,
+				"size": 11,
+				"subsurf_scatter_strength": 0
+			}
+		}
+	],
+	"connections": [
+		{
+			"from": "voronoi_0",
+			"from_port": 1,
+			"to": "height",
+			"to_port": 0
+		},
+		{
+			"from": "height",
+			"from_port": 0,
+			"to": "normal_map_0",
+			"to_port": 0
+		},
+		{
+			"from": "normal_map_0",
+			"from_port": 0,
+			"to": "Material",
+			"to_port": 4
+		},
+		{
+			"from": "height",
+			"from_port": 0,
+			"to": "Material",
+			"to_port": 6
+		},
+		{
+			"from": "voronoi_0",
+			"from_port": 1,
+			"to": "stone_mask",
+			"to_port": 0
+		},
+		{
+			"from": "voronoi_0",
+			"from_port": 2,
+			"to": "decompose_0",
+			"to_port": 0
+		},
+		{
+			"from": "decompose_0",
+			"from_port": 0,
+			"to": "quantize_0",
+			"to_port": 0
+		},
+		{
+			"from": "quantize_0",
+			"from_port": 0,
+			"to": "stone_tint",
+			"to_port": 0
+		},
+		{
+			"from": "stone_tint",
+			"from_port": 0,
+			"to": "blend_0",
+			"to_port": 0
+		},
+		{
+			"from": "mortar",
+			"from_port": 0,
+			"to": "blend_0",
+			"to_port": 1
+		},
+		{
+			"from": "stone_mask",
+			"from_port": 0,
+			"to": "blend_0",
+			"to_port": 2
+		},
+		{
+			"from": "blend_0",
+			"from_port": 0,
+			"to": "Material",
+			"to_port": 0
+		},
+		{
+			"from": "metallic",
+			"from_port": 0,
+			"to": "Material",
+			"to_port": 1
+		},
+		{
+			"from": "voronoi_0",
+			"from_port": 1,
+			"to": "roughness",
+			"to_port": 0
+		},
+		{
+			"from": "roughness",
+			"from_port": 0,
+			"to": "Material",
+			"to_port": 2
+		},
+		{
+			"from": "voronoi_0",
+			"from_port": 1,
+			"to": "emission",
+			"to_port": 0
+		},
+		{
+			"from": "emission",
+			"from_port": 0,
+			"to": "Material",
+			"to_port": 3
+		}
+	]
+}
