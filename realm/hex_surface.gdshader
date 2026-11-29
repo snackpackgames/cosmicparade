@@ -1,10 +1,17 @@
-// The realm board's surface: the shared surface shader plus grout along every hex's edges.
+// The realm board's surface: the baked cobble, plus the two jobs a texture cannot do --
+// grout along every hex's edges, and a UV that follows the face it is on.
 //
 // Nothing else marks a hex boundary. `HexSpace._add_vertex` derives UVs from world position
 // on purpose, so the tessera pattern runs across the whole board rather than restarting on
 // each hex -- which also means two neighbours at the same height read as one surface. A dark
 // band inside each hex's own rim is what real laid mosaic has between tesserae (`adr/0001`).
 // https://github.com/snackpackgames/cosmicparade/issues/163
+//
+// The stones themselves come from `assets/realm/cobble.ptex`, baked to four maps by
+// `scripts/bake-materials.sh`. What the bake cannot supply is a usable tangent basis: the
+// mesh's wall UVs are degenerate, so `SurfaceTool.generate_tangents()` has nothing to work
+// from and the basis is rebuilt here per face.
+// https://github.com/snackpackgames/cosmicparade/issues/165
 //
 // Every uniform is set by `BoardMaterial.create_ground()` and none is defaulted here. A
 // shader default would be a second copy of a number `HexCoordinates.CIRCUMRADIUS` owns, and
@@ -19,6 +26,9 @@ shader_type spatial;
 // mesh's UVs. The shader needs it to build a riser's UV from world position itself, and it
 // is set from `HexSpace.UV_SCALE` so the two cannot disagree.
 uniform float uv_scale;
+// How hard the baked normal map bends the surface. Relief is most of what makes the board
+// read as a pile of stones rather than as a picture of one.
+uniform float relief;
 
 // Distance from a hex's centre to the middle of an edge, and to a corner. Both are set from
 // CIRCUMRADIUS, never here. The lid's band is measured against the first, a riser's vertical
@@ -43,6 +53,9 @@ uniform vec3 grout_color : source_color;
 // vertex's model-space xz is already its offset from the hex centre.
 varying vec3 local_vertex;
 varying vec3 local_normal;
+// The same point in world space, which is what the texture is sampled against so the pattern
+// does not restart per hex. The mesh's own UVs cannot be used on a riser -- see `fragment`.
+varying vec3 world_vertex;
 // How far this fragment falls below its own hex's top face, carried in UV2 by
 // `HexSpace._add_vertex`. One material serves the whole board, so the hex's height cannot be
 // a uniform and the mesh has to say it.
@@ -52,6 +65,7 @@ varying float drop;
 void vertex() {
 	local_vertex = VERTEX;
 	local_normal = NORMAL;
+	world_vertex = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	drop = UV2.x;
 }
 
@@ -91,5 +105,41 @@ void fragment() {
 	// mixes the two, so this is 1 or 0 per face and never in between. `test_hex_space.gd` pins
 	// that mesh invariant.
 	float top = step(0.5, local_normal.y);
-	ALBEDO = mix(texture(albedo_texture, UV).rgb, grout_color, mix(wall, lid, top));
+	float seam = mix(wall, lid, top);
+
+	// Where the stones are read from, and the frame the normal map is bent against.
+	//
+	// A lid keeps the mesh's own scheme -- world xz, so the pattern runs across the board --
+	// with the texture's two axes lying along world +X and +Z. A riser cannot: the mesh's UV
+	// is world xz there too, and the top and bottom of a wall share their xz, so the UV is
+	// constant down the whole face and one row of the texture streaks from lip to base. A
+	// flat checker hid that; a cobble does not. So a wall builds its own UV from how far
+	// along the face the fragment sits and how high it is, and its frame is that same
+	// direction and straight down.
+	//
+	// The 1e-6 keeps `normalize` defined on a lid, whose horizontal normal is zero; the
+	// branch discards the result there anyway.
+	vec2 face = normalize(vec2(local_normal.x, local_normal.z) + vec2(1e-6, 0.0));
+	vec2 along = vec2(-face.y, face.x);
+	vec2 uv = world_vertex.xz * uv_scale;
+	vec3 tangent = vec3(1.0, 0.0, 0.0);
+	vec3 binormal = vec3(0.0, 0.0, 1.0);
+	if (top < 0.5) {
+		uv = vec2(dot(world_vertex.xz, along), -world_vertex.y) * uv_scale;
+		tangent = vec3(along.x, 0.0, along.y);
+		binormal = vec3(0.0, -1.0, 0.0);
+	}
+
+	ALBEDO = mix(texture(albedo_texture, uv).rgb, grout_color, seam);
+	// Only the roughness channel of the ORM map is read. Its AO would mostly duplicate what
+	// the normal map already supplies between the stones, and nothing here is metal.
+	ROUGHNESS = texture(orm_texture, uv).g;
+
+	// Normal mapping without mesh tangents, as above: the basis is the face's own, and the
+	// result is taken to view space, which is where `NORMAL` lives in `fragment()`.
+	vec3 map = texture(normal_texture, uv).rgb * 2.0 - 1.0;
+	map.xy *= relief;
+	vec3 shaped = normalize(
+			tangent * map.x + binormal * map.y + normalize(local_normal) * map.z);
+	NORMAL = normalize((VIEW_MATRIX * vec4(shaped, 0.0)).xyz);
 }

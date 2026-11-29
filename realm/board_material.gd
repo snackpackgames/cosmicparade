@@ -28,6 +28,10 @@ const GROUT_WIDTH := 0.04
 ## compresses with the wall where a lid's projects at close to full width.
 const RISER_GROUT_WIDTH := 0.09
 const GROUT_COLOR := Color(0.14, 0.12, 0.2)
+## How hard the baked normal map bends the surface. 1.0 is the map at the strength the graph
+## baked it; the relief it gives is most of what makes the board read as a pile of stones
+## rather than as a picture of one.
+const RELIEF := 1.0
 
 
 ## The plain surface, for every mesh that is not the board's ground.
@@ -47,6 +51,7 @@ static func create_ground() -> ShaderMaterial:
 	# shader needs the same number to project a riser's UV down its own wall, and a second
 	# copy of it here is a second copy that can drift.
 	material.set_shader_parameter("uv_scale", HexSpace.UV_SCALE)
+	material.set_shader_parameter("relief", RELIEF)
 	material.set_shader_parameter(
 		"hex_inradius", HexCoordinates.CIRCUMRADIUS * sqrt(3.0) / 2.0
 	)

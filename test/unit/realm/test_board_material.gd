@@ -114,3 +114,14 @@ func test_a_space_the_editor_preview_builds_gets_the_same_material() -> void:
 	var albedo: Texture2D = material.get_shader_parameter("albedo_texture")
 	assert_not_null(albedo, "the previewed space has no texture at all")
 	assert_eq(albedo.get_width(), 256, "the preview got something other than the baked cobble")
+
+
+## How hard the baked normal map bends the surface. A shader default would be neither
+## single-sourced nor readable back headless, which is why every other number here is a
+## constant too. https://github.com/snackpackgames/cosmicparade/issues/165
+func test_the_normal_map_strength_is_a_constant_and_not_a_shader_default() -> void:
+	assert_almost_eq(
+		BoardMaterial.create_ground().get_shader_parameter("relief") as float,
+		BoardMaterial.RELIEF,
+		0.0001
+	)
