@@ -13,6 +13,12 @@
 shader_type spatial;
 
 #include "res://common/surface_sampler.gdshaderinc"
+#include "res://common/surface_maps.gdshaderinc"
+
+// How many texture tiles one world unit spans, as `HexSpace._add_vertex` applied it to the
+// mesh's UVs. The shader needs it to build a riser's UV from world position itself, and it
+// is set from `HexSpace.UV_SCALE` so the two cannot disagree.
+uniform float uv_scale;
 
 // Distance from a hex's centre to the middle of an edge, and to a corner. Both are set from
 // CIRCUMRADIUS, never here. The lid's band is measured against the first, a riser's vertical

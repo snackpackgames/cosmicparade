@@ -73,3 +73,44 @@ func test_the_risers_carry_a_wider_band_than_the_lids() -> void:
 		material.get_shader_parameter("hex_inradius") as float,
 		"a band as wide as the inradius grouts the whole wall"
 	)
+
+
+## The baked cobble, from #165. `create_ground` used to generate its own two-tone checker;
+## now it loads the four maps `scripts/bake-materials.sh` writes, and the shader composes
+## them. https://github.com/snackpackgames/cosmicparade/issues/165
+func test_the_ground_samples_every_map_the_bake_produces() -> void:
+	var material := BoardMaterial.create_ground()
+	for parameter: String in [
+		"albedo_texture", "normal_texture", "orm_texture", "emission_texture"
+	]:
+		assert_not_null(material.get_shader_parameter(parameter), parameter)
+
+
+func test_the_ground_no_longer_generates_its_own_texture() -> void:
+	var albedo: Texture2D = BoardMaterial.create_ground().get_shader_parameter("albedo_texture")
+	assert_eq(albedo.get_width(), 256, "the baked cobble, not the 8px checker")
+
+
+## One tile of the texture has to span the same distance in the shader as it does in the mesh,
+## and the mesh is what applies `HexSpace.UV_SCALE` to its world positions. A second copy of
+## that number in `BoardMaterial` is a second copy that can drift.
+func test_the_shader_is_told_the_uv_scale_the_mesh_used() -> void:
+	assert_almost_eq(
+		BoardMaterial.create_ground().get_shader_parameter("uv_scale") as float,
+		HexSpace.UV_SCALE,
+		0.0001,
+		"the mesh and the shader cannot be allowed to disagree"
+	)
+
+
+## `HexSpace._ready` and `RealmBoard._refresh_preview` build spaces under `@tool`, and
+## `create_ground` now loads imported PNGs where it used to generate an Image in memory. A
+## missing `.import` would leave the preview -- and this -- with a null texture.
+func test_a_space_the_editor_preview_builds_gets_the_same_material() -> void:
+	var space: HexSpace = add_child_autofree(preload("res://realm/hex_space.tscn").instantiate())
+	space.configure(Vector2i.ZERO, BoardMaterial.create_ground())
+	space.set_depth(0)
+	var material: ShaderMaterial = space.get_node("MeshInstance3D").material_override
+	var albedo: Texture2D = material.get_shader_parameter("albedo_texture")
+	assert_not_null(albedo, "the previewed space has no texture at all")
+	assert_eq(albedo.get_width(), 256, "the preview got something other than the baked cobble")
