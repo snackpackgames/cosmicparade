@@ -46,7 +46,6 @@ func build(hexes: Array[Vector2i]) -> void:
 	_material = BoardMaterial.create_ground()
 	for hex in hexes:
 		_add_space(hex)
-	_refresh_exposure()
 
 
 ## Reconciles the spaces with a new extent: adds what arrived, frees what went away, and leaves
@@ -62,7 +61,6 @@ func set_hexes(hexes: Array[Vector2i]) -> void:
 		if not wanted.has(hex):
 			_spaces[hex].queue_free()
 			_spaces.erase(hex)
-	_refresh_exposure()
 
 
 func rebuild(changed_hexes: Array[Vector2i]) -> void:
@@ -70,28 +68,6 @@ func rebuild(changed_hexes: Array[Vector2i]) -> void:
 		var space: HexSpace = _spaces.get(hex)
 		if space != null:
 			space.set_depth(Elevation.depth_at(hex, zones))
-
-
-## Tells every space which of its edges face nothing, so the board's outer lid can break into
-## loose stones rather than ending on a clean cut
-## (https://github.com/snackpackgames/cosmicparade/issues/165).
-##
-## Every space, not only the ones that just arrived: a hex that gains a neighbour stops being
-## on the rim, and a hex whose neighbour left starts being on it. A space added during `build`
-## also sees an incomplete board, so computing this as each one is added would be wrong on
-## every hex but the last.
-func _refresh_exposure() -> void:
-	for hex: Vector2i in _spaces:
-		var exposed: Array[bool] = []
-		for edge in 6:
-			# `corner_offsets()` runs anticlockwise from 0 degrees and `DIRECTIONS` runs the
-			# other way, so edge `edge` faces `DIRECTIONS[(6 - edge) % 6]` and not
-			# `DIRECTIONS[edge]`. Getting this wrong breaks the rim on the wrong edges and
-			# looks entirely plausible until two hexes sit side by side.
-			exposed.append(
-				not _spaces.has(hex + HexCoordinates.DIRECTIONS[(6 - edge) % 6])
-			)
-		_spaces[hex].set_exposure(exposed)
 
 
 func hex_space(hex: Vector2i) -> HexSpace:

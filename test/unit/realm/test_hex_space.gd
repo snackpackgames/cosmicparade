@@ -211,44 +211,13 @@ func test_the_top_face_falls_no_distance_at_all_below_itself() -> void:
 			assert_almost_eq(drops[i].x, 0.0, 0.0001, "top vertex %d should not fall" % i)
 
 
-## Which of this hex's six edges face nothing, carried to the shader in UV2.y so the board's
-## outer lid can break into loose stones. It cannot be a uniform: one material serves every
-## space on the board. https://github.com/snackpackgames/cosmicparade/issues/165
-##
-## The lid's fan is already one triangle per edge -- `(centre, corners[i], corners[i + 1])` --
-## so an edge's exposure written onto its own two corners and 0 onto the centre is its own
-## falloff, with no extra channel and no extra vertices. Each triangle contributes three
-## vertices and each riser six, so edge `i`'s lid runs from index `9 * i`.
-func test_an_exposed_edge_marks_only_its_own_two_corners() -> void:
-	var space := _space(Vector2i.ZERO, 2)
-	var exposed: Array[bool] = [true, false, false, false, false, false]
-	space.set_exposure(exposed)
-	var arrays: Array = space.get_node("MeshInstance3D").mesh.surface_get_arrays(0)
-	var uv2: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
-	assert_almost_eq(uv2[0].y, 0.0, 0.0001, "the hex centre is never exposed")
-	assert_almost_eq(uv2[1].y, 1.0, 0.0001)
-	assert_almost_eq(uv2[2].y, 1.0, 0.0001)
-	assert_almost_eq(uv2[3].y, 0.0, 0.0001, "a riser never breaks: it has no bottom face")
-	assert_almost_eq(uv2[10].y, 0.0, 0.0001, "edge 1 is interior and shares a corner with 0")
-	assert_almost_eq(uv2[11].y, 0.0, 0.0001)
-
-
-func test_exposure_survives_the_mesh_being_rebuilt() -> void:
-	# `set_depth` rebuilds the mesh, and `_restore_generated_state` and `RealmBoard.rebuild`
-	# both call it. Exposure that only lived in the old arrays would silently vanish.
-	var space := _space(Vector2i.ZERO, 1)
-	space.set_exposure([true, true, false, false, false, false] as Array[bool])
-	space.set_depth(3)
+## UV2 carries one number now. Its second channel was #165's exposure -- which of a hex's six
+## edges faced nothing -- and the rim break it fed is gone, so nothing reads it.
+## https://github.com/snackpackgames/cosmicparade/issues/165
+func test_uv2_second_channel_carries_nothing() -> void:
+	var space := _space(Vector2i(-1, 2), 3)
 	var uv2: PackedVector2Array = (
 		space.get_node("MeshInstance3D").mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
 	)
-	assert_almost_eq(uv2[1].y, 1.0, 0.0001, "edge 0 is still exposed after the rebuild")
-
-
-func test_a_space_with_no_exposure_set_is_interior_everywhere() -> void:
-	var space := _space(Vector2i.ZERO, 0)
-	var uv2: PackedVector2Array = (
-		space.get_node("MeshInstance3D").mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
-	)
-	for drop: Vector2 in uv2:
-		assert_almost_eq(drop.y, 0.0, 0.0001)
+	for pair: Vector2 in uv2:
+		assert_almost_eq(pair.y, 0.0, 0.0001)

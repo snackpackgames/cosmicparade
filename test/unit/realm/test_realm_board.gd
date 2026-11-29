@@ -191,60 +191,23 @@ func test_a_space_added_without_a_build_first_is_grouted_too() -> void:
 	assert_eq((instance.material_override as ShaderMaterial).shader, GROUND_SHADER)
 
 
-## Which edges of a hex face nothing is the board's question, not the hex's: only the board
-## knows what it built. https://github.com/snackpackgames/cosmicparade/issues/165
-func _exposure_of(board: RealmBoard, hex: Vector2i) -> PackedVector2Array:
-	return (
-		board.hex_space(hex).get_node("MeshInstance3D").mesh.surface_get_arrays(0)[
-			Mesh.ARRAY_TEX_UV2
-		]
-	)
+## Nothing about a hex varies with what is beside it any more: #165's rim break is gone, and
+## with it the only thing that ever asked. A wing joined to the core by a single edge used to
+## be the hard case; now it is the same case as any other.
+## https://github.com/snackpackgames/cosmicparade/issues/165
+func test_a_lone_hex_is_built_no_differently_from_one_with_six_neighbours() -> void:
+	var lone: RealmBoard = add_child_autofree(RealmBoard.new())
+	lone.build([Vector2i.ZERO] as Array[Vector2i])
+	var crowded: RealmBoard = add_child_autofree(RealmBoard.new())
+	var hexes: Array[Vector2i] = [Vector2i.ZERO]
+	for direction: Vector2i in HexCoordinates.DIRECTIONS:
+		hexes.append(direction)
+	crowded.build(hexes)
+	var alone: Array = _arrays_of(lone, Vector2i.ZERO)
+	var surrounded: Array = _arrays_of(crowded, Vector2i.ZERO)
+	assert_eq(alone[Mesh.ARRAY_VERTEX], surrounded[Mesh.ARRAY_VERTEX], "same geometry")
+	assert_eq(alone[Mesh.ARRAY_TEX_UV2], surrounded[Mesh.ARRAY_TEX_UV2], "same UV2")
 
 
-func _pair() -> RealmBoard:
-	var board: RealmBoard = add_child_autofree(RealmBoard.new())
-	board.build([Vector2i.ZERO, Vector2i(1, 0)] as Array[Vector2i])
-	return board
-
-
-func test_a_hex_on_the_rim_is_exposed_on_the_edges_that_face_nothing() -> void:
-	# `corner_offsets()` runs anticlockwise from 0 degrees and `DIRECTIONS` runs the other
-	# way, so edge `i`'s neighbour is `DIRECTIONS[(6 - i) % 6]`. (1, 0) is `DIRECTIONS[0]`,
-	# which is edge 0 -- the one edge of the origin hex that must NOT break.
-	var uv2 := _exposure_of(_pair(), Vector2i.ZERO)
-	assert_almost_eq(uv2[1].y, 0.0, 0.0001, "edge 0 faces its neighbour")
-	assert_almost_eq(uv2[2].y, 0.0, 0.0001)
-	assert_almost_eq(uv2[10].y, 1.0, 0.0001, "edge 1 faces nothing")
-
-
-func test_the_hex_that_arrives_stops_its_neighbour_breaking_on_that_edge() -> void:
-	# A space built before its neighbour saw an incomplete board, so exposure that is only
-	# ever computed when a space is added is exposure that is wrong on every hex but the last.
-	var board: RealmBoard = add_child_autofree(RealmBoard.new())
-	board.build([Vector2i.ZERO] as Array[Vector2i])
-	assert_almost_eq(_exposure_of(board, Vector2i.ZERO)[1].y, 1.0, 0.0001, "alone, so exposed")
-	board.set_hexes([Vector2i.ZERO, Vector2i(1, 0)] as Array[Vector2i])
-	assert_almost_eq(_exposure_of(board, Vector2i.ZERO)[1].y, 0.0, 0.0001, "no longer alone")
-
-
-func test_shrinking_the_board_exposes_a_hex_that_used_to_be_interior() -> void:
-	var board := _pair()
-	board.set_hexes([Vector2i.ZERO] as Array[Vector2i])
-	var uv2 := _exposure_of(board, Vector2i.ZERO)
-	assert_almost_eq(uv2[1].y, 1.0, 0.0001, "its neighbour left; edge 0 now faces nothing")
-
-
-## The one case that tells the right edge mapping from the wrong one.
-##
-## Edge `i` faces `DIRECTIONS[(6 - i) % 6]`, and every other exposure test here uses a
-## neighbour at `(1, 0)` -- which is `DIRECTIONS[0]`, and 0 is a fixed point of that mapping.
-## So those tests hold just as well under the wrong `DIRECTIONS[i]`, and the comment they
-## carry asserts a relationship they do not check. A neighbour at `(1, -1)` is
-## `DIRECTIONS[1]`, which the right mapping reads as edge 5 and the wrong one as edge 1.
-func test_a_neighbour_off_the_mapping_s_fixed_points_pins_which_edge_faces_it() -> void:
-	var board: RealmBoard = add_child_autofree(RealmBoard.new())
-	board.build([Vector2i.ZERO, Vector2i(1, -1)] as Array[Vector2i])
-	var uv2 := _exposure_of(board, Vector2i.ZERO)
-	assert_almost_eq(uv2[46].y, 0.0, 0.0001, "edge 5 faces (1, -1), so it must not break")
-	assert_almost_eq(uv2[47].y, 0.0, 0.0001)
-	assert_almost_eq(uv2[10].y, 1.0, 0.0001, "and edge 1 faces nothing, so it must")
+func _arrays_of(board: RealmBoard, hex: Vector2i) -> Array:
+	return board.hex_space(hex).get_node("MeshInstance3D").mesh.surface_get_arrays(0)

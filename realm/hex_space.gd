@@ -27,10 +27,6 @@ var hex: Vector2i
 var _top_height := 0.0
 var _depth := 0
 var _material: Material
-## Which of the six edges face nothing. Interior until the board says otherwise, so a space
-## built on its own -- the editor preview, a test, `hex_space.tscn` opened by itself -- is a
-## whole hex rather than a broken one.
-var _exposure: Array[bool] = [false, false, false, false, false, false]
 
 @onready var _mesh_instance: MeshInstance3D = %MeshInstance3D
 @onready var _collision_shape: CollisionShape3D = %CollisionShape3D
@@ -79,19 +75,6 @@ func set_depth(depth: int) -> void:
 	_collision_shape.shape = shape
 
 
-## Which of this hex's six edges face nothing, as the board worked it out. Edge `i` spans
-## `corner_offsets()[i]` to `[i + 1]`, and its neighbour is `DIRECTIONS[(6 - i) % 6]` --
-## the two lists run in opposite directions.
-##
-## Stored rather than passed through once, because `set_depth` rebuilds the mesh and both
-## `RealmBoard.rebuild` and `_restore_generated_state` call it: exposure that lived only in
-## the arrays would vanish the first time a hex changed height.
-## https://github.com/snackpackgames/cosmicparade/issues/165
-func set_exposure(exposed: Array[bool]) -> void:
-	_exposure = exposed
-	_mesh_instance.mesh = _build_mesh()
-
-
 func top_height() -> float:
 	return _top_height
 
@@ -121,36 +104,33 @@ func _build_mesh() -> ArrayMesh:
 	# shading normal. https://github.com/snackpackgames/cosmicparade/issues/150
 	for i in 6:
 		var next := (i + 1) % 6
-		# The lid's fan is one triangle per edge, which is what lets an edge's exposure ride
-		# on its own two corners and interpolate to nothing at the centre. A riser carries 0
-		# whatever its edge faces: a prism has no bottom face, so a broken wall would show
-		# the skybox straight through the board rather than the stone's inside.
-		var exposure := 1.0 if _exposure[i] else 0.0
-		_add_vertex(tool, top, Vector3.UP, 0.0)
-		_add_vertex(tool, corners[i] + top, Vector3.UP, exposure)
-		_add_vertex(tool, corners[next] + top, Vector3.UP, exposure)
+		# The lid is a fan of one triangle per edge rather than four triangles across the
+		# hex. A flat face wants the fan anyway, and it keeps every lid vertex on either the
+		# centre or a corner, which is what the UV scheme below is written against.
+		_add_vertex(tool, top, Vector3.UP)
+		_add_vertex(tool, corners[i] + top, Vector3.UP)
+		_add_vertex(tool, corners[next] + top, Vector3.UP)
 		var normal := ((corners[i] + corners[next]) * 0.5).normalized()
 		var base := Vector3(0.0, BASE_Y, 0.0)
-		_add_vertex(tool, corners[i] + top, normal, 0.0)
-		_add_vertex(tool, corners[next] + base, normal, 0.0)
-		_add_vertex(tool, corners[next] + top, normal, 0.0)
-		_add_vertex(tool, corners[i] + top, normal, 0.0)
-		_add_vertex(tool, corners[i] + base, normal, 0.0)
-		_add_vertex(tool, corners[next] + base, normal, 0.0)
+		_add_vertex(tool, corners[i] + top, normal)
+		_add_vertex(tool, corners[next] + base, normal)
+		_add_vertex(tool, corners[next] + top, normal)
+		_add_vertex(tool, corners[i] + top, normal)
+		_add_vertex(tool, corners[i] + base, normal)
+		_add_vertex(tool, corners[next] + base, normal)
 	return tool.commit()
 
 
 # UVs come from world position so the tessera pattern runs across the board.
 #
-# UV2.x carries how far this vertex falls below the hex's own top face, which is what lets
-# `hex_surface.gdshader` grout the lip of a riser, and UV2.y carries whether the edge this
-# vertex belongs to faces nothing. Neither can be a uniform: one material serves every space
-# on the board, so the shader has no way to know how tall this particular hex stands or what
-# is next to it. https://github.com/snackpackgames/cosmicparade/issues/163
-# https://github.com/snackpackgames/cosmicparade/issues/165
-func _add_vertex(tool: SurfaceTool, vertex: Vector3, normal: Vector3, exposure: float) -> void:
+# UV2.x carries how far this vertex falls below the hex's own top face, which is what lets the
+# riser's shader grout the lip of a wall. It cannot be a uniform: one material serves every
+# space on the board, so the shader has no way to know how tall this particular hex stands.
+# UV2.y is unused -- it carried #165's rim exposure, and the break it fed is gone.
+# https://github.com/snackpackgames/cosmicparade/issues/163
+func _add_vertex(tool: SurfaceTool, vertex: Vector3, normal: Vector3) -> void:
 	var world := vertex + HexCoordinates.center_of(hex)
 	tool.set_normal(normal)
 	tool.set_uv(Vector2(world.x, world.z) * UV_SCALE)
-	tool.set_uv2(Vector2(_top_height - vertex.y, exposure))
+	tool.set_uv2(Vector2(_top_height - vertex.y, 0.0))
 	tool.add_vertex(vertex)

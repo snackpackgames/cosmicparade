@@ -152,22 +152,3 @@ func test_nothing_tints_the_seam_into_the_albedo_any_more() -> void:
 	var source := FileAccess.get_file_as_string("res://realm/hex_surface.gdshader")
 	assert_false(source.contains("grout_color"), "replaced by seam_color, which is emissive")
 	assert_null(BoardMaterial.create_ground().get_shader_parameter("grout_color"))
-
-
-## How deep the board's rim break eats into a lid.
-##
-## Not an invented number: `FurnitureView.PRISM_INSET` leaves exactly this much of every lid
-## with no furniture geometry on it, and the break is bounded by that margin. The board does
-## not reference FurnitureView to get it (`adr/0018`), so this pins the relationship instead
-## -- if the inset moves, this fails rather than the rim quietly starting to eat placeable
-## ground. https://github.com/snackpackgames/cosmicparade/issues/165
-func test_the_rim_break_never_eats_ground_a_piece_can_stand_on() -> void:
-	var inradius := HexCoordinates.CIRCUMRADIUS * sqrt(3.0) / 2.0
-	assert_almost_eq(
-		BoardMaterial.RIM_BREAK_WIDTH, (1.0 - FurnitureView.PRISM_INSET) * inradius, 0.0001
-	)
-	assert_gt(
-		BoardMaterial.RIM_BREAK_WIDTH,
-		BoardMaterial.GROUT_WIDTH * 4.0,
-		"clamped to the grout band, no whole stone fits and the break is a hairline"
-	)
