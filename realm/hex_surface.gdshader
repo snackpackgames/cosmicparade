@@ -58,6 +58,10 @@ uniform float divine_energy;
 // How far the stone under a seam is taken down, so the light in the gap is what the eye
 // catches rather than the rock beside it.
 uniform float seam_darkening;
+// How far in from an exposed edge the lid breaks into loose stones, in world units. Set from
+// `BoardMaterial.RIM_BREAK_WIDTH`, which derives it from the margin no furniture prism can
+// reach, so the break can never remove ground a placed piece stands on.
+uniform float rim_break_width;
 
 // `VERTEX` and `NORMAL` are in model space in `vertex()` but view space in `fragment()`, and
 // model space is what this needs: each hex is its own mesh centred on its own hex, so a
@@ -71,6 +75,12 @@ varying vec3 world_vertex;
 // `HexSpace._add_vertex`. One material serves the whole board, so the hex's height cannot be
 // a uniform and the mesh has to say it.
 varying float drop;
+// Whether the edge this fragment's lid triangle belongs to faces nothing, carried in UV2.y by
+// `HexSpace._add_vertex`: 1 along an exposed edge, 0 at the hex's centre, and 0 throughout a
+// triangle whose edge has a neighbour. The lid's fan is one triangle per edge, so this
+// interpolates into its own falloff. The discontinuity at a corner where an exposed edge
+// meets an interior one is kept: a rock that ends should end on a definite line.
+varying float exposure;
 
 
 void vertex() {
@@ -78,6 +88,7 @@ void vertex() {
 	local_normal = NORMAL;
 	world_vertex = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	drop = UV2.x;
+	exposure = UV2.y;
 }
 
 
@@ -142,6 +153,28 @@ void fragment() {
 	}
 
 	vec3 albedo = texture(albedo_texture, uv).rgb;
+
+	// Where the board stops being a board. On an edge that faces nothing, stones go loose
+	// and ragged into space rather than ending on a clean cut -- so the lid is eaten away
+	// from that edge inward, and `discard` is what does it: thresholding against a value
+	// that is constant across a stone drops whole stones and leaves a stone-shaped
+	// silhouette, where fading alpha would dissolve the surface evenly and read as fog.
+	//
+	// That constant-per-stone value is the albedo's own brightness. The palette is six flat
+	// authored colours and the mortar between them, so a stone is one brightness all over
+	// and the darkest goes first, the mortar before any of them.
+	//
+	// `exposure` says which edges break and `reach` says how deep, bounded by
+	// `rim_break_width` so no hex loses lid a piece could have stood on -- a wing attached
+	// by a single edge is exposed on five of six and still keeps its whole placeable top.
+	// The lid only: a riser has no bottom face behind it, so a hole in one shows the skybox
+	// straight through the board.
+	float stone = dot(albedo, vec3(0.299, 0.587, 0.114));
+	float erosion = exposure * smoothstep(hex_inradius - rim_break_width, hex_inradius, reach);
+	if (top > 0.5 && erosion > stone) {
+		discard;
+	}
+
 	ALBEDO = mix(albedo, albedo * seam_darkening, seam);
 	EMISSION = texture(emission_texture, uv).rgb * divine_energy * (1.0 + seam * seam_energy)
 			+ seam_color * seam * seam_floor;

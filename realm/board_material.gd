@@ -20,6 +20,10 @@ extends RefCounted
 ## for hex size, and Godot cannot read a shader default back without a rendering server, so a
 ## defaulted uniform could not be tested either.
 
+## From a hex's centre to the middle of an edge. Derived from `HexCoordinates.CIRCUMRADIUS`,
+## which its own doc calls the single source of truth for hex size, so nothing here holds a
+## second copy of it.
+const INRADIUS := HexCoordinates.CIRCUMRADIUS * sqrt(3.0) / 2.0
 ## Where the bake writes, named once: `_ground_map` reads each of the four off this.
 const COBBLE := "res://assets/realm/cobble_%s.png"
 const TEXTURE_SIZE := 8
@@ -36,6 +40,22 @@ const DIVINE_ENERGY := 1.0
 const SEAM_ENERGY := 2.2
 const SEAM_FLOOR := 0.055
 const SEAM_DARKENING := 0.22
+## How far in from an exposed edge the board's rim breaks into loose stones, in world units.
+##
+## Derived, not chosen. `FurnitureView.PRISM_INSET` leaves this much of every lid with no
+## furniture geometry on it, ever, so a break bounded by it cannot remove ground a placed
+## piece stands on -- and it happens to be a little under one stone deep, which is the depth
+## at which stones straddling the boundary drop whole and the edge reads as ragged stone
+## rather than as a cut. Clamping it to `GROUT_WIDTH` instead, as an earlier draft did, is
+## wrong by about eight times: no whole stone fits in a band that narrow.
+##
+## Written out rather than read off `FurnitureView`, because the board does not depend on
+## what stands on it (`adr/0018`). `test_board_material.gd` pins the relationship.
+## The fraction of a lid, measured in from an edge, that no furniture prism can ever reach:
+## `1 - FurnitureView.PRISM_INSET`. Written out rather than read off `FurnitureView`, because
+## the board does not depend on what stands on it (`adr/0018`).
+const FURNITURE_FREE_MARGIN := 0.3
+const RIM_BREAK_WIDTH := FURNITURE_FREE_MARGIN * INRADIUS
 ## How hard the baked normal map bends the surface. 1.0 is the map at the strength the graph
 ## baked it; the relief it gives is most of what makes the board read as a pile of stones
 ## rather than as a picture of one.
@@ -60,9 +80,7 @@ static func create_ground() -> ShaderMaterial:
 	# copy of it here is a second copy that can drift.
 	material.set_shader_parameter("uv_scale", HexSpace.UV_SCALE)
 	material.set_shader_parameter("relief", RELIEF)
-	material.set_shader_parameter(
-		"hex_inradius", HexCoordinates.CIRCUMRADIUS * sqrt(3.0) / 2.0
-	)
+	material.set_shader_parameter("hex_inradius", INRADIUS)
 	material.set_shader_parameter("hex_circumradius", HexCoordinates.CIRCUMRADIUS)
 	material.set_shader_parameter("grout_width", GROUT_WIDTH)
 	material.set_shader_parameter("riser_grout_width", RISER_GROUT_WIDTH)
@@ -71,6 +89,7 @@ static func create_ground() -> ShaderMaterial:
 	material.set_shader_parameter("seam_energy", SEAM_ENERGY)
 	material.set_shader_parameter("seam_floor", SEAM_FLOOR)
 	material.set_shader_parameter("seam_darkening", SEAM_DARKENING)
+	material.set_shader_parameter("rim_break_width", RIM_BREAK_WIDTH)
 	return material
 
 
