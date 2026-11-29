@@ -39,3 +39,20 @@ func test_ambient_does_not_wash_the_risers_flat() -> void:
 	# https://github.com/snackpackgames/cosmicparade/issues/159
 	var environment: Environment = _realm().get_node("WorldEnvironment").environment
 	assert_lt(environment.ambient_light_energy, 1.0, "ambient at full strength flattens the step")
+
+
+## Godot's EMISSION is flat additive colour until something blooms it, and the realm shipped
+## with no glow at all -- so the divine power holding the stones together would never read as
+## light. https://github.com/snackpackgames/cosmicparade/issues/165
+func test_emission_blooms_or_the_divine_power_is_only_flat_colour() -> void:
+	var environment: Environment = _realm().get_node("WorldEnvironment").environment
+	assert_true(environment.glow_enabled, "light that does not bloom does not read as light")
+	assert_lt(environment.glow_hdr_threshold, 1.0, "or nothing on the board ever reaches it")
+	# The three numbers are pinned, not merely bounded, because glow is a scene-wide effect
+	# and the board is not the only thing in reach of it: at this threshold it also blooms
+	# `FurnitureView`'s placement tints and `RefusalDisplay.MARK_COLOR`. That is accepted --
+	# a glowing ghost is not wrong in a realm lit by divine power -- but it is accepted at
+	# these settings, so moving them is a decision and not a tweak.
+	assert_almost_eq(environment.glow_intensity, 0.55, 0.0001)
+	assert_almost_eq(environment.glow_bloom, 0.1, 0.0001)
+	assert_almost_eq(environment.glow_hdr_threshold, 0.85, 0.0001)

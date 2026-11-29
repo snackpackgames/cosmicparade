@@ -27,7 +27,15 @@ const GROUT_WIDTH := 0.04
 ## Wider than the lids': a riser is seen edge-on from the realm's camera, so its band
 ## compresses with the wall where a lid's projects at close to full width.
 const RISER_GROUT_WIDTH := 0.09
-const GROUT_COLOR := Color(0.14, 0.12, 0.2)
+## The divine power, and how it is balanced. Every number here was settled by rendering the
+## board at its own camera: pulling the seam further up gives tube lighting, pulling it down
+## loses the hex read. They are constants with uniforms rather than shader literals so the
+## look is dialled without touching GLSL.
+const SEAM_COLOR := Color(0.35, 0.85, 1.0)
+const DIVINE_ENERGY := 1.0
+const SEAM_ENERGY := 2.2
+const SEAM_FLOOR := 0.055
+const SEAM_DARKENING := 0.22
 ## How hard the baked normal map bends the surface. 1.0 is the map at the strength the graph
 ## baked it; the relief it gives is most of what makes the board read as a pile of stones
 ## rather than as a picture of one.
@@ -58,7 +66,11 @@ static func create_ground() -> ShaderMaterial:
 	material.set_shader_parameter("hex_circumradius", HexCoordinates.CIRCUMRADIUS)
 	material.set_shader_parameter("grout_width", GROUT_WIDTH)
 	material.set_shader_parameter("riser_grout_width", RISER_GROUT_WIDTH)
-	material.set_shader_parameter("grout_color", GROUT_COLOR)
+	material.set_shader_parameter("seam_color", SEAM_COLOR)
+	material.set_shader_parameter("divine_energy", DIVINE_ENERGY)
+	material.set_shader_parameter("seam_energy", SEAM_ENERGY)
+	material.set_shader_parameter("seam_floor", SEAM_FLOOR)
+	material.set_shader_parameter("seam_darkening", SEAM_DARKENING)
 	return material
 
 

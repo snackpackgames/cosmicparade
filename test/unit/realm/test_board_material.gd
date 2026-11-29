@@ -125,3 +125,30 @@ func test_the_normal_map_strength_is_a_constant_and_not_a_shader_default() -> vo
 		BoardMaterial.RELIEF,
 		0.0001
 	)
+
+
+## The divine power in the gaps, from #165. The emission web is the light holding the pile
+## together; a hex boundary is where it burns hardest.
+## https://github.com/snackpackgames/cosmicparade/issues/165
+func test_the_seam_is_the_web_burning_harder_and_not_a_second_light() -> void:
+	var material := BoardMaterial.create_ground()
+	assert_gt(
+		material.get_shader_parameter("seam_energy") as float,
+		1.0,
+		"a hex boundary is where the pile is held together hardest"
+	)
+	assert_lt(
+		material.get_shader_parameter("seam_floor") as float,
+		0.1,
+		"a solid bar along the rim reads as neon piping"
+	)
+
+
+func test_the_stone_under_a_seam_darkens_so_the_light_is_what_is_seen() -> void:
+	assert_lt(BoardMaterial.create_ground().get_shader_parameter("seam_darkening") as float, 1.0)
+
+
+func test_nothing_tints_the_seam_into_the_albedo_any_more() -> void:
+	var source := FileAccess.get_file_as_string("res://realm/hex_surface.gdshader")
+	assert_false(source.contains("grout_color"), "replaced by seam_color, which is emissive")
+	assert_null(BoardMaterial.create_ground().get_shader_parameter("grout_color"))

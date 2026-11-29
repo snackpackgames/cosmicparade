@@ -1,5 +1,5 @@
-// The realm board's surface: the baked cobble, plus the two jobs a texture cannot do --
-// grout along every hex's edges, and a UV that follows the face it is on.
+// The realm board's surface: the baked cobble, plus the jobs a texture cannot do -- the
+// divine light along every hex's edges, and a UV that follows the face it is on.
 //
 // Nothing else marks a hex boundary. `HexSpace._add_vertex` derives UVs from world position
 // on purpose, so the tessera pattern runs across the whole board rather than restarting on
@@ -46,7 +46,18 @@ uniform float grout_width : hint_range(0.0, 0.3);
 // projects at close to its full width, while a riser is seen edge-on and its band compresses
 // with the wall, so the lid's number reads as a hairline there.
 uniform float riser_grout_width : hint_range(0.0, 0.3);
-uniform vec3 grout_color : source_color;
+// The divine power. `emission_texture` is a web of light in every gap the stones leave, and
+// a hex boundary is the same web burning harder -- not a second light laid over the rim,
+// which read as neon piping rather than as power holding a pile together. The floor term
+// keeps a boundary visible where it happens to cross the middle of a stone and the web is
+// dark there, and is small for the same reason.
+uniform vec3 seam_color : source_color;
+uniform float seam_energy;
+uniform float seam_floor;
+uniform float divine_energy;
+// How far the stone under a seam is taken down, so the light in the gap is what the eye
+// catches rather than the rock beside it.
+uniform float seam_darkening;
 
 // `VERTEX` and `NORMAL` are in model space in `vertex()` but view space in `fragment()`, and
 // model space is what this needs: each hex is its own mesh centred on its own hex, so a
@@ -130,7 +141,10 @@ void fragment() {
 		binormal = vec3(0.0, -1.0, 0.0);
 	}
 
-	ALBEDO = mix(texture(albedo_texture, uv).rgb, grout_color, seam);
+	vec3 albedo = texture(albedo_texture, uv).rgb;
+	ALBEDO = mix(albedo, albedo * seam_darkening, seam);
+	EMISSION = texture(emission_texture, uv).rgb * divine_energy * (1.0 + seam * seam_energy)
+			+ seam_color * seam * seam_floor;
 	// Only the roughness channel of the ORM map is read. Its AO would mostly duplicate what
 	// the normal map already supplies between the stones, and nothing here is metal.
 	ROUGHNESS = texture(orm_texture, uv).g;
