@@ -94,35 +94,38 @@ func _restore_generated_state() -> void:
 	set_depth(_depth)
 
 
+## Two surfaces in one mesh: the lid's fan first, the walls second. `material_override` covers
+## a whole mesh and the two faces want different materials -- a lid is the rock weathered and a
+## wall is the same rock cut open -- so `configure` dresses them per surface instead.
 func _build_mesh() -> ArrayMesh:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var corners := HexCoordinates.corner_offsets()
 	var top := Vector3(0.0, _top_height, 0.0)
+	var base := Vector3(0.0, BASE_Y, 0.0)
 	# Clockwise, which is what Godot culls against: every triangle below is ordered so its
 	# right-hand normal points away from the side the face is seen from, opposite to the
 	# shading normal. https://github.com/snackpackgames/cosmicparade/issues/150
+	var lid := SurfaceTool.new()
+	lid.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 6:
+		# A fan of one triangle per edge. A flat face wants the fan anyway, and it keeps every
+		# lid vertex on either the centre or a corner.
+		_add_vertex(lid, top, Vector3.UP)
+		_add_vertex(lid, corners[i] + top, Vector3.UP)
+		_add_vertex(lid, corners[(i + 1) % 6] + top, Vector3.UP)
+	var walls := SurfaceTool.new()
+	walls.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in 6:
 		var next := (i + 1) % 6
-		# The lid is a fan of one triangle per edge rather than four triangles across the
-		# hex. A flat face wants the fan anyway, and it keeps every lid vertex on either the
-		# centre or a corner, which is what the UV scheme below is written against.
-		_add_vertex(tool, top, Vector3.UP)
-		_add_vertex(tool, corners[i] + top, Vector3.UP)
-		_add_vertex(tool, corners[next] + top, Vector3.UP)
 		var normal := ((corners[i] + corners[next]) * 0.5).normalized()
-		var base := Vector3(0.0, BASE_Y, 0.0)
-		_add_vertex(tool, corners[i] + top, normal)
-		_add_vertex(tool, corners[next] + base, normal)
-		_add_vertex(tool, corners[next] + top, normal)
-		_add_vertex(tool, corners[i] + top, normal)
-		_add_vertex(tool, corners[i] + base, normal)
-		_add_vertex(tool, corners[next] + base, normal)
-	return tool.commit()
+		_add_vertex(walls, corners[i] + top, normal)
+		_add_vertex(walls, corners[next] + base, normal)
+		_add_vertex(walls, corners[next] + top, normal)
+		_add_vertex(walls, corners[i] + top, normal)
+		_add_vertex(walls, corners[i] + base, normal)
+		_add_vertex(walls, corners[next] + base, normal)
+	return walls.commit(lid.commit())
 
 
-# UVs come from world position so the tessera pattern runs across the board.
-#
 # UV2.x carries how far this vertex falls below the hex's own top face, which is what lets the
 # riser's shader grout the lip of a wall. It cannot be a uniform: one material serves every
 # space on the board, so the shader has no way to know how tall this particular hex stands.
