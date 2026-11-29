@@ -232,3 +232,19 @@ func test_shrinking_the_board_exposes_a_hex_that_used_to_be_interior() -> void:
 	board.set_hexes([Vector2i.ZERO] as Array[Vector2i])
 	var uv2 := _exposure_of(board, Vector2i.ZERO)
 	assert_almost_eq(uv2[1].y, 1.0, 0.0001, "its neighbour left; edge 0 now faces nothing")
+
+
+## The one case that tells the right edge mapping from the wrong one.
+##
+## Edge `i` faces `DIRECTIONS[(6 - i) % 6]`, and every other exposure test here uses a
+## neighbour at `(1, 0)` -- which is `DIRECTIONS[0]`, and 0 is a fixed point of that mapping.
+## So those tests hold just as well under the wrong `DIRECTIONS[i]`, and the comment they
+## carry asserts a relationship they do not check. A neighbour at `(1, -1)` is
+## `DIRECTIONS[1]`, which the right mapping reads as edge 5 and the wrong one as edge 1.
+func test_a_neighbour_off_the_mapping_s_fixed_points_pins_which_edge_faces_it() -> void:
+	var board: RealmBoard = add_child_autofree(RealmBoard.new())
+	board.build([Vector2i.ZERO, Vector2i(1, -1)] as Array[Vector2i])
+	var uv2 := _exposure_of(board, Vector2i.ZERO)
+	assert_almost_eq(uv2[46].y, 0.0, 0.0001, "edge 5 faces (1, -1), so it must not break")
+	assert_almost_eq(uv2[47].y, 0.0, 0.0001)
+	assert_almost_eq(uv2[10].y, 1.0, 0.0001, "and edge 1 faces nothing, so it must")

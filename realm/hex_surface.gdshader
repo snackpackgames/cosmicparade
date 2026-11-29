@@ -144,12 +144,18 @@ void fragment() {
 	vec2 face = normalize(vec2(local_normal.x, local_normal.z) + vec2(1e-6, 0.0));
 	vec2 along = vec2(-face.y, face.x);
 	vec2 uv = world_vertex.xz * uv_scale;
+	//
+	// Each binormal is the negation of the direction the surface runs as V grows, which is
+	// the convention Godot's own tangent generator follows and the one the baked map was
+	// written for -- `test_surface_basis.gd` measures that rather than asserting it. Taking
+	// the binormal along +V instead mirrors the relief on every face of the board, and a
+	// mirrored cobble is still a plausible cobble, so no render would have caught it.
 	vec3 tangent = vec3(1.0, 0.0, 0.0);
-	vec3 binormal = vec3(0.0, 0.0, 1.0);
+	vec3 binormal = vec3(0.0, 0.0, -1.0);
 	if (top < 0.5) {
 		uv = vec2(dot(world_vertex.xz, along), -world_vertex.y) * uv_scale;
 		tangent = vec3(along.x, 0.0, along.y);
-		binormal = vec3(0.0, -1.0, 0.0);
+		binormal = vec3(0.0, 1.0, 0.0);
 	}
 
 	vec3 albedo = texture(albedo_texture, uv).rgb;
