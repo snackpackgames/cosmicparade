@@ -257,6 +257,24 @@ func test_a_wing_handed_back_at_a_new_anchor_takes_its_spaces_with_it() -> void:
 		assert_almost_eq(space.global_position.z, centre.z, 0.0001, "hex %s z" % hex)
 
 
+## A wing's node exists to hold wing behaviour, so it will hold things that are not hex spaces.
+## Relocating it must re-frame its spaces and leave the rest alone.
+func test_relocating_a_wing_tolerates_a_child_that_is_not_a_hex_space() -> void:
+	var board := _board_with_a_wing()
+	var extra := Node3D.new()
+	extra.position = Vector3(1, 2, 3)
+	board.wing_node(_first_wing()).add_child(extra)
+	_first_wing().anchor = FIRST_ANCHOR + Vector2i(1, 0)
+	board.set_layout(CORE_HEXES, [_first_wing()] as Array[PlacedWing], null)
+	assert_eq(extra.get_parent(), board.wing_node(_first_wing()), "the extra child stays")
+	assert_eq(extra.position, Vector3(1, 2, 3), "and is not re-measured")
+	for hex: Vector2i in _first_wing().hexes():
+		var centre := HexCoordinates.center_of(hex)
+		var space := board.hex_space(hex)
+		assert_almost_eq(space.global_position.x, centre.x, 0.0001, "hex %s x" % hex)
+		assert_almost_eq(space.global_position.z, centre.z, 0.0001, "hex %s z" % hex)
+
+
 ## Nothing on the board moves a hex from the core onto a wing today, but the board draws whatever
 ## layout it is handed, and a space that changed group is still the same space in the same place.
 func test_a_hex_that_changes_group_keeps_its_space_and_its_place() -> void:

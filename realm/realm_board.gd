@@ -160,8 +160,12 @@ func _wing_node_for(placed: PlacedWing) -> Wing:
 		# Every space it still holds was measured from the anchor it has left. A relocation parks
 		# the wing first, so usually it holds none -- but which hex a space is measured from is
 		# the board's to get right, and a stale frame is the one thing a player would see.
-		for space: HexSpace in node.get_children():
-			space.configure(space.hex, _lid_material, _riser_material, placed.anchor)
+		# The node holds whatever wing behaviour is given to it, so only its hex spaces are
+		# re-framed; anything else it carries is not measured from the anchor.
+		for child in node.get_children():
+			var space := child as HexSpace
+			if space != null:
+				space.configure(space.hex, _lid_material, _riser_material, placed.anchor)
 	return node
 
 
