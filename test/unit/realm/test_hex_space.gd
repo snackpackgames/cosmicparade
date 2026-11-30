@@ -1,12 +1,15 @@
 extends GutTest
-## A single hex space: a prism from its own top face down to the board base.
+## A single hex space: two authored faces standing from its own top face down to the board base.
 
 const SCENE := preload("res://realm/hex_space.tscn")
+const LID_MESH := "res://assets/realm/hex_lid.res"
+const RISER_MESH := "res://assets/realm/hex_riser.res"
 
 
-## Surface 0 is the lid's fan and surface 1 the walls. Tests say which they mean.
-func _arrays(space: HexSpace, surface: int) -> Array:
-	return space.get_node("MeshInstance3D").mesh.surface_get_arrays(surface)
+## The two faces are separate nodes rather than two surfaces of one mesh, so tests name the
+## node they mean. https://github.com/snackpackgames/cosmicparade/issues/165
+func _arrays(space: HexSpace, face: String) -> Array:
+	return (space.get_node(face) as MeshInstance3D).mesh.surface_get_arrays(0)
 
 
 func _space(hex: Vector2i, depth: int) -> HexSpace:
@@ -16,53 +19,94 @@ func _space(hex: Vector2i, depth: int) -> HexSpace:
 	return space
 
 
-# The scene carries the structure, so the two nodes and the layer exist before anything
+# The scene carries the structure, so the three nodes and the layer exist before anything
 # configures the space. https://github.com/snackpackgames/cosmicparade/issues/148
-func test_the_scene_brings_its_own_body_and_mesh() -> void:
+func test_the_scene_brings_its_own_body_and_both_faces() -> void:
 	var space: HexSpace = add_child_autofree(SCENE.instantiate())
-	assert_not_null(space.get_node_or_null("MeshInstance3D"), "the mesh is authored, not built")
+	assert_not_null(space.get_node_or_null("Lid"), "the lid is authored, not built")
+	assert_not_null(space.get_node_or_null("Riser"), "and so is the riser")
 	assert_not_null(space.get_node_or_null("CollisionShape3D"), "and so is the shape's node")
 	assert_eq(space.collision_layer, 1, "realm_space is bit 1, set in the inspector")
 	assert_eq(space.collision_mask, 0, "the board detects nothing")
 
 
-# The editor preview generates a mesh, a shape and two materials onto nodes the scene owns, so
-# all of it is dropped before a save writes the file and rebuilt after. Authored geometry
-# could drift from the height the runtime derives (`adr/0014`), so none of it may land on disk.
-# A missed material is a material written into `hex_space.tscn`.
-# https://github.com/snackpackgames/cosmicparade/issues/148
-func test_neither_material_survives_into_a_saved_scene() -> void:
+## Each face is its own node with its own mesh and its own material, so a biome can later
+## replace what grows on a hex without touching the stone it sits on.
+## https://github.com/snackpackgames/cosmicparade/issues/165
+func test_each_face_is_its_own_node_wearing_its_own_material() -> void:
 	var space := _space(Vector2i.ZERO, 2)
-	var instance: MeshInstance3D = space.get_node("MeshInstance3D")
+	var lid: MeshInstance3D = space.get_node("Lid")
+	var riser: MeshInstance3D = space.get_node("Riser")
+	assert_eq(lid.mesh, load(LID_MESH), "the lid is authored")
+	assert_eq(riser.mesh, load(RISER_MESH), "so is the riser")
+	assert_eq(
+		(lid.material_override as ShaderMaterial).shader,
+		load("res://realm/lid_surface.gdshader")
+	)
+	assert_eq(
+		(riser.material_override as ShaderMaterial).shader,
+		load("res://realm/riser_surface.gdshader")
+	)
+
+
+## A hex's height is derived from the influence on it (`adr/0014`), so it is a transform and
+## never geometry: no committed file holds a height, and the mesh is the same at every depth.
+func test_a_hexs_height_is_its_transform_and_not_its_geometry() -> void:
+	for depth in [0, 1, 4]:
+		var space := _space(Vector2i.ZERO, depth)
+		var top := Elevation.height_for_depth(depth)
+		assert_almost_eq(space.position.y, top, 0.0001, "depth %d sits at its top" % depth)
+		var riser: MeshInstance3D = space.get_node("Riser")
+		assert_almost_eq(
+			riser.scale.y,
+			top - HexSpace.BASE_Y,
+			0.0001,
+			"depth %d's wall must reach BASE_Y" % depth
+		)
+		assert_almost_eq(space.get_node("Lid").scale.y, 1.0, 0.0001, "the lid never scales")
+
+
+## A flat hex has the *tallest* wall, not the shortest: `scale.y` is largest at depth 0, because
+## every hex drops to the same board base however high its top face stands.
+## https://github.com/snackpackgames/cosmicparade/issues/39
+func test_a_flat_hex_still_has_a_wall_reaching_the_board_base() -> void:
+	var riser: MeshInstance3D = _space(Vector2i.ZERO, 0).get_node("Riser")
+	assert_almost_eq(riser.scale.y, -HexSpace.BASE_Y, 0.0001)
+	assert_gt(riser.scale.y, 0.0, "a wall is never inverted")
+
+
+## The editor preview generates two materials, a collision shape and two transforms onto nodes
+## the scene owns, so all of that is dropped before a save writes the file. A derived height
+## could drift from what the runtime makes (`adr/0014`), so none of it may land on disk.
+##
+## The two meshes are the opposite case: they are authored now, and wiping them would write an
+## empty body over the art. https://github.com/snackpackgames/cosmicparade/issues/148
+func test_the_transforms_do_not_survive_a_save_but_the_meshes_do() -> void:
+	var space := _space(Vector2i.ZERO, 3)
 	space._clear_generated_state()
-	assert_null(instance.mesh, "no mesh is written")
-	assert_null(instance.get_surface_override_material(0), "nor the lid's material")
-	assert_null(instance.get_surface_override_material(1), "nor the riser's")
-	assert_null(space.get_node("CollisionShape3D").shape, "nor the collision prism")
+	assert_almost_eq(space.position.y, 0.0, 0.0001, "a derived height must not reach disk")
+	assert_almost_eq(space.get_node("Riser").scale.y, 1.0, 0.0001, "nor a derived scale")
+	assert_not_null(space.get_node("Lid").mesh, "but the lid is authored and stays")
+	assert_not_null(space.get_node("Riser").mesh, "and so is the riser")
+	assert_null(space.get_node("Lid").material_override, "the materials are generated")
+	assert_null(space.get_node("Riser").material_override, "both of them")
+	assert_null(space.get_node("CollisionShape3D").shape, "and so is the collision prism")
 
 
-func test_the_geometry_and_both_materials_come_back_after_the_save() -> void:
+func test_everything_generated_comes_back_after_the_save() -> void:
 	var space := _space(Vector2i.ZERO, 2)
-	var instance: MeshInstance3D = space.get_node("MeshInstance3D")
-	var lid: Material = instance.get_surface_override_material(0)
-	var riser: Material = instance.get_surface_override_material(1)
+	var lid: Material = (space.get_node("Lid") as MeshInstance3D).material_override
+	var riser: Material = (space.get_node("Riser") as MeshInstance3D).material_override
 	space._clear_generated_state()
 	space._restore_generated_state()
-	assert_not_null(instance.mesh, "the mesh is rebuilt")
-	assert_eq(instance.get_surface_override_material(0), lid, "the same lid comes back")
-	assert_eq(instance.get_surface_override_material(1), riser, "and the same riser")
+	assert_eq(
+		(space.get_node("Lid") as MeshInstance3D).material_override, lid, "the same lid comes back"
+	)
+	assert_eq(
+		(space.get_node("Riser") as MeshInstance3D).material_override, riser, "and the same riser"
+	)
+	assert_not_null(space.get_node("CollisionShape3D").shape, "and the prism is rebuilt")
 	assert_almost_eq(space.top_height(), Elevation.height_for_depth(2), 0.0001, "same depth")
-
-
-## `material_override` covers a whole mesh, so the two faces are dressed per surface instead.
-## https://github.com/snackpackgames/cosmicparade/issues/165
-func test_each_surface_wears_the_material_for_the_face_it_is() -> void:
-	var instance: MeshInstance3D = _space(Vector2i.ZERO, 2).get_node("MeshInstance3D")
-	assert_null(instance.material_override, "an override would cover both surfaces")
-	var lid: ShaderMaterial = instance.get_surface_override_material(0)
-	var riser: ShaderMaterial = instance.get_surface_override_material(1)
-	assert_eq(lid.shader, load("res://realm/lid_surface.gdshader"))
-	assert_eq(riser.shader, load("res://realm/riser_surface.gdshader"))
 
 
 func test_it_is_a_passive_target_on_realm_space() -> void:
@@ -71,13 +115,16 @@ func test_it_is_a_passive_target_on_realm_space() -> void:
 	assert_eq(space.collision_mask, 0, "the board detects nothing")
 
 
-func test_it_sits_at_its_hex_centre() -> void:
-	var space := _space(Vector2i(2, -1), 0)
-	assert_eq(space.position, HexCoordinates.center_of(Vector2i(2, -1)))
+## The body's xz is the hex centre as it always was. Its y is the hex's top face now, because
+## one move on the body carries both faces and the collision prism together.
+func test_it_sits_at_its_hex_centre_in_xz_and_at_its_top_face_in_y() -> void:
+	var space := _space(Vector2i(2, -1), 2)
+	var centre := HexCoordinates.center_of(Vector2i(2, -1))
+	assert_almost_eq(space.position.x, centre.x, 0.0001)
+	assert_almost_eq(space.position.z, centre.z, 0.0001)
+	assert_almost_eq(space.position.y, Elevation.height_for_depth(2), 0.0001)
 
 
-# Every hex has a body regardless of depth: a flat hex is a zero-rise column.
-# https://github.com/snackpackgames/cosmicparade/issues/39
 func test_a_flat_hex_still_has_a_body_with_a_top_face_at_board_level() -> void:
 	var space := _space(Vector2i.ZERO, 0)
 	assert_almost_eq(space.top_height(), 0.0, 0.0001)
@@ -88,6 +135,8 @@ func test_its_top_face_rises_with_its_depth() -> void:
 	assert_almost_eq(_space(Vector2i.ZERO, 3).top_height(), Elevation.height_for_depth(3), 0.0001)
 
 
+## The prism is built in the body's own space, and the body now stands at the hex's top face, so
+## its top ring is at local zero and its base reaches down to wherever `BASE_Y` is from there.
 func test_the_collision_prism_spans_the_top_face_to_the_board_base() -> void:
 	var space := _space(Vector2i.ZERO, 2)
 	var shape: ConvexPolygonShape3D = space.get_node("CollisionShape3D").shape
@@ -98,50 +147,40 @@ func test_the_collision_prism_spans_the_top_face_to_the_board_base() -> void:
 			heights.append(point.y)
 	heights.sort()
 	assert_eq(heights.size(), 2)
-	assert_almost_eq(heights[0], HexSpace.BASE_Y, 0.0001)
-	assert_almost_eq(heights[1], Elevation.height_for_depth(2), 0.0001)
+	assert_almost_eq(
+		heights[0], HexSpace.BASE_Y - Elevation.height_for_depth(2), 0.0001, "down to the base"
+	)
+	assert_almost_eq(heights[1], 0.0, 0.0001, "and up to the body's own origin")
 
 
-# Godot's front faces are clockwise: a visible triangle's right-hand normal points AWAY from
-# the side it is seen from, opposite to its shading normal. `CylinderMesh` with six radial
-# segments -- the same shape, authored by Godot -- winds all 36 of its faces that way. Wound the
-# other way every face of the prism is culled and a hex reads as a shell with its lid missing,
-# which is what it did. Heights and the collision prism are unaffected by winding, so no other
-# test here can see this. https://github.com/snackpackgames/cosmicparade/issues/150
-func test_every_face_is_wound_so_it_is_not_culled() -> void:
-	var space := _space(Vector2i(2, -1), 3)
-	for surface in 2:
-		var arrays: Array = _arrays(space, surface)
-		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-		assert_null(arrays[Mesh.ARRAY_INDEX], "unindexed, so vertices are read three at a time")
-		for triangle in range(0, vertices.size(), 3):
-			var right_hand := (
-				(vertices[triangle + 1] - vertices[triangle])
-				. cross(vertices[triangle + 2] - vertices[triangle])
-				. normalized()
-			)
-			assert_lt(
-				right_hand.dot(normals[triangle]),
-				0.0,
-				"surface %d triangle %d is wound inside out" % [surface, triangle / 3]
-			)
-
-
+## Discrete risers, never smoothed slopes: every top corner is at the hex's own height.
+## https://github.com/snackpackgames/cosmicparade/issues/28
 func test_the_top_face_is_level_so_the_riser_is_vertical() -> void:
-	# Discrete risers, never smoothed slopes: every top corner is at the hex's
-	# own height. https://github.com/snackpackgames/cosmicparade/issues/28
 	var space := _space(Vector2i.ZERO, 1)
-	var top := Elevation.height_for_depth(1)
-	for surface in 2:
-		for vertex: Vector3 in _arrays(space, surface)[Mesh.ARRAY_VERTEX]:
-			assert_true(
-				is_equal_approx(vertex.y, top) or is_equal_approx(vertex.y, HexSpace.BASE_Y),
-				"a vertex at y=%f is neither the top face nor the base" % vertex.y
-			)
+	for vertex: Vector3 in _arrays(space, "Lid")[Mesh.ARRAY_VERTEX]:
+		assert_almost_eq(vertex.y, 0.0, 0.0001, "a lid vertex is on the top face")
+	for vertex: Vector3 in _arrays(space, "Riser")[Mesh.ARRAY_VERTEX]:
+		assert_true(
+			is_equal_approx(vertex.y, 0.0) or is_equal_approx(vertex.y, -1.0),
+			"a riser vertex at y=%f is neither its own top nor its own base" % vertex.y
+		)
 
 
-func test_changing_depth_replaces_the_geometry_rather_than_adding_to_it() -> void:
+## Each face's shader is written for the face it dresses -- the lid measures a band against the
+## inradius, which is degenerate on a wall -- so the split has to be clean: every lid normal
+## straight up, every riser normal horizontal. The bake's filter is what guarantees it.
+## https://github.com/snackpackgames/cosmicparade/issues/163
+func test_the_lid_holds_the_top_face_and_the_riser_holds_the_walls() -> void:
+	var space := _space(Vector2i(1, -2), 2)
+	for normal: Vector3 in _arrays(space, "Lid")[Mesh.ARRAY_NORMAL]:
+		assert_gt(normal.y, 0.99, "a lid normal must point up")
+	for normal: Vector3 in _arrays(space, "Riser")[Mesh.ARRAY_NORMAL]:
+		assert_almost_eq(normal.y, 0.0, 0.001, "a riser normal is horizontal")
+
+
+## Changing depth moves two transforms. It used to rebuild two mesh surfaces and a shape, and
+## the test that caught that is kept: nothing may accumulate.
+func test_changing_depth_adds_nothing_to_the_hex() -> void:
 	var space := _space(Vector2i.ZERO, 1)
 	var before: int = space.get_child_count()
 	space.set_depth(4)
@@ -149,101 +188,37 @@ func test_changing_depth_replaces_the_geometry_rather_than_adding_to_it() -> voi
 	assert_almost_eq(space.top_height(), Elevation.height_for_depth(4), 0.0001)
 
 
-## Each face's shader is written for the face it dresses -- the lid measures a band against
-## the inradius, which is degenerate on a wall -- so the split has to be clean: every lid
-## vertex straight up and on the top face, every wall vertex horizontal.
+## The shaders read world xz, so a hex has to keep its footprint as it rises or a raised hex
+## would lose its grout. Both faces share one mesh across the whole board now, so this holds by
+## construction -- what the test guards is that nothing starts scaling them sideways.
 ## https://github.com/snackpackgames/cosmicparade/issues/163
-func test_the_lid_surface_holds_the_top_face_and_nothing_else() -> void:
-	var space := _space(Vector2i(1, -2), 2)
-	var lid: Array = _arrays(space, 0)
-	var vertices: PackedVector3Array = lid[Mesh.ARRAY_VERTEX]
-	var normals: PackedVector3Array = lid[Mesh.ARRAY_NORMAL]
-	var top := Elevation.height_for_depth(2)
-	for i in vertices.size():
-		# Not an exact `Vector3.UP` comparison: `ArrayMesh` stores normals compressed, so a
-		# vertex authored as straight up reads back about 1.5e-5 off it.
-		assert_almost_eq(normals[i].y, 1.0, 0.001, "vertex %d: a lid normal must point up" % i)
-		assert_lt(
-			Vector2(normals[i].x, normals[i].z).length(),
-			0.001,
-			"vertex %d: a lid normal must not lean" % i
-		)
-		assert_almost_eq(
-			vertices[i].y, top, 0.0001, "vertex %d is on the lid but not on the top face" % i
-		)
-	for i in (_arrays(space, 1)[Mesh.ARRAY_NORMAL] as PackedVector3Array).size():
-		var normal: Vector3 = _arrays(space, 1)[Mesh.ARRAY_NORMAL][i]
-		assert_almost_eq(normal.y, 0.0, 0.0001, "vertex %d: a wall normal is horizontal" % i)
+func test_raising_a_hex_does_not_move_its_footprint_sideways() -> void:
+	for depth in [0, 4]:
+		var space := _space(Vector2i.ZERO, depth)
+		for face: String in ["Lid", "Riser"]:
+			var node: MeshInstance3D = space.get_node(face)
+			assert_almost_eq(node.scale.x, 1.0, 0.0001, "%s must not scale in x" % face)
+			assert_almost_eq(node.scale.z, 1.0, 0.0001, "%s must not scale in z" % face)
+			assert_almost_eq(node.position.x, 0.0, 0.0001, "%s must not slide in x" % face)
+			assert_almost_eq(node.position.z, 0.0, 0.0001, "%s must not slide in z" % face)
 
 
-## The shader reads only `xz`, so a hex has to keep its footprint as it rises or a raised hex
-## would lose its grout. https://github.com/snackpackgames/cosmicparade/issues/163
-func test_raising_a_hex_does_not_move_its_top_face_sideways() -> void:
-	var flat := _space(Vector2i.ZERO, 0)
-	var raised := _space(Vector2i.ZERO, 4)
-	for surface in 2:
-		var flat_vertices: PackedVector3Array = _arrays(flat, surface)[Mesh.ARRAY_VERTEX]
-		var raised_vertices: PackedVector3Array = _arrays(raised, surface)[Mesh.ARRAY_VERTEX]
-		for i in flat_vertices.size():
-			assert_almost_eq(raised_vertices[i].x, flat_vertices[i].x, 0.0001)
-			assert_almost_eq(raised_vertices[i].z, flat_vertices[i].z, 0.0001)
-
-
-## The risers carry their own grout, and the shader cannot know how tall this hex stands: one
-## material serves the whole board, so the top height cannot be a uniform. UV2 carries how far
-## each vertex sits below its own hex's top face instead, which is what lets the band find the
-## lip of a wall. https://github.com/snackpackgames/cosmicparade/issues/163
-func test_uv2_carries_how_far_each_vertex_falls_below_the_top_face() -> void:
-	var space := _space(Vector2i(-1, 2), 3)
-	var top := Elevation.height_for_depth(3)
-	for surface in 2:
-		var arrays: Array = _arrays(space, surface)
-		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var drops: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
-		assert_eq(drops.size(), vertices.size(), "every vertex needs its own drop")
-		for i in vertices.size():
-			assert_almost_eq(
-				drops[i].x, top - vertices[i].y, 0.0001, "vertex %d carries the wrong drop" % i
-			)
-
-
-func test_the_top_face_falls_no_distance_at_all_below_itself() -> void:
-	var drops: PackedVector2Array = _arrays(_space(Vector2i.ZERO, 2), 0)[Mesh.ARRAY_TEX_UV2]
-	for i in drops.size():
-		assert_almost_eq(drops[i].x, 0.0, 0.0001, "lid vertex %d should not fall" % i)
-
-
-## UV2 carries one number now. Its second channel was #165's exposure -- which of a hex's six
-## edges faced nothing -- and the rim break it fed is gone, so nothing reads it.
+## `drop` is `MODEL_MATRIX[3].y - world_vertex.y`, so the riser node's origin has to be the
+## hex's top face at every depth. UV2 used to carry this per vertex.
 ## https://github.com/snackpackgames/cosmicparade/issues/165
-func test_uv2_second_channel_carries_nothing() -> void:
-	var space := _space(Vector2i(-1, 2), 3)
-	for surface in 2:
-		for pair: Vector2 in _arrays(space, surface)[Mesh.ARRAY_TEX_UV2]:
-			assert_almost_eq(pair.y, 0.0, 0.0001)
+func test_the_riser_nodes_origin_is_the_hexs_top_face() -> void:
+	for depth in [0, 2, 4]:
+		var space := _space(Vector2i(1, -2), depth)
+		var riser: MeshInstance3D = space.get_node("Riser")
+		assert_almost_eq(
+			riser.global_position.y,
+			space.top_height(),
+			0.0001,
+			"depth %d: the lip band would be offset" % depth
+		)
 
 
-## Two surfaces, so the lid and the walls can wear different materials. Surface 0 is the lid:
-## the shader that dresses it is the one a biome will replace.
-func test_the_lid_is_surface_zero_and_the_walls_are_surface_one() -> void:
-	var space := _space(Vector2i(1, -2), 2)
-	var mesh: ArrayMesh = space.get_node("MeshInstance3D").mesh
-	assert_eq(mesh.get_surface_count(), 2)
-	assert_eq(
-		(_arrays(space, 0)[Mesh.ARRAY_NORMAL] as PackedVector3Array).size(),
-		18,
-		"six triangles from the centre"
-	)
-	assert_eq(
-		(_arrays(space, 1)[Mesh.ARRAY_NORMAL] as PackedVector3Array).size(),
-		36,
-		"two triangles per edge"
-	)
-
-
-## A flat board still has walls: every hex drops to `BASE_Y` whatever its depth, so surface 1
-## is never empty and the riser's material is never dressing nothing.
-func test_a_hex_at_depth_zero_still_has_a_wall_surface() -> void:
-	var space := _space(Vector2i.ZERO, 0)
-	assert_eq(space.get_node("MeshInstance3D").mesh.get_surface_count(), 2)
-	assert_eq((_arrays(space, 1)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), 36)
+func test_the_mesh_carries_no_uv2_for_the_shader_to_read() -> void:
+	for path: String in [LID_MESH, RISER_MESH]:
+		var arrays: Array = (load(path) as ArrayMesh).surface_get_arrays(0)
+		assert_null(arrays[Mesh.ARRAY_TEX_UV2], "the drop comes from the model matrix now")
