@@ -49,7 +49,8 @@ var _riser_material: Material
 ## https://github.com/snackpackgames/cosmicparade/issues/148
 func _ready() -> void:
 	if Engine.is_editor_hint() and get_tree().edited_scene_root == self:
-		configure(Vector2i.ZERO, BoardMaterial.create_lid(), BoardMaterial.create_riser())
+		configure(Vector2i.ZERO, BoardMaterial.create_lid(), BoardMaterial.create_riser(),
+				Vector2i.ZERO)
 		set_depth(0)
 
 
@@ -68,11 +69,18 @@ func _notification(what: int) -> void:
 ## cut riser are two different materials, and two nodes say so in the scene tree where a single
 ## mesh's surface indices could only say it in code.
 ## https://github.com/snackpackgames/cosmicparade/issues/165
-func configure(space_hex: Vector2i, lid: Material, riser: Material) -> void:
+##
+## **x and z are measured from `frame`, y is not.** A wing groups its spaces under one node, so a
+## space sits at its offset from the wing's anchor and the wing carries it the rest of the way;
+## `Vector2i.ZERO` is the identity, a space with no frame. Height follows the influence on a hex
+## (`adr/0014`), not its wing, so `set_depth` stays absolute. `hex` stays the board coordinate
+## whatever the frame: `HexCursor` reads it off the collider, and a wing-local offset there would
+## be the second coordinate space `adr/0015` forbids.
+func configure(space_hex: Vector2i, lid: Material, riser: Material, frame: Vector2i) -> void:
 	hex = space_hex
-	var centre := HexCoordinates.center_of(space_hex)
-	position.x = centre.x
-	position.z = centre.z
+	var offset := HexCoordinates.center_of(space_hex) - HexCoordinates.center_of(frame)
+	position.x = offset.x
+	position.z = offset.z
 	_lid_material = lid
 	_riser_material = riser
 	_lid.material_override = lid

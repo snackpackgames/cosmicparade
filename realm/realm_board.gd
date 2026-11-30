@@ -112,6 +112,6 @@ func _add_space(hex: Vector2i) -> void:
 		_build_materials()
 	var space: HexSpace = HEX_SPACE.instantiate()
 	add_child(space)
-	space.configure(hex, _lid_material, _riser_material)
+	space.configure(hex, _lid_material, _riser_material, Vector2i.ZERO)
 	_spaces[hex] = space
 	space.set_depth(Elevation.depth_at(hex, zones))
