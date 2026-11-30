@@ -208,3 +208,25 @@ func test_cancelling_puts_the_wing_back_at_the_orientation_it_was_lifted_at() ->
 		geometry.has_hex(Vector2i(6, -2)),
 		"the turned figure is back, not the one the shape is authored at"
 	)
+
+
+## A cancelled carry must put the same wing back where it was, not a copy of it -- otherwise the
+## node keyed to it is orphaned by a move the player did not make.
+func test_cancelling_a_carry_restores_the_same_wing() -> void:
+	var state: RealmState = _board_with_a_wing()[1]
+	var wing := state.geometry.wings[0]
+	var anchor := wing.anchor
+	var carried := CarriedWing.new(wing.shape, wing.anchor, 0)
+	carried.detach(state)
+	carried.restore(state)
+	assert_eq(state.geometry.wings[-1], wing, "the identical object")
+	assert_eq(wing.anchor, anchor, "back where it started")
+
+
+func test_committing_a_move_keeps_the_same_wing() -> void:
+	var state: RealmState = _board_with_a_wing()[1]
+	var wing := state.geometry.wings[0]
+	var carried := CarriedWing.new(wing.shape, wing.anchor, 0)
+	carried.detach(state)
+	carried.commit(Vector2i(1, 6), 0, state)
+	assert_eq(state.geometry.wings[-1], wing, "a relocation moves a wing, it does not replace it")

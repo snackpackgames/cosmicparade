@@ -124,7 +124,8 @@ func test_the_lid_tiles_over_twice_the_distance_a_riser_does() -> void:
 ## `.import` would leave the preview -- and this -- with a null texture.
 func test_a_space_the_editor_preview_builds_gets_the_same_materials() -> void:
 	var space: HexSpace = add_child_autofree(preload("res://realm/hex_space.tscn").instantiate())
-	space.configure(Vector2i.ZERO, BoardMaterial.create_lid(), BoardMaterial.create_riser())
+	space.configure(Vector2i.ZERO, BoardMaterial.create_lid(), BoardMaterial.create_riser(),
+			Vector2i.ZERO)
 	space.set_depth(0)
 	for face: String in ["Lid", "Riser"]:
 		var instance: MeshInstance3D = space.get_node(face)

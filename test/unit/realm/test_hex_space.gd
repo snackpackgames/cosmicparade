@@ -14,7 +14,8 @@ func _arrays(space: HexSpace, face: String) -> Array:
 
 func _space(hex: Vector2i, depth: int) -> HexSpace:
 	var space: HexSpace = add_child_autofree(SCENE.instantiate())
-	space.configure(hex, BoardMaterial.create_lid(), BoardMaterial.create_riser())
+	space.configure(hex, BoardMaterial.create_lid(), BoardMaterial.create_riser(),
+			Vector2i.ZERO)
 	space.set_depth(depth)
 	return space
 
@@ -252,3 +253,54 @@ func test_the_riser_shader_does_not_read_a_channel_nothing_writes() -> void:
 			code += stripped + "\n"
 	assert_false(code.contains("UV2"), "nothing writes UV2; the drop comes from MODEL_MATRIX")
 	assert_string_contains(code, "MODEL_MATRIX[3].y")
+
+
+## Vector2i.ZERO is the frame's identity: a space framed at the origin sits where it always has.
+func test_the_origin_frame_leaves_a_space_where_it_was() -> void:
+	var space: HexSpace = add_child_autofree(SCENE.instantiate())
+	space.configure(Vector2i(2, -1), BoardMaterial.create_lid(), BoardMaterial.create_riser(),
+			Vector2i.ZERO)
+	var centre := HexCoordinates.center_of(Vector2i(2, -1))
+	assert_almost_eq(space.position.x, centre.x, 0.0001)
+	assert_almost_eq(space.position.z, centre.z, 0.0001)
+
+
+## Under a wing, a space sits at its offset from the anchor -- so that once the wing itself sits
+## at the anchor, the space lands where the board says it goes.
+func test_a_framed_space_sits_at_its_offset_from_the_frame() -> void:
+	var space: HexSpace = add_child_autofree(SCENE.instantiate())
+	space.configure(Vector2i(6, -1), BoardMaterial.create_lid(), BoardMaterial.create_riser(),
+			Vector2i(5, -1))
+	var expected := (
+		HexCoordinates.center_of(Vector2i(6, -1)) - HexCoordinates.center_of(Vector2i(5, -1))
+	)
+	assert_almost_eq(space.position.x, expected.x, 0.0001)
+	assert_almost_eq(space.position.z, expected.z, 0.0001)
+
+
+## The anti-goal. `HexCursor.hex_under_pointer` reads this off the collider; a wing-local offset
+## here is the second coordinate space `adr/0015` forbids.
+func test_a_framed_space_still_calls_itself_by_its_board_coordinate() -> void:
+	var space: HexSpace = add_child_autofree(SCENE.instantiate())
+	space.configure(Vector2i(6, -1), BoardMaterial.create_lid(), BoardMaterial.create_riser(),
+			Vector2i(5, -1))
+	assert_eq(space.hex, Vector2i(6, -1), "a space is its board hex wherever it is parented")
+
+
+## A frame at the origin makes the offset and the absolute position identical, which would hide
+## a frame applied twice. This is the case that does not.
+func test_a_frame_away_from_the_origin_is_not_applied_twice() -> void:
+	var space: HexSpace = add_child_autofree(SCENE.instantiate())
+	space.configure(Vector2i(5, -1), BoardMaterial.create_lid(), BoardMaterial.create_riser(),
+			Vector2i(5, -1))
+	assert_almost_eq(space.position.x, 0.0, 0.0001, "a space at its own frame sits at zero")
+	assert_almost_eq(space.position.z, 0.0, 0.0001)
+
+
+## Height follows the influence on a hex, not its wing, so y is absolute whatever the frame.
+func test_the_frame_does_not_move_a_space_vertically() -> void:
+	var space: HexSpace = add_child_autofree(SCENE.instantiate())
+	space.configure(Vector2i(6, -1), BoardMaterial.create_lid(), BoardMaterial.create_riser(),
+			Vector2i(5, -1))
+	space.set_depth(3)
+	assert_almost_eq(space.position.y, Elevation.height_for_depth(3), 0.0001)

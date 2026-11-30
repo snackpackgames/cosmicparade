@@ -3,6 +3,10 @@ extends GutTest
 ## https://github.com/snackpackgames/cosmicparade/issues/53
 
 const DISC_PATH := "res://data/realm/wing_shape/disc.tres"
+# Both are legal disc anchors against a radius-5 core; see test_carried_wing.gd.
+const _HOME_ANCHOR := Vector2i(7, -1)
+const _NEW_ANCHOR := Vector2i(1, 6)
+const _FAR_AWAY := Vector2i(20, 0)
 
 
 func test_a_fresh_realm_is_a_radius_three_hexagon_of_thirty_seven_spaces() -> void:
@@ -108,3 +112,44 @@ func test_lifting_a_wing_another_wing_hangs_off_is_refused() -> void:
 	assert_eq(geometry.lift_wing(0), [] as Array[Vector2i], "and the lift does nothing")
 	assert_eq(geometry.hexes().size(), 51)
 	assert_true(geometry.can_lift_wing(1), "the outer wing comes off freely")
+
+
+func _geometry_with_a_wing() -> RealmGeometry:
+	var geometry := RealmGeometry.new()
+	geometry.swell()
+	geometry.swell()
+	geometry.attach(load(DISC_PATH), 0, _HOME_ANCHOR)
+	return geometry
+
+
+func test_a_lifted_wing_is_parked_rather_than_destroyed() -> void:
+	var geometry := _geometry_with_a_wing()
+	var wing := geometry.wings[0]
+	geometry.lift_wing(0)
+	assert_eq(geometry.carried, wing, "the same object, so a node can be keyed to it")
+	assert_false(geometry.wings.has(wing), "but it is off the board")
+	assert_false(geometry.has_hex(wing.hexes()[0]), "and its hexes are gone")
+
+
+func test_reattaching_puts_the_same_wing_back() -> void:
+	var geometry := _geometry_with_a_wing()
+	var wing := geometry.wings[0]
+	geometry.lift_wing(0)
+	assert_false(geometry.reattach(wing.steps, _NEW_ANCHOR).is_empty(), "the siting is legal")
+	assert_eq(geometry.wings[-1], wing, "the identical object came back")
+	assert_eq(wing.anchor, _NEW_ANCHOR, "re-anchored rather than rebuilt")
+	assert_null(geometry.carried, "and the slot is empty again")
+
+
+func test_an_illegal_reattach_keeps_the_wing_in_hand() -> void:
+	var geometry := _geometry_with_a_wing()
+	var wing := geometry.wings[0]
+	geometry.lift_wing(0)
+	assert_true(geometry.reattach(wing.steps, _FAR_AWAY).is_empty(), "shares no edge")
+	assert_eq(geometry.carried, wing, "a refused siting drops nothing on the floor")
+	assert_eq(wing.anchor, _HOME_ANCHOR, "and does not move it")
+
+
+func test_reattaching_with_nothing_in_hand_does_nothing() -> void:
+	var geometry := _geometry_with_a_wing()
+	assert_true(geometry.reattach(0, _NEW_ANCHOR).is_empty())

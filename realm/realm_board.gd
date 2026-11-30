@@ -1,7 +1,11 @@
 @tool
 class_name RealmBoard
 extends Node3D
-## The realm board: one hex space per coordinate it was given.
+## The realm board: a `Core` and one `Wing` per placed wing, holding one hex space per coordinate
+## the board was given. The groups are for reading the tree and for hanging wing behaviour on
+## (https://github.com/snackpackgames/cosmicparade/issues/178); they are not a second coordinate
+## space. `_spaces` stays keyed by board coordinate and `hex_space` stays a lookup by it, so no
+## rule can tell which node parents a space (`adr/0015`).
 ##
 ## `@tool` is here so the editor viewport is not empty. The board is generated from its radius
 ## rather than stored as a hex set (`adr/0015`), and a hex's height is derived from the influence
@@ -12,6 +16,7 @@ extends Node3D
 ## https://github.com/snackpackgames/cosmicparade/issues/146
 
 const HEX_SPACE := preload("res://realm/hex_space.tscn")
+const WING := preload("res://realm/wing.tscn")
 
 ## Draws the board in the editor viewport. Editor-only in both directions: it does nothing at
 ## runtime, and the spaces it makes are never saved, because the scene must keep holding zero
@@ -34,8 +39,14 @@ var preview_radius: int = RealmGeometry.CORE_START_RADIUS:
 var zones: Array[InfluenceZone] = []
 
 var _spaces: Dictionary[Vector2i, HexSpace] = {}
+## Which node draws which wing, keyed by `PlacedWing` **object identity** and never by index:
+## `RealmGeometry.lift_wing` removes from the middle of its list, so every later wing's index
+## shifts down and index matching would hand one wing's hexes to another wing's node.
+var _wing_nodes: Dictionary[PlacedWing, Wing] = {}
 var _lid_material: ShaderMaterial
 var _riser_material: ShaderMaterial
+
+@onready var _core: Node3D = %Core
 
 
 func _ready() -> void:
@@ -43,25 +54,54 @@ func _ready() -> void:
 		_refresh_preview()
 
 
-func build(hexes: Array[Vector2i]) -> void:
-	_build_materials()
-	for hex in hexes:
-		_add_space(hex)
-
-
-## Reconciles the spaces with a new extent: adds what arrived, frees what went away, and leaves
-## every other space the same node, so growth costs work proportional to the change.
+## Draws a layout: the core's hexes, the wings standing on the board, and the wing in hand, if
+## any. One entry point, because the three answers have to agree -- which wings have nodes, which
+## hexes have spaces, and which group parents each space -- and this is the only place all three
+## meet.
+##
+## It takes lists rather than a `RealmGeometry` for two reasons. The board is a view of whatever
+## it is handed, and a geometry can only express a disc plus legally-attached wings, while the
+## board accepts any hex set. And the editor preview switches off by asking for nothing, which no
+## geometry can say: `core_radius = 0` still yields the origin hex.
+##
+## The wing in hand is named so its node can be kept while its hexes are not: a carried wing
+## looks exactly as it does today -- its spaces vanish for as long as it is held -- and what
+## changes is only that the node it comes back as is the node it left as.
+##
+## Reconciliation costs the change and not the board: a space whose hex is still present stays
+## the same node instance.
 ## https://github.com/snackpackgames/cosmicparade/issues/59
-func set_hexes(hexes: Array[Vector2i]) -> void:
-	var wanted: Dictionary = {}
-	for hex in hexes:
+func set_layout(core: Array[Vector2i], wings: Array[PlacedWing], carried: PlacedWing) -> void:
+	if _lid_material == null:
+		_build_materials()
+	var wanted: Dictionary[Vector2i, bool] = {}
+	for hex in core:
 		wanted[hex] = true
-		if not _spaces.has(hex):
-			_add_space(hex)
+		_place_space(hex, _core, Vector2i.ZERO)
+	for placed in wings:
+		var node := _wing_node_for(placed)
+		for hex in placed.hexes():
+			wanted[hex] = true
+			_place_space(hex, node, placed.anchor)
 	for hex: Vector2i in _spaces.keys():
 		if not wanted.has(hex):
 			_spaces[hex].queue_free()
 			_spaces.erase(hex)
+	_retire_wings_other_than(wings, carried)
+
+
+## How many hex spaces are on the board. Grouping makes `get_child_count()` one-plus-a-wing-count
+## rather than a count of hexes, so the assertions that prove a Swell or a lift moved ground on
+## the board -- and not only in the geometry -- ask this instead.
+func space_count() -> int:
+	return _spaces.size()
+
+
+## Which node draws a wing, or null if the board has never been handed it. For wing behaviour to
+## find its own node; **not** a way to ask whether a hex is on a wing, which `adr/0015` forbids
+## and which this cannot answer -- it takes a wing and not a hex.
+func wing_node(placed: PlacedWing) -> Wing:
+	return _wing_nodes.get(placed)
 
 
 func rebuild(changed_hexes: Array[Vector2i]) -> void:
@@ -75,14 +115,15 @@ func hex_space(hex: Vector2i) -> HexSpace:
 	return _spaces.get(hex)
 
 
-## Reconciles the preview with the exported settings, reusing the same `set_hexes` the Swell
+## Reconciles the preview with the exported settings, reusing the same `set_layout` the Swell
 ## path uses so a radius change costs work proportional to the hexes that arrived or left
 ## (https://github.com/snackpackgames/cosmicparade/issues/59). An empty realm has no influence,
 ## so every previewed hex sits at depth 0 -- the board is honestly flat, not merely unfinished.
+## The preview draws the core only: a wing is sited by a player, so there is nothing to preview.
 func _refresh_preview() -> void:
 	if not Engine.is_editor_hint():
 		return
-	set_hexes(_preview_hexes())
+	set_layout(_preview_hexes(), [] as Array[PlacedWing], null)
 
 
 ## The extent the preview draws: the core at the previewed radius, or nothing at all when the
@@ -104,14 +145,67 @@ func _build_materials() -> void:
 	_riser_material = BoardMaterial.create_riser()
 
 
-## Adds one space from `hex_space.tscn` (https://github.com/snackpackgames/cosmicparade/issues/148).
-## `add_child` comes first on purpose: the space reaches its own mesh and collision shape through
-## `@onready`, so neither `configure` nor `set_depth` can run before it is in the tree.
-func _add_space(hex: Vector2i) -> void:
-	if _lid_material == null:
-		_build_materials()
-	var space: HexSpace = HEX_SPACE.instantiate()
-	add_child(space)
-	space.configure(hex, _lid_material, _riser_material)
+## The node a wing is drawn as: made on first sight, matched by identity after that. A wing that
+## moved brings its node with it, because `RealmGeometry.reattach` re-anchors the same object --
+## which is the whole reason the node is keyed to the object rather than to a place.
+func _wing_node_for(placed: PlacedWing) -> Wing:
+	var node: Wing = _wing_nodes.get(placed)
+	if node == null:
+		node = WING.instantiate()
+		add_child(node)
+		node.configure(placed)
+		_wing_nodes[placed] = node
+	elif node.drawn_at() != placed.anchor:
+		node.configure(placed)
+		# Every space it still holds was measured from the anchor it has left. A relocation parks
+		# the wing first, so usually it holds none -- but which hex a space is measured from is
+		# the board's to get right, and a stale frame is the one thing a player would see.
+		# The node holds whatever wing behaviour is given to it, so only its hex spaces are
+		# re-framed; anything else it carries is not measured from the anchor.
+		for child in node.get_children():
+			var space := child as HexSpace
+			if space != null:
+				space.configure(space.hex, _lid_material, _riser_material, placed.anchor)
+	return node
+
+
+## Puts the space for one hex under the group that holds it, or leaves it where it is if it is
+## already there -- which is what keeps a Swell costing the ring it added and not the board.
+## The space comes from `hex_space.tscn`, and `add_child` comes first on purpose: it reaches its
+## own mesh and collision shape through `@onready`, so neither `configure` nor `set_depth` can
+## run before it is in the tree.
+## https://github.com/snackpackgames/cosmicparade/issues/148
+func _place_space(hex: Vector2i, group: Node3D, frame: Vector2i) -> void:
+	var space: HexSpace = _spaces.get(hex)
+	if space != null and space.get_parent() == group:
+		return
+	if space == null:
+		space = HEX_SPACE.instantiate()
+	else:
+		# The same hex in a different group: it keeps its node and changes frame, so the one
+		# thing that must not move is the only thing that does not.
+		space.get_parent().remove_child(space)
+	group.add_child(space)
+	space.configure(hex, _lid_material, _riser_material, frame)
 	_spaces[hex] = space
 	space.set_depth(Elevation.depth_at(hex, zones))
+
+
+## Frees the node of every wing the layout no longer names, and its spaces with it. The carried
+## wing is spared because it is coming back: it is absent from `wings` for the whole carry, and
+## freeing its node would mean the wing that lands is drawn by a different node than the one that
+## was lifted -- which is the one thing keying nodes to wings was for.
+##
+## Membership is by identity, so parking the first of two wings disturbs only the first. By index
+## it would free the node whose spaces `_spaces` still holds, and `hex_space` would answer with a
+## freed object.
+func _retire_wings_other_than(wings: Array[PlacedWing], carried: PlacedWing) -> void:
+	var kept: Dictionary[PlacedWing, bool] = {}
+	for placed in wings:
+		kept[placed] = true
+	if carried != null:
+		kept[carried] = true
+	for placed: PlacedWing in _wing_nodes.keys():
+		if not kept.has(placed):
+			_wing_nodes[placed].queue_free()
+			_wing_nodes.erase(placed)

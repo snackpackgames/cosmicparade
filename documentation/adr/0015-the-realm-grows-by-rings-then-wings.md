@@ -43,6 +43,15 @@ rule knows a hex is on a wing: influence crosses the seam, elevation reads acros
 footprints may span it. There is no second coordinate space, no seam flag, and no sub-board
 ([#53](https://github.com/snackpackgames/cosmicparade/issues/53)).
 
+The scene tree groups wings for presentation and does not reopen that. A `Wing` node carries its
+spaces so a wing can be lifted, parked and put back as one thing, and its spaces are positioned from
+the wing's anchor rather than from the world origin. That is a frame for placing meshes, not a
+coordinate space for rules: `HexSpace.hex` is always the board coordinate, the board's index is
+keyed by it, `hex_space(hex)` is a plain lookup that never asks which node a space hangs under,
+and no rule branches on wing membership. Height stays absolute because it follows the influence on
+a hex, not the wing it belongs to
+([#178](https://github.com/snackpackgames/cosmicparade/issues/178)).
+
 **The origin never moves**, so placed furniture keeps its coordinates through every Swell and
 every influence zone stays where it was
 ([#53](https://github.com/snackpackgames/cosmicparade/issues/53)).

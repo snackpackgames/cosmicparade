@@ -90,7 +90,7 @@ func commit(target: Vector2i, orientation: int, state: RealmState) -> void:
 	if origin_index >= 0 and not _detached:
 		return
 	var anchor := _anchor_at(target, orientation)
-	if state.geometry.attach(shape, orientation, anchor).is_empty():
+	if _set_down(orientation, anchor, state).is_empty():
 		return
 	for placement in _travelling:
 		state.place(_carried_along(placement, anchor, orientation))
@@ -103,7 +103,7 @@ func commit(target: Vector2i, orientation: int, state: RealmState) -> void:
 func restore(state: RealmState) -> void:
 	if not _detached:
 		return
-	state.geometry.attach(shape, _origin_steps, _origin_anchor)
+	state.geometry.reattach(_origin_steps, _origin_anchor)
 	for placement in _travelling:
 		state.place(placement)
 	for placement in _straddling:
@@ -112,6 +112,14 @@ func restore(state: RealmState) -> void:
 	_straddling.clear()
 	displaced.clear()
 	_detached = false
+
+
+# A wing lifted off the board is moved, and keeps its identity; one the realm has just bought has
+# never been placed, so there is nothing to move and it is built where it lands.
+func _set_down(steps: int, anchor: Vector2i, state: RealmState) -> Array[Vector2i]:
+	if origin_index < 0:
+		return state.geometry.attach(shape, steps, anchor)
+	return state.geometry.reattach(steps, anchor)
 
 
 func _anchor_at(target: Vector2i, orientation: int) -> Vector2i:

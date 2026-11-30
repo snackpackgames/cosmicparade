@@ -121,6 +121,10 @@ Screens live under `ui/` (`ui/title/`, `ui/character_creation/`); `realm/realm.t
 | `scripts/` | Bash tooling — **not GDScript** | No |
 | `test/` | `test/unit/` mirrors, `test/hooks/`, `test/prototypes/` | n/a |
 
+The realm board is a `Core` node plus one `Wing` node per placed wing; a hex space's position is
+measured from a frame its parent supplies (`Vector2i.ZERO` for the core, the anchor for a wing), while
+`HexSpace.hex` stays the board coordinate and lookups never see the tree (`adr/0015`).
+
 `.godot/` is engine-owned and gitignored. `test/unit/` mirrors system directories and
 `common/` only. `.gdshader` files are not linted (`scripts/lint.sh` finds `*.gd` only).
 
