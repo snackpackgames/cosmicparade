@@ -188,18 +188,19 @@ func test_a_space_added_without_a_build_first_is_grouted_too() -> void:
 	_assert_grouted(board.hex_space(Vector2i(3, -1)), "a space added without a build")
 
 
+## Each face is its own node with its own `material_override` now, where it used to be two
+## surface overrides on one mesh. https://github.com/snackpackgames/cosmicparade/issues/165
 func _assert_grouted(space: HexSpace, what: String) -> void:
-	var instance: MeshInstance3D = space.get_node("MeshInstance3D")
 	assert_eq(
-		(instance.get_surface_override_material(0) as ShaderMaterial).shader,
-		LID_SHADER,
-		"%s has no lid material" % what
+		_material_of(space, "Lid").shader, LID_SHADER, "%s has no lid material" % what
 	)
 	assert_eq(
-		(instance.get_surface_override_material(1) as ShaderMaterial).shader,
-		RISER_SHADER,
-		"%s has no riser material" % what
+		_material_of(space, "Riser").shader, RISER_SHADER, "%s has no riser material" % what
 	)
+
+
+func _material_of(space: HexSpace, face: String) -> ShaderMaterial:
+	return (space.get_node(face) as MeshInstance3D).material_override as ShaderMaterial
 
 
 ## Nothing about a hex varies with what is beside it any more: #165's rim break is gone, and
@@ -214,11 +215,21 @@ func test_a_lone_hex_is_built_no_differently_from_one_with_six_neighbours() -> v
 	for direction: Vector2i in HexCoordinates.DIRECTIONS:
 		hexes.append(direction)
 	crowded.build(hexes)
-	var alone: Array = _arrays_of(lone, Vector2i.ZERO)
-	var surrounded: Array = _arrays_of(crowded, Vector2i.ZERO)
-	assert_eq(alone[Mesh.ARRAY_VERTEX], surrounded[Mesh.ARRAY_VERTEX], "same geometry")
-	assert_eq(alone[Mesh.ARRAY_TEX_UV2], surrounded[Mesh.ARRAY_TEX_UV2], "same UV2")
+	for face: String in ["Lid", "Riser"]:
+		# The same resource, not merely equal arrays: every hex on the board shares one mesh
+		# per face now, so "built no differently" is true by construction and this is what
+		# would catch anything starting to make per-hex copies again.
+		assert_eq(
+			_mesh_of(lone, Vector2i.ZERO, face),
+			_mesh_of(crowded, Vector2i.ZERO, face),
+			"%s differs between a lone hex and a surrounded one" % face
+		)
+	assert_eq(
+		lone.hex_space(Vector2i.ZERO).top_height(),
+		crowded.hex_space(Vector2i.ZERO).top_height(),
+		"same height"
+	)
 
 
-func _arrays_of(board: RealmBoard, hex: Vector2i) -> Array:
-	return board.hex_space(hex).get_node("MeshInstance3D").mesh.surface_get_arrays(0)
+func _mesh_of(board: RealmBoard, hex: Vector2i, face: String) -> Mesh:
+	return (board.hex_space(hex).get_node(face) as MeshInstance3D).mesh

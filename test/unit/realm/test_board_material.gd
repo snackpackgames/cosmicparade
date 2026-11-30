@@ -92,17 +92,18 @@ func test_the_risers_carry_a_wider_band_than_the_lids() -> void:
 
 
 ## One tile of the lid spans four world units where a riser's spans two, so the chunk layout
-## does not stamp once per hex. Derived from `HexSpace.UV_SCALE` rather than written out, so
-## the mesh and the two shaders cannot disagree.
+## does not stamp once per hex. The geometry is authored now and carries no UVs, so these
+## constants are the only copy of the board's texture density and the lid's is derived from the
+## riser's rather than written out.
 func test_the_lid_tiles_over_twice_the_distance_a_riser_does() -> void:
 	assert_almost_eq(
 		BoardMaterial.create_lid().get_shader_parameter("uv_scale") as float,
-		HexSpace.UV_SCALE * 0.5,
+		BoardMaterial.RISER_UV_SCALE * 0.5,
 		0.0001
 	)
 	assert_almost_eq(
 		BoardMaterial.create_riser().get_shader_parameter("uv_scale") as float,
-		HexSpace.UV_SCALE,
+		BoardMaterial.RISER_UV_SCALE,
 		0.0001
 	)
 
@@ -114,13 +115,12 @@ func test_a_space_the_editor_preview_builds_gets_the_same_materials() -> void:
 	var space: HexSpace = add_child_autofree(preload("res://realm/hex_space.tscn").instantiate())
 	space.configure(Vector2i.ZERO, BoardMaterial.create_lid(), BoardMaterial.create_riser())
 	space.set_depth(0)
-	var instance: MeshInstance3D = space.get_node("MeshInstance3D")
-	for surface in 2:
-		var material: ShaderMaterial = instance.get_surface_override_material(surface)
-		assert_not_null(material, "surface %d is undressed" % surface)
+	for face: String in ["Lid", "Riser"]:
+		var instance: MeshInstance3D = space.get_node(face)
+		var material: ShaderMaterial = instance.material_override as ShaderMaterial
+		assert_not_null(material, "%s is undressed" % face)
 		assert_not_null(
-			material.get_shader_parameter("albedo_texture"),
-			"surface %d got no texture at all" % surface
+			material.get_shader_parameter("albedo_texture"), "%s got no texture at all" % face
 		)
 
 

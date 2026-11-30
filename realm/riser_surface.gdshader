@@ -6,17 +6,16 @@
 //
 // The lid above it is a different material entirely (`realm/lid_surface.gdshader`): a wall
 // is the rock cut open and a lid is the same rock weathered, and the two share only the hex
-// they measure. `HexSpace` commits them as two mesh surfaces for that reason.
+// they measure. `HexSpace` carries them as two separate nodes for that reason.
 // https://github.com/snackpackgames/cosmicparade/issues/165
 //
-// `HexSpace._add_vertex` derives UVs from world position on purpose, so the tessera pattern
-// runs across the whole board rather than restarting on each hex. The mesh's own UVs cannot
-// be used on a wall, though -- see `fragment`.
+// The mesh carries no UVs at all: it is baked from `assets/realm/hex_prism_source.tscn` and
+// shared by every hex on the board, so a UV baked into it would restart the pattern on each
+// hex. This shader builds its own from world position instead -- see `fragment`.
 //
 // The stones come from `assets/realm/cobble.ptex`, baked to four maps by
-// `scripts/bake-materials.sh`. What the bake cannot supply is a usable tangent basis: the
-// wall UVs are degenerate, so `SurfaceTool.generate_tangents()` has nothing to work from and
-// the basis is rebuilt here per face.
+// `scripts/bake-materials.sh`. What no bake can supply is a usable tangent basis: the mesh has
+// no UVs for one to be derived from, so the basis is rebuilt here per face.
 // https://github.com/snackpackgames/cosmicparade/issues/163
 shader_type spatial;
 
@@ -43,9 +42,12 @@ varying vec3 local_normal;
 // The same point in world space, which is what the texture is sampled against so the pattern
 // does not restart per hex.
 varying vec3 world_vertex;
-// How far this fragment falls below its own hex's top face, carried in UV2.x by
-// `HexSpace._add_vertex`. One material serves the whole board, so the hex's height cannot be
-// a uniform and the mesh has to say it.
+// How far this fragment falls below its own hex's top face. One material serves the whole
+// board, so the hex's height cannot be a uniform -- but it does not need to be in the mesh
+// either. `HexSpace` puts the `Riser` node's origin *at* its own top face, so the node's own
+// translation is that height, and the drop is the distance from it. The mesh used to carry
+// this per vertex in UV2.x, which meant every hex needed its own copy of the geometry.
+// https://github.com/snackpackgames/cosmicparade/issues/165
 varying float drop;
 
 
@@ -53,7 +55,10 @@ void vertex() {
 	local_vertex = VERTEX;
 	local_normal = NORMAL;
 	world_vertex = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	drop = UV2.x;
+	// Column 3 of the model matrix is the node's world translation, which is this hex's top
+	// face. Unaffected by the Y scale that stretches the wall, so the drop stays in world
+	// units at every depth.
+	drop = MODEL_MATRIX[3].y - world_vertex.y;
 }
 
 

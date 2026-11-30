@@ -5,9 +5,9 @@ extends RefCounted
 ## Three entry points. The board's ground is two of them, because its two faces are two
 ## different things: `create_lid` wears the weathered ground baked from
 ## `assets/realm/ground.ptex`, and `create_riser` wears the cobble from
-## `assets/realm/cobble.ptex` -- the same rock, cut open. `HexSpace` commits them onto two
-## mesh surfaces, so a biome can later replace what grows on a hex without touching the stone
-## it sits on. https://github.com/snackpackgames/cosmicparade/issues/165
+## `assets/realm/cobble.ptex` -- the same rock, cut open. `HexSpace` puts them on two separate
+## nodes, so a biome can later replace what grows on a hex without touching the stone it sits
+## on. https://github.com/snackpackgames/cosmicparade/issues/165
 ##
 ## `create` is the plain surface every other mesh wears, including `FurnitureView`'s prisms --
 ## those are inset by `FurnitureView.PRISM_INSET`, so the board's inradius would band the
@@ -36,9 +36,14 @@ const GROUT_WIDTH := 0.04
 ## compresses with the wall where a lid's projects at close to full width. Both reach the
 ## shader through the same `grout_width` uniform, since each face carries one band.
 const RISER_GROUT_WIDTH := 0.09
-## One lid tile spans four world units where a riser's spans two, so the outcroppings do not
-## stamp once per hex. Derived from the number the mesh applies, never written out.
-const LID_UV_SCALE := HexSpace.UV_SCALE * 0.5
+## How many tiles of the baked texture span one world unit. The mesh carries no UV scale at all
+## any more -- both shaders build their UVs from world position -- so these are the one place the
+## board's texture density is set.
+##
+## A riser's tile spans two world units at 128 pixels per world unit. A lid's spans four, so the
+## outcroppings do not stamp once per hex.
+const RISER_UV_SCALE := 0.5
+const LID_UV_SCALE := RISER_UV_SCALE * 0.5
 ## The divine power, and how it is balanced. Every number here was settled by rendering the
 ## board at its own camera: pulling the seam further up gives tube lighting, pulling it down
 ## loses the hex read. They are constants with uniforms rather than shader literals so the
@@ -78,7 +83,7 @@ static func create_lid() -> ShaderMaterial:
 ## A hex's walls: the cobble, its web of divine light, and the corner and lip bands.
 static func create_riser() -> ShaderMaterial:
 	var material := _board_material(
-		"res://realm/riser_surface.gdshader", COBBLE, HexSpace.UV_SCALE
+		"res://realm/riser_surface.gdshader", COBBLE, RISER_UV_SCALE
 	)
 	material.set_shader_parameter("emission_texture", _baked_map(COBBLE, "emission"))
 	material.set_shader_parameter("grout_width", RISER_GROUT_WIDTH)
@@ -97,9 +102,9 @@ static func _board_material(shader: String, bake: String, uv_scale: float) -> Sh
 	material.set_shader_parameter("albedo_texture", _baked_map(bake, "albedo"))
 	material.set_shader_parameter("normal_texture", _baked_map(bake, "normal"))
 	material.set_shader_parameter("orm_texture", _baked_map(bake, "orm"))
-	# The mesh applies `HexSpace.UV_SCALE` to each vertex's world position
-	# (`HexSpace._add_vertex`); each shader builds its own UV from world position too, so it
-	# needs a number derived from that one rather than a second copy that can drift.
+	# Each shader builds its own UV from world position, so the scale has to reach it as a
+	# uniform. The mesh used to apply one too and this had to be derived from that; the geometry
+	# is authored now and carries no UVs, so these constants are the only copy.
 	material.set_shader_parameter("uv_scale", uv_scale)
 	material.set_shader_parameter("relief", RELIEF)
 	material.set_shader_parameter("seam_color", SEAM_COLOR)

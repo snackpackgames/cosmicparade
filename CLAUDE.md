@@ -113,7 +113,7 @@ Screens live under `ui/` (`ui/title/`, `ui/character_creation/`); `realm/realm.t
 | Structural directory | Holds | `test/unit/` mirror |
 |---|---|---|
 | `addons/` | Third-party plugins (GUT). Excluded from lint | No |
-| `assets/` | Imported assets, mirroring system names; `.import` sidecars committed. Art **sources** live here beside their bakes — `assets/realm/cobble.ptex` is a Material Maker graph Godot never imports, re-baked with `scripts/bake-materials.sh` | No |
+| `assets/` | Imported assets, mirroring system names; `.import` sidecars committed. Art **sources** live here beside their bakes, indexed by `assets/realm/README.md` — `cobble.ptex` and `ground.ptex` are Material Maker graphs Godot never imports, re-baked with `scripts/bake-materials.sh`; `hex_prism_source.tscn` is a CSG scene Godot *does* load but the game never instances, re-baked into `hex_lid.res` and `hex_riser.res` with `scripts/bake-meshes.sh`. Reshaping a hex means editing that scene and re-baking | No |
 | `common/` | Cross-cutting source (scripts and shaders) used by more than one system and owned by none | Yes |
 | `data/` | Authored `.tres`, as `data/<system>/<type>/<instance>.tres` | No |
 | `documentation/` | `adr/`, `agents/`, `plans/` | No |

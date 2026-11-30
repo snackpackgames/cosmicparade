@@ -1,26 +1,35 @@
 @tool
 class_name HexSpace
 extends StaticBody3D
-## A single hex space: a prism from its own top face down to the board base.
+## A single hex space: two authored faces standing from its own top face down to the board base.
 ##
-## Authored as `hex_space.tscn`, so the two children and the `realm_space` layer are in the
-## scene tree where the inspector can show them, rather than assembled in `configure`. What
-## stays in code is what is derived: the extent the board draws (`adr/0015`) and this prism's
-## height, which follows the influence on the hex (`adr/0014`).
+## Authored as `hex_space.tscn`, so the three children and the `realm_space` layer are in the
+## scene tree where the inspector can show them, rather than assembled in `configure`.
 ## https://github.com/snackpackgames/cosmicparade/issues/148
 ##
-## `@tool` so `RealmBoard`'s editor preview can build these
-## (https://github.com/snackpackgames/cosmicparade/issues/146). It is load-bearing now rather
-## than inert: the two `@onready` references below are only assigned if the editor runs `_ready`,
-## and without them a previewed space would reach for a null mesh.
+## **The geometry is art, not code.** `Lid` and `Riser` carry meshes baked from
+## `assets/realm/hex_prism_source.tscn` by `scripts/bake-meshes.sh`. A hex used to write its own
+## 54 vertices through two `SurfaceTool`s, which meant reshaping it took GDScript and getting
+## the winding right by hand -- and it was wrong for months without a test noticing (#150).
+## https://github.com/snackpackgames/cosmicparade/issues/165
 ##
-## Opening this scene on its own draws a flat hex, so there is something to look at. The mesh,
-## the shape and the material are all generated, so none of them may reach the `.tscn`: a hex's
-## height is derived from the influence on it (`adr/0014`) and an authored copy could drift from
-## what the runtime makes. `_notification` drops them around a save for exactly that reason.
+## **A hex's height is a transform.** Both faces sit at this body's origin, so one move on the
+## body carries the lid, the riser and the collision prism together, and `Riser.scale.y` is the
+## only other thing the runtime touches. Nothing authored encodes a height, so the rule that a
+## hex's height follows the influence on it (`adr/0014`) is untouched by the art.
+##
+## `@tool` so `RealmBoard`'s editor preview can build these
+## (https://github.com/snackpackgames/cosmicparade/issues/146). It is load-bearing: the three
+## `@onready` references below are only assigned if the editor runs `_ready`.
+##
+## Opening this scene on its own draws a flat hex, so there is something to look at.
 
 const BASE_Y := -2.0
-const UV_SCALE := 0.5
+## How tall the authored riser is, so its scale is a ratio and not a bare length. A nominal unit
+## on purpose: making it 2.0 to give depth 0 a scale of exactly 1 would put the board's base
+## thickness into a committed mesh, which is the same kind of silent second source of truth that
+## `HexCoordinates.CIRCUMRADIUS` exists to avoid for hex size.
+const RISER_HEIGHT := 1.0
 
 var hex: Vector2i
 
@@ -29,13 +38,14 @@ var _depth := 0
 var _lid_material: Material
 var _riser_material: Material
 
-@onready var _mesh_instance: MeshInstance3D = %MeshInstance3D
+@onready var _lid: MeshInstance3D = %Lid
+@onready var _riser: MeshInstance3D = %Riser
 @onready var _collision_shape: CollisionShape3D = %CollisionShape3D
 
 
-## Draws a flat hex, in the board's placeholder material, when `hex_space.tscn` is itself the
-## scene being edited. A hex on a board is never the edited scene -- `realm.tscn` is -- so the
-## board stays the only thing that configures its own spaces.
+## Draws a flat hex, in the board's materials, when `hex_space.tscn` is itself the scene being
+## edited. A hex on a board is never the edited scene -- `realm.tscn` is -- so the board stays
+## the only thing that configures its own spaces.
 ## https://github.com/snackpackgames/cosmicparade/issues/148
 func _ready() -> void:
 	if Engine.is_editor_hint() and get_tree().edited_scene_root == self:
@@ -43,10 +53,8 @@ func _ready() -> void:
 		set_depth(0)
 
 
-## Keeps the generated geometry out of any scene file that holds this node. Godot sends these
-## two notifications around an editor save for this purpose: the mesh, shape and material go
-## away before the file is written and come back after, so the `.tscn` on disk carries the empty
-## body it declares and the viewport still shows a hex.
+## Keeps generated state out of any scene file that holds this node. Godot sends these two
+## notifications around an editor save for this purpose.
 func _notification(what: int) -> void:
 	if not Engine.is_editor_hint():
 		return
@@ -56,29 +64,35 @@ func _notification(what: int) -> void:
 		_restore_generated_state()
 
 
-## Dressed per surface rather than with a `material_override`, which would cover the whole
-## mesh: surface 0 is the lid's fan and surface 1 the walls, and a weathered lid and a cut
-## riser are two different materials.
+## Dressed per node rather than with a `material_override` on one mesh: a weathered lid and a
+## cut riser are two different materials, and two nodes say so in the scene tree where a single
+## mesh's surface indices could only say it in code.
 ## https://github.com/snackpackgames/cosmicparade/issues/165
 func configure(space_hex: Vector2i, lid: Material, riser: Material) -> void:
 	hex = space_hex
-	position = HexCoordinates.center_of(hex)
+	var centre := HexCoordinates.center_of(space_hex)
+	position.x = centre.x
+	position.z = centre.z
 	_lid_material = lid
 	_riser_material = riser
-	_dress()
+	_lid.material_override = lid
+	_riser.material_override = riser
 
 
+## Both of the two numbers a depth decides. The body rises to the hex's top face, carrying both
+## faces and the prism with it, and the wall stretches to reach `BASE_Y` from there.
 func set_depth(depth: int) -> void:
 	_depth = depth
 	_top_height = Elevation.height_for_depth(depth)
-	_mesh_instance.mesh = _build_mesh()
-	# A surface override is held against a surface index, so rebuilding the mesh drops both.
-	_dress()
+	position.y = _top_height
+	_riser.scale.y = (_top_height - BASE_Y) / RISER_HEIGHT
 	var shape := ConvexPolygonShape3D.new()
 	var points := PackedVector3Array()
+	# Built in the body's own space, and the body stands at the hex's top face, so the top ring
+	# is at local zero and the base is however far `BASE_Y` is from there.
 	for offset in HexCoordinates.corner_offsets():
-		points.append(offset + Vector3(0.0, _top_height, 0.0))
-		points.append(offset + Vector3(0.0, BASE_Y, 0.0))
+		points.append(offset)
+		points.append(offset + Vector3(0.0, BASE_Y - _top_height, 0.0))
 	shape.points = points
 	_collision_shape.shape = shape
 
@@ -89,70 +103,20 @@ func top_height() -> float:
 
 ## Drops everything this node generates, so a scene save writes the empty body the `.tscn`
 ## declares rather than a snapshot of one depth.
+##
+## The two meshes are deliberately left alone. They are authored resources now, and wiping them
+## would write an empty body over the art -- the opposite of the bug this guards against.
 func _clear_generated_state() -> void:
-	# The overrides go first: they are held against surface indices, and a `MeshInstance3D`
-	# keeps them when its mesh is taken away rather than dropping them with it.
-	for surface in _mesh_instance.get_surface_override_material_count():
-		_mesh_instance.set_surface_override_material(surface, null)
-	_mesh_instance.mesh = null
+	_lid.material_override = null
+	_riser.material_override = null
 	_collision_shape.shape = null
+	position.y = 0.0
+	_riser.scale.y = 1.0
 
 
 ## Puts back what `_clear_generated_state` dropped, at the depth this space already had, so the
 ## viewport looks the same after a save as before it.
 func _restore_generated_state() -> void:
+	_lid.material_override = _lid_material
+	_riser.material_override = _riser_material
 	set_depth(_depth)
-
-
-## Puts each material on the surface it belongs to. A null mesh has no surfaces to hold them,
-## so this does nothing until `set_depth` has built one -- which is also what clears them.
-func _dress() -> void:
-	if _mesh_instance.mesh == null:
-		return
-	_mesh_instance.set_surface_override_material(0, _lid_material)
-	_mesh_instance.set_surface_override_material(1, _riser_material)
-
-
-## Two surfaces in one mesh: the lid's fan first, the walls second. `material_override` covers
-## a whole mesh and the two faces want different materials -- a lid is the rock weathered and a
-## wall is the same rock cut open -- so `configure` dresses them per surface instead.
-func _build_mesh() -> ArrayMesh:
-	var corners := HexCoordinates.corner_offsets()
-	var top := Vector3(0.0, _top_height, 0.0)
-	var base := Vector3(0.0, BASE_Y, 0.0)
-	# Clockwise, which is what Godot culls against: every triangle below is ordered so its
-	# right-hand normal points away from the side the face is seen from, opposite to the
-	# shading normal. https://github.com/snackpackgames/cosmicparade/issues/150
-	var lid := SurfaceTool.new()
-	lid.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 6:
-		# A fan of one triangle per edge. A flat face wants the fan anyway, and it keeps every
-		# lid vertex on either the centre or a corner.
-		_add_vertex(lid, top, Vector3.UP)
-		_add_vertex(lid, corners[i] + top, Vector3.UP)
-		_add_vertex(lid, corners[(i + 1) % 6] + top, Vector3.UP)
-	var walls := SurfaceTool.new()
-	walls.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 6:
-		var next := (i + 1) % 6
-		var normal := ((corners[i] + corners[next]) * 0.5).normalized()
-		_add_vertex(walls, corners[i] + top, normal)
-		_add_vertex(walls, corners[next] + base, normal)
-		_add_vertex(walls, corners[next] + top, normal)
-		_add_vertex(walls, corners[i] + top, normal)
-		_add_vertex(walls, corners[i] + base, normal)
-		_add_vertex(walls, corners[next] + base, normal)
-	return walls.commit(lid.commit())
-
-
-# UV2.x carries how far this vertex falls below the hex's own top face, which is what lets the
-# riser's shader grout the lip of a wall. It cannot be a uniform: one material serves every
-# space on the board, so the shader has no way to know how tall this particular hex stands.
-# UV2.y is unused -- it carried #165's rim exposure, and the break it fed is gone.
-# https://github.com/snackpackgames/cosmicparade/issues/163
-func _add_vertex(tool: SurfaceTool, vertex: Vector3, normal: Vector3) -> void:
-	var world := vertex + HexCoordinates.center_of(hex)
-	tool.set_normal(normal)
-	tool.set_uv(Vector2(world.x, world.z) * UV_SCALE)
-	tool.set_uv2(Vector2(_top_height - vertex.y, 0.0))
-	tool.add_vertex(vertex)

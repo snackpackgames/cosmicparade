@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[node name="HexPrismSource" type="Node3D"]
+
+[node name="Lid" type="CSGCombiner3D" parent="."]
+
+[node name="Shape" type="CSGPolygon3D" parent="Lid"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)
+polygon = PackedVector2Array(1, 0, 0.5, 0.866025, -0.5, 0.866025, -1, 0, -0.5, -0.866025, 0.5, -0.866025)
+depth = 0.05
+smooth_faces = false
+
+[node name="Riser" type="CSGCombiner3D" parent="."]
+
+[node name="Shape" type="CSGPolygon3D" parent="Riser"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)
+polygon = PackedVector2Array(1, 0, 0.5, 0.866025, -0.5, 0.866025, -1, 0, -0.5, -0.866025, 0.5, -0.866025)
+depth = 1
+smooth_faces = false

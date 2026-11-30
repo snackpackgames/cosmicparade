@@ -16,7 +16,7 @@ const LID := "res://realm/lid_surface.gdshader"
 const RISER := "res://realm/riser_surface.gdshader"
 
 
-## Godot's basis for a flat quad in the XZ plane with `uv = (world.x, world.z) * UV_SCALE`,
+## Godot's basis for a flat quad in the XZ plane with `uv = (world.x, world.z) * uv_scale`,
 ## which is the lid's mapping exactly. Returns [tangent, binormal].
 func _godot_basis() -> Array:
 	var tool := SurfaceTool.new()
@@ -31,7 +31,7 @@ func _godot_basis() -> Array:
 	]
 	for corner: Vector3 in corners:
 		tool.set_normal(Vector3.UP)
-		tool.set_uv(Vector2(corner.x, corner.z) * HexSpace.UV_SCALE)
+		tool.set_uv(Vector2(corner.x, corner.z) * BoardMaterial.RISER_UV_SCALE)
 		tool.add_vertex(corner)
 	tool.generate_tangents()
 	var arrays: Array = tool.commit().surface_get_arrays(0)

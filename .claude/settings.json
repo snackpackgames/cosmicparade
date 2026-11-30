@@ -10,7 +10,8 @@
       "WebSearch",
       "WebFetch(domain:github.com)",
       "WebFetch(domain:raw.githubusercontent.com)",
-      "WebFetch(domain:heroiclabs.com)"
+      "WebFetch(domain:heroiclabs.com)",
+      "Bash(gh issue create:*)"
     ]
   },
   "enabledPlugins": {
