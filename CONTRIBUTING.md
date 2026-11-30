@@ -131,7 +131,37 @@ In a disposable sandbox with no interactive user (e.g. a cloud agent run), run
 `bash scripts/ensure-godot.sh` instead — it downloads the pinned Godot version into a
 cache directory and writes `.env` itself.
 
-## Baking materials
+## Baking
+
+Three things in `assets/realm/` are sources rather than what the game draws, each with a
+committed bake beside it. **Edit a source and the game looks identical until its bake is
+re-run** — so re-run it in the same change. `assets/realm/README.md` is the index.
+
+| Source | Bake | Script |
+|---|---|---|
+| `cobble.ptex` | `cobble_{albedo,normal,orm,emission}.png` | `scripts/bake-materials.sh` |
+| `ground.ptex` | `ground_{albedo,normal,orm}.png` | `scripts/bake-materials.sh` |
+| `hex_prism_source.tscn` | `hex_lid.res`, `hex_riser.res` | `scripts/bake-meshes.sh` |
+
+### Baking the hex prism
+
+A hex's shape is a CSG scene you open in Godot. Reshape either of its two trees, then:
+
+```
+bash scripts/bake-meshes.sh
+```
+
+Unlike the texture bakes, **this one is checked by re-baking rather than by a hash.** Material
+Maker is not in CI, so a recorded hash is all a `.ptex` can be compared against. Godot is in CI
+and CSG bakes headlessly, so `test/unit/realm/test_hex_prism_assets.gd` re-bakes the source and
+compares the vertex arrays — which also catches a hand-edited `.res` and a bake run against a
+different Godot build, not just a moved source. Nothing extra to install.
+
+What a reshape may not do is in `assets/realm/README.md`: the lid must span
+`HexCoordinates.CIRCUMRADIUS` exactly, the riser may be narrower but never wider, and an
+exactly-horizontal face on a wall is dropped by the bake.
+
+### Baking materials
 
 The board's cobble is a [Material Maker](https://www.materialmaker.org/) graph committed at
 `assets/realm/cobble.ptex`, beside the four maps it bakes to. **Edit the graph and the game
@@ -141,8 +171,8 @@ looks identical until the bake is re-run** — so re-run it in the same change:
 bash scripts/bake-materials.sh assets/realm/cobble.ptex
 ```
 
-`test/unit/realm/test_cobble_assets.gd` compares the graph against the hash recorded in
-`cobble.ptex.sha256` and fails if the two have drifted apart, which is the only moment
+`test/unit/realm/test_cobble_assets.gd` and `test_ground_assets.gd` compare each graph against
+the hash recorded beside it and fail if the two have drifted apart, which is the only moment
 anyone needs telling.
 
 This is a maintainer tool and not part of CI: the textures are committed, so working on the
