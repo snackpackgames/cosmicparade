@@ -43,9 +43,12 @@ varying vec3 local_normal;
 // The same point in world space, which is what the texture is sampled against so the pattern
 // does not restart per hex.
 varying vec3 world_vertex;
-// How far this fragment falls below its own hex's top face, carried in UV2.x by
-// `HexSpace._add_vertex`. One material serves the whole board, so the hex's height cannot be
-// a uniform and the mesh has to say it.
+// How far this fragment falls below its own hex's top face. One material serves the whole
+// board, so the hex's height cannot be a uniform -- but it does not need to be in the mesh
+// either. `HexSpace` puts the `Riser` node's origin *at* its own top face, so the node's own
+// translation is that height, and the drop is the distance from it. The mesh used to carry
+// this per vertex in UV2.x, which meant every hex needed its own copy of the geometry.
+// https://github.com/snackpackgames/cosmicparade/issues/165
 varying float drop;
 
 
@@ -53,7 +56,10 @@ void vertex() {
 	local_vertex = VERTEX;
 	local_normal = NORMAL;
 	world_vertex = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	drop = UV2.x;
+	// Column 3 of the model matrix is the node's world translation, which is this hex's top
+	// face. Unaffected by the Y scale that stretches the wall, so the drop stays in world
+	// units at every depth.
+	drop = MODEL_MATRIX[3].y - world_vertex.y;
 }
 
 

@@ -222,3 +222,23 @@ func test_the_mesh_carries_no_uv2_for_the_shader_to_read() -> void:
 	for path: String in [LID_MESH, RISER_MESH]:
 		var arrays: Array = (load(path) as ArrayMesh).surface_get_arrays(0)
 		assert_null(arrays[Mesh.ARRAY_TEX_UV2], "the drop comes from the model matrix now")
+
+
+## The only automatable gate on the shader change itself. Nothing writes UV2 any more -- the
+## authored meshes carry none -- so a riser shader still reading it would sample a channel that
+## is always zero, putting the lip band across the whole wall instead of at its top. A render
+## is the only other thing that could catch it, and `test_surface_shader.gd` already sets the
+## precedent for asserting on shader source.
+## https://github.com/snackpackgames/cosmicparade/issues/165
+func test_the_riser_shader_does_not_read_a_channel_nothing_writes() -> void:
+	var source := FileAccess.get_file_as_string("res://realm/riser_surface.gdshader")
+	assert_gt(source.length(), 0, "the riser shader is unreadable")
+	# Comments are stripped first: the shader's own history mentions the channel it used to
+	# read, and a test about code should not be failed by prose about code.
+	var code := ""
+	for line: String in source.split("\n"):
+		var stripped := line.strip_edges()
+		if not stripped.begins_with("//"):
+			code += stripped + "\n"
+	assert_false(code.contains("UV2"), "nothing writes UV2; the drop comes from MODEL_MATRIX")
+	assert_string_contains(code, "MODEL_MATRIX[3].y")
