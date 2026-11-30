@@ -2,6 +2,7 @@ extends GutTest
 ## The realm board: one hex space per coordinate it was given.
 
 const REALM_SCENE := preload("res://realm/realm.tscn")
+const BOARD_SCENE := preload("res://realm/realm_board.tscn")
 const HEXES: Array[Vector2i] = [Vector2i.ZERO, Vector2i(1, 0), Vector2i(0, 1)]
 # HEXES with the one hex a Swell brings. Spelt out because adding two typed arrays
 # yields an untyped one, which set_hexes refuses.
@@ -11,7 +12,7 @@ const RISER_SHADER := preload("res://realm/riser_surface.gdshader")
 
 
 func _board(zones: Array[InfluenceZone]) -> RealmBoard:
-	var board: RealmBoard = add_child_autofree(RealmBoard.new())
+	var board: RealmBoard = add_child_autofree(BOARD_SCENE.instantiate())
 	board.zones = zones
 	board.build(HEXES)
 	return board
@@ -127,6 +128,29 @@ func test_the_realm_scene_builds_a_radius_three_board() -> void:
 	assert_eq(realm.get_node("RealmBoard").get_child_count(), 37)
 
 
+## The realm instantiates `realm_board.tscn` rather than declaring a bare script node, for the
+## same reason the board instantiates `hex_space.tscn`: a board authored in the editor is the
+## board the realm runs. It also means `RealmBoard` can be opened, previewed and run on its own.
+## https://github.com/snackpackgames/cosmicparade/issues/176
+func test_the_realm_uses_the_board_scene_rather_than_a_bare_script_node() -> void:
+	var realm: Node3D = add_child_autofree(REALM_SCENE.instantiate())
+	var board: RealmBoard = realm.get_node("RealmBoard")
+	assert_eq(
+		board.scene_file_path,
+		"res://realm/realm_board.tscn",
+		"the realm declared its own board instead of instancing the scene"
+	)
+
+
+## Opening the board on its own must draw a board, which is the whole point of it being a scene.
+func test_the_board_scene_stands_on_its_own() -> void:
+	var board: RealmBoard = add_child_autofree(BOARD_SCENE.instantiate())
+	assert_eq(board.scene_file_path, "res://realm/realm_board.tscn")
+	board.build(HEXES)
+	for hex: Vector2i in HEXES:
+		assert_not_null(board.hex_space(hex), "no space built for %s" % hex)
+
+
 func test_the_realm_scene_instantiates_with_a_board() -> void:
 	var realm: Node3D = add_child_autofree(REALM_SCENE.instantiate())
 	assert_not_null(realm.get_node_or_null("RealmBoard"), "the scene should hold a RealmBoard")
@@ -153,7 +177,7 @@ func test_the_editor_preview_never_runs_outside_the_editor() -> void:
 
 
 func test_the_preview_opens_on_the_radius_the_realm_starts_at() -> void:
-	var board: RealmBoard = add_child_autofree(RealmBoard.new())
+	var board: RealmBoard = add_child_autofree(BOARD_SCENE.instantiate())
 	assert_eq(board.preview_radius, RealmGeometry.CORE_START_RADIUS)
 	assert_true(board.preview_in_editor, "off by default would leave the viewport empty")
 
@@ -161,7 +185,7 @@ func test_the_preview_opens_on_the_radius_the_realm_starts_at() -> void:
 func test_the_preview_draws_the_core_at_the_radius_it_was_given() -> void:
 	# The counts are `adr/0015`'s: radius 3 opens at 37 hexes and concentric growth
 	# caps at radius 5, which is 91 -- the README's original "10x10" on a hex lattice.
-	var board: RealmBoard = add_child_autofree(RealmBoard.new())
+	var board: RealmBoard = add_child_autofree(BOARD_SCENE.instantiate())
 	assert_eq(board._preview_hexes().size(), 37, "the opening board")
 	board.preview_radius = RealmGeometry.CORE_MAX_RADIUS
 	assert_eq(board._preview_hexes().size(), 91, "the concentric ceiling")
@@ -183,7 +207,7 @@ func test_every_space_it_builds_wears_the_grouted_ground_materials() -> void:
 # Reaches `_add_space` with no materials built yet, which is the path an editor preview takes:
 # `set_hexes` without a `build` before it.
 func test_a_space_added_without_a_build_first_is_grouted_too() -> void:
-	var board: RealmBoard = add_child_autofree(RealmBoard.new())
+	var board: RealmBoard = add_child_autofree(BOARD_SCENE.instantiate())
 	board.set_hexes([Vector2i(3, -1)] as Array[Vector2i])
 	_assert_grouted(board.hex_space(Vector2i(3, -1)), "a space added without a build")
 
@@ -208,9 +232,9 @@ func _material_of(space: HexSpace, face: String) -> ShaderMaterial:
 ## be the hard case; now it is the same case as any other.
 ## https://github.com/snackpackgames/cosmicparade/issues/165
 func test_a_lone_hex_is_built_no_differently_from_one_with_six_neighbours() -> void:
-	var lone: RealmBoard = add_child_autofree(RealmBoard.new())
+	var lone: RealmBoard = add_child_autofree(BOARD_SCENE.instantiate())
 	lone.build([Vector2i.ZERO] as Array[Vector2i])
-	var crowded: RealmBoard = add_child_autofree(RealmBoard.new())
+	var crowded: RealmBoard = add_child_autofree(BOARD_SCENE.instantiate())
 	var hexes: Array[Vector2i] = [Vector2i.ZERO]
 	for direction: Vector2i in HexCoordinates.DIRECTIONS:
 		hexes.append(direction)

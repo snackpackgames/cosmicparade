@@ -53,7 +53,7 @@ func test_stepping_moves_one_hex_at_a_time() -> void:
 
 func test_the_pointer_ray_hits_realm_space_only() -> void:
 	var cursor: HexCursor = add_child_autofree(HexCursor.new())
-	var board: RealmBoard = add_child_autofree(RealmBoard.new())
+	var board: RealmBoard = add_child_autofree(preload("res://realm/realm_board.tscn").instantiate())
 	board.build([Vector2i.ZERO] as Array[Vector2i])
 	var camera: Camera3D = add_child_autofree(Camera3D.new())
 	camera.position = Vector3(0, 5, 0)
