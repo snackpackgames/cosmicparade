@@ -14,17 +14,11 @@ const MAPS := ["albedo", "normal", "orm"]
 ## One tile spans four world units where the cobble's spans two, at the same 128 pixels per
 ## world unit. Large features at the cobble's tile size stamp once per hex.
 const TILE := 512
-## The six stone colours, hand-copied from `test_cobble_assets.gd`. The lid's rock and the
-## riser's rock are the same stone, and the top edge of every wall is the one place both
-## bakes are visible at once.
-const STONE := [
-	Color(0.26, 0.25, 0.34),
-	Color(0.34, 0.32, 0.42),
-	Color(0.32, 0.36, 0.48),
-	Color(0.44, 0.42, 0.52),
-	Color(0.46, 0.40, 0.42),
-	Color(0.58, 0.56, 0.64),
-]
+## The six stone colours, read from the cobble's own test rather than copied into this one.
+## The lid's rock and the riser's rock are the same stone and the top edge of every wall is
+## the one place both bakes are visible at once, so a second copy of the list is a copy that
+## goes stale the first time the cobble is re-palettized -- loudly there, silently here.
+const COBBLE_TEST := preload("res://test/unit/realm/test_cobble_assets.gd")
 ## Sandy loam, dry and damp. Which ramp a tessera draws from follows a slow field, so the
 ## soil drifts rather than blotching.
 const LOAM := [
@@ -85,8 +79,9 @@ func test_the_lid_carries_no_emission_map() -> void:
 ## Lid rock and riser rock are cut from the same stone. They are two graphs at two tile
 ## sizes, so nothing but this keeps their palettes together.
 func test_the_lid_and_the_riser_are_cut_from_the_same_stone() -> void:
-	var shares := _shares(STONE)
-	for index in STONE.size():
+	var stone := _stone()
+	var shares := _shares(stone)
+	for index in stone.size():
 		assert_gt(
 			shares[index],
 			0.005,
@@ -97,7 +92,7 @@ func test_the_lid_and_the_riser_are_cut_from_the_same_stone() -> void:
 ## Flat authored colours per tessera, not a ramp: blending two of them invents a third that
 ## was never in the palette (`adr/0001`).
 func test_the_ground_is_its_palette_and_not_a_gradient() -> void:
-	var palette: Array = STONE + LOAM + [MOSS]
+	var palette: Array = _stone() + LOAM + [MOSS]
 	var shares := _shares(palette)
 	var total := 0.0
 	for share: float in shares:
@@ -105,7 +100,7 @@ func test_the_ground_is_its_palette_and_not_a_gradient() -> void:
 	assert_gt(total, 0.70, "the texture is mostly not the palette -- a ramp, not tesserae")
 	for index in LOAM.size():
 		assert_gt(
-			shares[STONE.size() + index],
+			shares[COBBLE_TEST.STONES + index],
 			0.02,
 			"loam colour %d is all but absent, so the soil is one flat tan" % index
 		)
@@ -171,6 +166,11 @@ func test_rock_is_the_smoothest_thing_up_there() -> void:
 		soil_total / soil_count,
 		"rock reads rougher than soil, so the two surfaces catch the light the same way"
 	)
+
+
+## The stones both bakes share: the cobble's palette without the mortar at the end of it.
+func _stone() -> Array:
+	return (COBBLE_TEST.PALETTE as Array).slice(0, COBBLE_TEST.STONES)
 
 
 ## What share of the texture each of `palette`'s colours holds. Counting distinct colours

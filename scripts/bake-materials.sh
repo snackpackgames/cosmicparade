@@ -93,15 +93,28 @@ tile_size_for() {
 # Whether this graph asks for an emission map: true when something is wired to its
 # material node's emission port. Read from the graph itself, so the answer cannot drift
 # from the art the way a list in here would.
+#
+# Three answers, not two. A graph this cannot read -- no material node, a shape Material
+# Maker has since changed -- must not pass for a graph that simply has no emission: that
+# would skip the map silently and still record the new hash below, leaving a committed bake
+# drifted from its source with `test_the_bake_still_matches_the_graph_it_came_from` green.
+# The hash is the only thing that ever tells anyone, so it must not be earned by accident.
 wants_emission() {
   python3 -I -c '
 import json, sys
-graph = json.load(open(sys.argv[1]))
-material = next(
-    (node["name"] for node in graph["nodes"] if node.get("type") == "material"), None)
-port = int(sys.argv[2])
-sys.exit(0 if any(
-    c["to"] == material and c["to_port"] == port for c in graph["connections"]) else 1)
+
+try:
+    graph = json.load(open(sys.argv[1]))
+    material = next(
+        node["name"] for node in graph["nodes"] if node.get("type") == "material")
+    port = int(sys.argv[2])
+    wired = any(
+        c["to"] == material and c["to_port"] == port for c in graph["connections"])
+except Exception as unreadable:
+    print("cannot tell whether %s wants emission: %s" % (sys.argv[1], unreadable),
+          file=sys.stderr)
+    sys.exit(2)
+sys.exit(0 if wired else 1)
 ' "$1" "$EMISSION_PORT"
 }
 
@@ -155,9 +168,12 @@ for ptex in "$@"; do
   out_dir="$(mktemp -d -t bake-materials.XXXXXX)"
   tile_size="$(tile_size_for "$abs_ptex")" || exit 1
   maps=("${MAPS[@]}")
-  if wants_emission "$abs_ptex"; then
-    maps+=(emission)
-  fi
+  wants_emission "$abs_ptex"
+  case $? in
+    0) maps+=(emission) ;;
+    1) ;;
+    *) die "could not read $ptex to see which maps it wants" ;;
+  esac
 
   echo "bake-materials: $base"
   export_one "$out_dir" "$abs_ptex"

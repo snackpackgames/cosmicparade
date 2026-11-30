@@ -22,6 +22,11 @@ const PALETTE := [
 	Color(0.58, 0.56, 0.64),
 	Color(0.055, 0.045, 0.105),
 ]
+## How many of `PALETTE`'s entries are stones. The last one is the mortar between them, which
+## is the cobble's own business -- a lid is weathered ground and has no mortar. Split named
+## here rather than counted there, so `test_ground_assets.gd` can read the stones it shares
+## with this bake without holding a second copy of them.
+const STONES := 6
 
 
 func test_every_map_the_shader_samples_is_committed_at_tessera_scale() -> void:
