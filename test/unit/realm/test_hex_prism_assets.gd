@@ -153,3 +153,38 @@ func test_both_faces_are_wound_so_they_are_not_culled() -> void:
 				. normalized()
 			)
 			assert_lt(right_hand.dot(normals[triangle]), 0.0, "%s is inside out" % path)
+
+
+## The hazard the runner exists to handle, and the one the spec named in "Left to the builder".
+## CSG defers its mesh update, and *how long* it defers by is not ours to decide: it differs
+## between an already-running tree and a `SceneTree` main loop, and a future Godot could change
+## it again. So the runner retries on a budget rather than waiting a fixed number of frames,
+## and this measures what CSG actually needs and asserts the budget covers it.
+## https://github.com/snackpackgames/cosmicparade/issues/165
+func test_the_runner_waits_long_enough_for_csg_however_long_that_is() -> void:
+	var root: Node3D = add_child_autofree((load(SOURCE) as PackedScene).instantiate())
+	var frames := 0
+	while HexPrismBake.bake(root.get_node("Lid"), HexPrismBake.KEEP_UP) == null:
+		frames += 1
+		assert_lt(frames, 60, "CSG never produced a mesh at all")
+		await get_tree().process_frame
+	gut.p("CSG needed %d frame(s) in a running tree" % frames)
+	assert_gt(
+		HexPrismBakeRunner.MAX_FRAMES,
+		frames,
+		"the runner would give up before CSG is ready"
+	)
+
+
+## `HexSpace` divides the wall's reach by `RISER_HEIGHT` to turn it into a scale, so that
+## constant and the authored `Riser/Shape.depth` are the same number written in two files. The
+## spec's anti-goals name this class of defect for hex size; it applies to depth too. Deepen
+## the riser in the CSG source without changing the constant and every wall overshoots `BASE_Y`.
+func test_the_authored_riser_is_as_deep_as_hex_space_believes() -> void:
+	var box := (load(RISER) as ArrayMesh).get_aabb()
+	assert_almost_eq(
+		box.size.y,
+		HexSpace.RISER_HEIGHT,
+		0.0001,
+		"change HexSpace.RISER_HEIGHT to match the source, or the source to match it"
+	)

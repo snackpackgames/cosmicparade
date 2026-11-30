@@ -107,7 +107,7 @@ func _prism() -> ArrayMesh:
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var corners := _corners()
 	var rise := Vector3(0.0, PRISM_HEIGHT, 0.0)
-	# Clockwise, the same winding `HexSpace._build_mesh` uses and for the same reason: Godot culls
+	# Clockwise, the same winding the board's baked prism has and for the same reason: Godot culls
 	# against it, so each triangle is ordered with its right-hand normal pointing away from the
 	# side the face is seen from, opposite to the shading normal. Wound the other way the piece
 	# is inside out and reads as a dent in the board.

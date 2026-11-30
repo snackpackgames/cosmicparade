@@ -5,9 +5,9 @@ extends RefCounted
 ## Three entry points. The board's ground is two of them, because its two faces are two
 ## different things: `create_lid` wears the weathered ground baked from
 ## `assets/realm/ground.ptex`, and `create_riser` wears the cobble from
-## `assets/realm/cobble.ptex` -- the same rock, cut open. `HexSpace` commits them onto two
-## mesh surfaces, so a biome can later replace what grows on a hex without touching the stone
-## it sits on. https://github.com/snackpackgames/cosmicparade/issues/165
+## `assets/realm/cobble.ptex` -- the same rock, cut open. `HexSpace` puts them on two separate
+## nodes, so a biome can later replace what grows on a hex without touching the stone it sits
+## on. https://github.com/snackpackgames/cosmicparade/issues/165
 ##
 ## `create` is the plain surface every other mesh wears, including `FurnitureView`'s prisms --
 ## those are inset by `FurnitureView.PRISM_INSET`, so the board's inradius would band the

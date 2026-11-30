@@ -3,9 +3,8 @@
 // their crests, from `assets/realm/ground.ptex`.
 //
 // The riser below it is the same rock cut open and keeps the cobble
-// (`realm/riser_surface.gdshader`). `HexSpace` commits the two as separate mesh surfaces, so
-// when a biome grows on a hex it replaces what this shader dresses and leaves the walls
-// alone.
+// (`realm/riser_surface.gdshader`). `HexSpace` carries the two as separate nodes, so when a
+// biome grows on a hex it replaces what this shader dresses and leaves the walls alone.
 // https://github.com/snackpackgames/cosmicparade/issues/165
 //
 // **There is no emission web up here, and that is the point.** A lid used to wear the
@@ -69,11 +68,10 @@ void fragment() {
 	// `step`, not `smoothstep`: a soft band would blur against the nearest-filtered tesserae.
 	float seam = step(hex_inradius - grout_width, reach);
 
-	// A lid keeps the mesh's own scheme -- world xz, so the ground runs across the board --
-	// with the texture's two axes lying along world +X and +Z. Its tile spans four world
-	// units where a riser's spans two, which is what stops the outcroppings stamping once
-	// per hex; the mesh cannot carry that, since one UV serves both faces, so `uv_scale`
-	// carries it instead.
+	// World xz, so the ground runs across the board, with the texture's two axes lying along
+	// world +X and +Z. Its tile spans four world units where a riser's spans two, which is
+	// what stops the outcroppings stamping once per hex; the mesh cannot carry that, since
+	// every hex shares one baked mesh, so `uv_scale` carries it instead.
 	vec2 uv = world_vertex.xz * uv_scale;
 	// The binormal is the negation of the direction the surface runs as V grows, which is
 	// the convention Godot's own tangent generator follows and the one the baked map was

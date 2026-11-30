@@ -161,7 +161,7 @@ func test_the_top_face_is_level_so_the_riser_is_vertical() -> void:
 		assert_almost_eq(vertex.y, 0.0, 0.0001, "a lid vertex is on the top face")
 	for vertex: Vector3 in _arrays(space, "Riser")[Mesh.ARRAY_VERTEX]:
 		assert_true(
-			is_equal_approx(vertex.y, 0.0) or is_equal_approx(vertex.y, -1.0),
+			is_equal_approx(vertex.y, 0.0) or is_equal_approx(vertex.y, -HexSpace.RISER_HEIGHT),
 			"a riser vertex at y=%f is neither its own top nor its own base" % vertex.y
 		)
 
