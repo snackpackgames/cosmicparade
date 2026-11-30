@@ -11,6 +11,11 @@ const CORE_MAX_RADIUS := 5
 
 var core_radius := CORE_START_RADIUS
 var wings: Array[PlacedWing] = []
+## The wing in hand, or null. A slot rather than a flag on `PlacedWing`: only one wing is ever
+## carried, and being absent from `wings` keeps it off the board for `hexes()`, `_recache()`,
+## `has_hex()` and `wing_index_at()` without any of them learning it exists. It is parked here
+## rather than dropped so a relocation moves the same object, which anything keyed to it needs.
+var carried: PlacedWing = null
 
 # A cache of the two generators above, rebuilt on every mutation. Never a second authority.
 var _hexes: Dictionary = {}
@@ -76,6 +81,23 @@ func attach(shape: WingShape, steps: int, anchor: Vector2i) -> Array[Vector2i]:
 	return added
 
 
+## Sets the carried wing down at a new orientation and anchor, and returns the hexes it added.
+## An illegal siting returns nothing and leaves the wing in hand and unmoved: the siting is
+## checked before anything is mutated, so a refusal never strands it between board and hand.
+func reattach(steps: int, anchor: Vector2i) -> Array[Vector2i]:
+	if carried == null:
+		return [] as Array[Vector2i]
+	var added := PlacedWing.new(carried.shape, steps, anchor).hexes()
+	if not _is_attachable(added):
+		return [] as Array[Vector2i]
+	carried.steps = steps
+	carried.anchor = anchor
+	wings.append(carried)
+	carried = null
+	_recache()
+	return added
+
+
 ## A lift is refused when it would leave the rest of the board not edge-connected: wings may
 ## chain, so lifting the one another hangs off would orphan hexes.
 func can_lift_wing(index: int) -> bool:
@@ -95,7 +117,8 @@ func can_lift_wing(index: int) -> bool:
 func lift_wing(index: int) -> Array[Vector2i]:
 	if not can_lift_wing(index):
 		return [] as Array[Vector2i]
-	var removed := wings[index].hexes()
+	carried = wings[index]
+	var removed := carried.hexes()
 	wings.remove_at(index)
 	_recache()
 	return removed
