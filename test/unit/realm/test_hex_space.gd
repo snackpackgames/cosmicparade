@@ -11,7 +11,7 @@ func _arrays(space: HexSpace, surface: int) -> Array:
 
 func _space(hex: Vector2i, depth: int) -> HexSpace:
 	var space: HexSpace = add_child_autofree(SCENE.instantiate())
-	space.configure(hex, BoardMaterial.create())
+	space.configure(hex, BoardMaterial.create_lid(), BoardMaterial.create_riser())
 	space.set_depth(depth)
 	return space
 
@@ -26,28 +26,43 @@ func test_the_scene_brings_its_own_body_and_mesh() -> void:
 	assert_eq(space.collision_mask, 0, "the board detects nothing")
 
 
-# The editor preview generates a mesh, a shape and a material onto nodes the scene owns, so
-# all three are dropped before a save writes the file and rebuilt after. Authored geometry
+# The editor preview generates a mesh, a shape and two materials onto nodes the scene owns, so
+# all of it is dropped before a save writes the file and rebuilt after. Authored geometry
 # could drift from the height the runtime derives (`adr/0014`), so none of it may land on disk.
+# A missed material is a material written into `hex_space.tscn`.
 # https://github.com/snackpackgames/cosmicparade/issues/148
-func test_nothing_it_generates_survives_into_a_saved_scene() -> void:
+func test_neither_material_survives_into_a_saved_scene() -> void:
 	var space := _space(Vector2i.ZERO, 2)
-	var mesh_instance: MeshInstance3D = space.get_node("MeshInstance3D")
+	var instance: MeshInstance3D = space.get_node("MeshInstance3D")
 	space._clear_generated_state()
-	assert_null(mesh_instance.mesh, "no mesh is written")
-	assert_null(mesh_instance.material_override, "no material either")
+	assert_null(instance.mesh, "no mesh is written")
+	assert_null(instance.get_surface_override_material(0), "nor the lid's material")
+	assert_null(instance.get_surface_override_material(1), "nor the riser's")
 	assert_null(space.get_node("CollisionShape3D").shape, "nor the collision prism")
 
 
-func test_the_geometry_comes_back_at_the_depth_it_had_before_the_save() -> void:
+func test_the_geometry_and_both_materials_come_back_after_the_save() -> void:
 	var space := _space(Vector2i.ZERO, 2)
-	var mesh_instance: MeshInstance3D = space.get_node("MeshInstance3D")
-	var material: Material = mesh_instance.material_override
+	var instance: MeshInstance3D = space.get_node("MeshInstance3D")
+	var lid: Material = instance.get_surface_override_material(0)
+	var riser: Material = instance.get_surface_override_material(1)
 	space._clear_generated_state()
 	space._restore_generated_state()
-	assert_not_null(mesh_instance.mesh, "the mesh is rebuilt")
-	assert_eq(mesh_instance.material_override, material, "the same material comes back")
+	assert_not_null(instance.mesh, "the mesh is rebuilt")
+	assert_eq(instance.get_surface_override_material(0), lid, "the same lid comes back")
+	assert_eq(instance.get_surface_override_material(1), riser, "and the same riser")
 	assert_almost_eq(space.top_height(), Elevation.height_for_depth(2), 0.0001, "same depth")
+
+
+## `material_override` covers a whole mesh, so the two faces are dressed per surface instead.
+## https://github.com/snackpackgames/cosmicparade/issues/165
+func test_each_surface_wears_the_material_for_the_face_it_is() -> void:
+	var instance: MeshInstance3D = _space(Vector2i.ZERO, 2).get_node("MeshInstance3D")
+	assert_null(instance.material_override, "an override would cover both surfaces")
+	var lid: ShaderMaterial = instance.get_surface_override_material(0)
+	var riser: ShaderMaterial = instance.get_surface_override_material(1)
+	assert_eq(lid.shader, load("res://realm/lid_surface.gdshader"))
+	assert_eq(riser.shader, load("res://realm/riser_surface.gdshader"))
 
 
 func test_it_is_a_passive_target_on_realm_space() -> void:

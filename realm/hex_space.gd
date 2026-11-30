@@ -26,7 +26,8 @@ var hex: Vector2i
 
 var _top_height := 0.0
 var _depth := 0
-var _material: Material
+var _lid_material: Material
+var _riser_material: Material
 
 @onready var _mesh_instance: MeshInstance3D = %MeshInstance3D
 @onready var _collision_shape: CollisionShape3D = %CollisionShape3D
@@ -38,7 +39,7 @@ var _material: Material
 ## https://github.com/snackpackgames/cosmicparade/issues/148
 func _ready() -> void:
 	if Engine.is_editor_hint() and get_tree().edited_scene_root == self:
-		configure(Vector2i.ZERO, BoardMaterial.create_ground())
+		configure(Vector2i.ZERO, BoardMaterial.create_lid(), BoardMaterial.create_riser())
 		set_depth(0)
 
 
@@ -55,17 +56,24 @@ func _notification(what: int) -> void:
 		_restore_generated_state()
 
 
-func configure(space_hex: Vector2i, material: Material) -> void:
+## Dressed per surface rather than with a `material_override`, which would cover the whole
+## mesh: surface 0 is the lid's fan and surface 1 the walls, and a weathered lid and a cut
+## riser are two different materials.
+## https://github.com/snackpackgames/cosmicparade/issues/165
+func configure(space_hex: Vector2i, lid: Material, riser: Material) -> void:
 	hex = space_hex
 	position = HexCoordinates.center_of(hex)
-	_material = material
-	_mesh_instance.material_override = material
+	_lid_material = lid
+	_riser_material = riser
+	_dress()
 
 
 func set_depth(depth: int) -> void:
 	_depth = depth
 	_top_height = Elevation.height_for_depth(depth)
 	_mesh_instance.mesh = _build_mesh()
+	# A surface override is held against a surface index, so rebuilding the mesh drops both.
+	_dress()
 	var shape := ConvexPolygonShape3D.new()
 	var points := PackedVector3Array()
 	for offset in HexCoordinates.corner_offsets():
@@ -82,16 +90,27 @@ func top_height() -> float:
 ## Drops everything this node generates, so a scene save writes the empty body the `.tscn`
 ## declares rather than a snapshot of one depth.
 func _clear_generated_state() -> void:
+	# The overrides go first: they are held against surface indices, and a `MeshInstance3D`
+	# keeps them when its mesh is taken away rather than dropping them with it.
+	for surface in _mesh_instance.get_surface_override_material_count():
+		_mesh_instance.set_surface_override_material(surface, null)
 	_mesh_instance.mesh = null
-	_mesh_instance.material_override = null
 	_collision_shape.shape = null
 
 
 ## Puts back what `_clear_generated_state` dropped, at the depth this space already had, so the
 ## viewport looks the same after a save as before it.
 func _restore_generated_state() -> void:
-	_mesh_instance.material_override = _material
 	set_depth(_depth)
+
+
+## Puts each material on the surface it belongs to. A null mesh has no surfaces to hold them,
+## so this does nothing until `set_depth` has built one -- which is also what clears them.
+func _dress() -> void:
+	if _mesh_instance.mesh == null:
+		return
+	_mesh_instance.set_surface_override_material(0, _lid_material)
+	_mesh_instance.set_surface_override_material(1, _riser_material)
 
 
 ## Two surfaces in one mesh: the lid's fan first, the walls second. `material_override` covers

@@ -2,35 +2,43 @@ class_name BoardMaterial
 extends RefCounted
 ## The realm's materials.
 ##
-## Two entry points, because the ground is a hex and nothing else is. `create_ground` wears the
-## baked cobble and grouts every hex's edges
-## (https://github.com/snackpackgames/cosmicparade/issues/163,
-## https://github.com/snackpackgames/cosmicparade/issues/165); `create` is the plain surface
-## every other mesh wears, including `FurnitureView`'s prisms -- those are inset by
-## `FurnitureView.PRISM_INSET`, so the board's inradius would band the middle of a prism's face
-## rather than its rim, and they keep the two-tone checker that is still deferred art.
+## Three entry points. The board's ground is two of them, because its two faces are two
+## different things: `create_lid` wears the weathered ground baked from
+## `assets/realm/ground.ptex`, and `create_riser` wears the cobble from
+## `assets/realm/cobble.ptex` -- the same rock, cut open. `HexSpace` commits them onto two
+## mesh surfaces, so a biome can later replace what grows on a hex without touching the stone
+## it sits on. https://github.com/snackpackgames/cosmicparade/issues/165
 ##
-## The ground's four maps are baked from `assets/realm/cobble.ptex` by
-## `scripts/bake-materials.sh` and committed. They are `load`ed rather than generated, so the
-## look is art the user can open in Material Maker and change without reading GLSL -- which is
-## the whole reason for baking at all.
+## `create` is the plain surface every other mesh wears, including `FurnitureView`'s prisms --
+## those are inset by `FurnitureView.PRISM_INSET`, so the board's inradius would band the
+## middle of a prism's face rather than its rim, and they keep the two-tone checker that is
+## still deferred art.
 ##
-## The ground's grout numbers live here rather than as shader defaults: `hex_inradius` has to
-## follow `HexCoordinates.CIRCUMRADIUS`, which its own doc calls the single source of truth
-## for hex size, and Godot cannot read a shader default back without a rendering server, so a
+## Both bakes are written by `scripts/bake-materials.sh` and committed. They are `load`ed
+## rather than generated, so the look is art the user can open in Material Maker and change
+## without reading GLSL -- which is the whole reason for baking at all.
+##
+## The numbers live here rather than as shader defaults: `hex_inradius` has to follow
+## `HexCoordinates.CIRCUMRADIUS`, which its own doc calls the single source of truth for hex
+## size, and Godot cannot read a shader default back without a rendering server, so a
 ## defaulted uniform could not be tested either.
 
 ## From a hex's centre to the middle of an edge. Derived from `HexCoordinates.CIRCUMRADIUS`,
 ## which its own doc calls the single source of truth for hex size, so nothing here holds a
 ## second copy of it.
 const INRADIUS := HexCoordinates.CIRCUMRADIUS * sqrt(3.0) / 2.0
-## Where the bake writes, named once: `_ground_map` reads each of the four off this.
+## Where each bake writes, named once: `_baked_map` reads every map off one of these.
 const COBBLE := "res://assets/realm/cobble_%s.png"
+const GROUND := "res://assets/realm/ground_%s.png"
 const TEXTURE_SIZE := 8
 const GROUT_WIDTH := 0.04
 ## Wider than the lids': a riser is seen edge-on from the realm's camera, so its band
-## compresses with the wall where a lid's projects at close to full width.
+## compresses with the wall where a lid's projects at close to full width. Both reach the
+## shader through the same `grout_width` uniform, since each face carries one band.
 const RISER_GROUT_WIDTH := 0.09
+## One lid tile spans four world units where a riser's spans two, so the outcroppings do not
+## stamp once per hex. Derived from the number the mesh applies, never written out.
+const LID_UV_SCALE := HexSpace.UV_SCALE * 0.5
 ## The divine power, and how it is balanced. Every number here was settled by rendering the
 ## board at its own camera: pulling the seam further up gives tube lighting, pulling it down
 ## loses the hex read. They are constants with uniforms rather than shader literals so the
@@ -39,6 +47,12 @@ const SEAM_COLOR := Color(0.35, 0.85, 1.0)
 const DIVINE_ENERGY := 1.0
 const SEAM_ENERGY := 2.2
 const SEAM_FLOOR := 0.055
+## A lid has no web behind its boundary, so its floor is the whole of its light and is far
+## larger than a riser's -- which is small because it is added on top of something already
+## bright. What keeps the lid's from reading as neon piping is the rock breaking it: where a
+## boundary crosses an outcropping it is occluded, so the light comes up between the chunks.
+const LID_SEAM_FLOOR := 0.3
+const SEAM_ROCK_OCCLUSION := 0.85
 const SEAM_DARKENING := 0.22
 ## How hard the baked normal map bends the surface. 1.0 is the map at the strength the graph
 ## baked it; the relief it gives is most of what makes the board read as a pile of stones
@@ -51,35 +65,52 @@ static func create() -> ShaderMaterial:
 	return _material("res://common/surface.gdshader")
 
 
-## The board's ground: the baked cobble, grouted along every hex edge.
-static func create_ground() -> ShaderMaterial:
-	var material := ShaderMaterial.new()
-	material.shader = load("res://realm/hex_surface.gdshader")
-	material.set_shader_parameter("albedo_texture", _ground_map("albedo"))
-	material.set_shader_parameter("normal_texture", _ground_map("normal"))
-	material.set_shader_parameter("orm_texture", _ground_map("orm"))
-	material.set_shader_parameter("emission_texture", _ground_map("emission"))
-	# The mesh applies this to each vertex's world position (`HexSpace._add_vertex`); the
-	# shader needs the same number to project a riser's UV down its own wall, and a second
-	# copy of it here is a second copy that can drift.
-	material.set_shader_parameter("uv_scale", HexSpace.UV_SCALE)
-	material.set_shader_parameter("relief", RELIEF)
-	material.set_shader_parameter("hex_inradius", INRADIUS)
-	material.set_shader_parameter("hex_circumradius", HexCoordinates.CIRCUMRADIUS)
+## A hex's top face: the weathered ground, with the hex boundary banded across it.
+static func create_lid() -> ShaderMaterial:
+	var material := _board_material("res://realm/lid_surface.gdshader", GROUND, LID_UV_SCALE)
 	material.set_shader_parameter("grout_width", GROUT_WIDTH)
-	material.set_shader_parameter("riser_grout_width", RISER_GROUT_WIDTH)
-	material.set_shader_parameter("seam_color", SEAM_COLOR)
+	material.set_shader_parameter("hex_inradius", INRADIUS)
+	material.set_shader_parameter("seam_floor", LID_SEAM_FLOOR)
+	material.set_shader_parameter("seam_rock_occlusion", SEAM_ROCK_OCCLUSION)
+	return material
+
+
+## A hex's walls: the cobble, its web of divine light, and the corner and lip bands.
+static func create_riser() -> ShaderMaterial:
+	var material := _board_material(
+		"res://realm/riser_surface.gdshader", COBBLE, HexSpace.UV_SCALE
+	)
+	material.set_shader_parameter("emission_texture", _baked_map(COBBLE, "emission"))
+	material.set_shader_parameter("grout_width", RISER_GROUT_WIDTH)
+	material.set_shader_parameter("hex_circumradius", HexCoordinates.CIRCUMRADIUS)
+	material.set_shader_parameter("seam_floor", SEAM_FLOOR)
 	material.set_shader_parameter("divine_energy", DIVINE_ENERGY)
 	material.set_shader_parameter("seam_energy", SEAM_ENERGY)
-	material.set_shader_parameter("seam_floor", SEAM_FLOOR)
+	return material
+
+
+## What a lid and a riser share: three maps and the four numbers in
+## `realm/hex_seam.gdshaderinc`. Each face then adds what only it has.
+static func _board_material(shader: String, bake: String, uv_scale: float) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = load(shader)
+	material.set_shader_parameter("albedo_texture", _baked_map(bake, "albedo"))
+	material.set_shader_parameter("normal_texture", _baked_map(bake, "normal"))
+	material.set_shader_parameter("orm_texture", _baked_map(bake, "orm"))
+	# The mesh applies `HexSpace.UV_SCALE` to each vertex's world position
+	# (`HexSpace._add_vertex`); each shader builds its own UV from world position too, so it
+	# needs a number derived from that one rather than a second copy that can drift.
+	material.set_shader_parameter("uv_scale", uv_scale)
+	material.set_shader_parameter("relief", RELIEF)
+	material.set_shader_parameter("seam_color", SEAM_COLOR)
 	material.set_shader_parameter("seam_darkening", SEAM_DARKENING)
 	return material
 
 
-## One baked map. Kept as its own function so the four `load` calls are one line of source
-## and gdlint's `duplicated-load` has nothing to object to.
-static func _ground_map(map: String) -> Texture2D:
-	return load(COBBLE % map)
+## One baked map. Kept as its own function so the seven `load` calls across the two bakes are
+## one line of source and gdlint's `duplicated-load` has nothing to object to.
+static func _baked_map(bake: String, map: String) -> Texture2D:
+	return load(bake % map)
 
 
 static func _material(shader_path: String) -> ShaderMaterial:

@@ -34,7 +34,8 @@ var preview_radius: int = RealmGeometry.CORE_START_RADIUS:
 var zones: Array[InfluenceZone] = []
 
 var _spaces: Dictionary = {}
-var _material: ShaderMaterial
+var _lid_material: ShaderMaterial
+var _riser_material: ShaderMaterial
 
 
 func _ready() -> void:
@@ -43,7 +44,7 @@ func _ready() -> void:
 
 
 func build(hexes: Array[Vector2i]) -> void:
-	_material = BoardMaterial.create_ground()
+	_build_materials()
 	for hex in hexes:
 		_add_space(hex)
 
@@ -95,14 +96,22 @@ func _preview_hexes() -> Array[Vector2i]:
 	return geometry.hexes()
 
 
+## One lid material and one riser material for the whole board, built once and handed to
+## every space: the board is one continuous ground, and a material per hex would be one draw
+## call per hex per face for no difference anyone could see.
+func _build_materials() -> void:
+	_lid_material = BoardMaterial.create_lid()
+	_riser_material = BoardMaterial.create_riser()
+
+
 ## Adds one space from `hex_space.tscn` (https://github.com/snackpackgames/cosmicparade/issues/148).
 ## `add_child` comes first on purpose: the space reaches its own mesh and collision shape through
 ## `@onready`, so neither `configure` nor `set_depth` can run before it is in the tree.
 func _add_space(hex: Vector2i) -> void:
-	if _material == null:
-		_material = BoardMaterial.create_ground()
+	if _lid_material == null:
+		_build_materials()
 	var space: HexSpace = HEX_SPACE.instantiate()
 	add_child(space)
-	space.configure(hex, _material)
+	space.configure(hex, _lid_material, _riser_material)
 	_spaces[hex] = space
 	space.set_depth(Elevation.depth_at(hex, zones))

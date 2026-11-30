@@ -8,32 +8,46 @@ extends GutTest
 ## its own sampler compiles, renders, and passes every other test in the suite while quietly
 ## filtering the board linearly, so nothing but this catches it.
 ##
-## There are two includes rather than one because they have different consumers: every
-## textured mesh samples albedo, but only the board samples the cobble's other three maps,
-## and folding them together would hand every furniture material three parameters it never
-## reads.
+## There are four includes rather than one because they have different consumers, and an
+## include is only honest if every shader that takes it reads all of it: every textured mesh
+## samples albedo; both faces of the board light themselves from a normal and an ORM map;
+## only a riser carries the web of divine light; and only the board measures a hex.
 ## https://github.com/snackpackgames/cosmicparade/issues/163
 ## https://github.com/snackpackgames/cosmicparade/issues/165
 
 const SAMPLER_INCLUDE := "res://common/surface_sampler.gdshaderinc"
 const MAPS_INCLUDE := "res://common/surface_maps.gdshaderinc"
+const EMISSION_INCLUDE := "res://common/surface_emission.gdshaderinc"
+const SEAM_INCLUDE := "res://realm/hex_seam.gdshaderinc"
+const LID := "res://realm/lid_surface.gdshader"
+const RISER := "res://realm/riser_surface.gdshader"
 ## Which include declares which uniforms, and which shaders are allowed to include it.
 const INCLUDES := {
 	SAMPLER_INCLUDE:
 	{
 		"uniforms": ["albedo_texture"],
-		"consumers": ["res://common/surface.gdshader", "res://realm/hex_surface.gdshader"],
+		"consumers": ["res://common/surface.gdshader", LID, RISER],
 	},
 	MAPS_INCLUDE:
 	{
-		"uniforms": ["normal_texture", "orm_texture", "emission_texture"],
-		"consumers": ["res://realm/hex_surface.gdshader"],
+		"uniforms": ["normal_texture", "orm_texture"],
+		"consumers": [LID, RISER],
+	},
+	EMISSION_INCLUDE: {"uniforms": ["emission_texture"], "consumers": [RISER]},
+	SEAM_INCLUDE:
+	{
+		"uniforms":
+		["uv_scale", "relief", "grout_width", "seam_color", "seam_darkening", "seam_floor"],
+		"consumers": [LID, RISER],
 	},
 }
 
 
 func test_every_filter_hint_is_declared_once_and_only_in_an_include() -> void:
 	for include: String in INCLUDES:
+		if include == SEAM_INCLUDE:
+			# The only include that declares no sampler: a hex's measurements are numbers.
+			continue
 		assert_string_contains(FileAccess.get_file_as_string(include), "filter_")
 		for path: String in INCLUDES[include]["consumers"]:
 			var source := FileAccess.get_file_as_string(path)
@@ -61,12 +75,10 @@ func test_every_shader_that_includes_one_exposes_the_textures_it_samples() -> vo
 ## (`adr/0001`), so albedo and emission are filtered nearest. A normal and a roughness are
 ## quantities rather than colours, and interpolating those is simply correct.
 func test_the_maps_that_carry_colour_are_filtered_differently_from_the_ones_that_do_not() -> void:
-	var source := FileAccess.get_file_as_string(MAPS_INCLUDE)
-	for line: String in source.split("\n"):
-		if not line.begins_with("uniform"):
-			continue
-		if line.contains("emission_texture"):
+	for line: String in FileAccess.get_file_as_string(MAPS_INCLUDE).split("\n"):
+		if line.begins_with("uniform"):
+			assert_string_contains(line, "filter_linear_mipmap")
+	for line: String in FileAccess.get_file_as_string(EMISSION_INCLUDE).split("\n"):
+		if line.begins_with("uniform"):
 			assert_string_contains(line, "filter_nearest_mipmap")
 			assert_string_contains(line, "source_color")
-		else:
-			assert_string_contains(line, "filter_linear_mipmap")

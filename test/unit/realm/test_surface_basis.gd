@@ -1,5 +1,5 @@
 extends GutTest
-## The tangent basis `realm/hex_surface.gdshader` builds by hand.
+## The tangent basis the board's two shaders build by hand.
 ##
 ## The board's mesh carries no usable tangents -- a riser's UVs are degenerate, so
 ## `SurfaceTool.generate_tangents()` has nothing to work from -- so the shader rebuilds the
@@ -12,7 +12,8 @@ extends GutTest
 ## the shader has to agree with.
 ## https://github.com/snackpackgames/cosmicparade/issues/165
 
-const SHADER := "res://realm/hex_surface.gdshader"
+const LID := "res://realm/lid_surface.gdshader"
+const RISER := "res://realm/riser_surface.gdshader"
 
 
 ## Godot's basis for a flat quad in the XZ plane with `uv = (world.x, world.z) * UV_SCALE`,
@@ -54,15 +55,19 @@ func test_godots_binormal_runs_against_the_texture_v_axis_and_not_along_it() -> 
 	)
 
 
-func test_the_shader_builds_the_same_basis_godot_would_have() -> void:
-	# Both branches take their binormal as the negation of the direction the surface runs as
-	# V grows, which is what the test above measures Godot doing. A lid's V is world +Z, so
-	# its binormal is -Z. A riser's V is world -Y, because its UV is built from how far the
+func test_both_shaders_build_the_same_basis_godot_would_have() -> void:
+	# Each takes its binormal as the negation of the direction the surface runs as V grows,
+	# which is what the test above measures Godot doing. A lid's V is world +Z, so its
+	# binormal is -Z. A riser's V is world -Y, because its UV is built from how far the
 	# fragment has fallen, so its binormal is +Y.
-	var source := FileAccess.get_file_as_string(SHADER)
-	assert_string_contains(source, "vec3 binormal = vec3(0.0, 0.0, -1.0);")
-	assert_string_contains(source, "binormal = vec3(0.0, 1.0, 0.0);")
-	assert_false(
-		source.contains("vec3 binormal = vec3(0.0, 0.0, 1.0);"),
-		"a binormal along +V mirrors the relief: stones read as dented, not domed"
+	assert_string_contains(
+		FileAccess.get_file_as_string(LID), "vec3 binormal = vec3(0.0, 0.0, -1.0);"
 	)
+	assert_string_contains(
+		FileAccess.get_file_as_string(RISER), "vec3 binormal = vec3(0.0, 1.0, 0.0);"
+	)
+	for path: String in [LID, RISER]:
+		assert_false(
+			FileAccess.get_file_as_string(path).contains("vec3(0.0, 0.0, 1.0)"),
+			"%s: a binormal along +V mirrors the relief -- stones read dented, not domed" % path
+		)

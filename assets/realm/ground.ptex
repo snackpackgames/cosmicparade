@@ -138,7 +138,7 @@
     "moss_crest": 0.6,
     "moss_roughness": 0.95,
     "rock_roughness": 0.62,
-    "rock_threshold": 0.635,
+    "rock_threshold": 0.618,
     "scree_density": 0.26,
     "scree_reach": 0.03,
     "tessera_scale": 40
@@ -325,7 +325,7 @@
      "\tvec2 site = (cell + 0.5) / scale;",
      "\t// Half the decision is where the group is and half is the cell's own draw, so a group",
      "\t// is a scatter of outcrops rather than one solid slab.",
-     "\treturn 0.52 * mmg_outcrop_field(site, seed) + 0.48 * mmg_hash(cell + seed + 7.0);",
+     "\treturn 0.62 * mmg_outcrop_field(site, seed) + 0.38 * mmg_hash(cell + seed + 7.0);",
      "}",
      "",
      "// How much rock there is within `radius` of `uv`, as a ring of samples around it: a",
@@ -449,7 +449,7 @@
      },
      {
       "control": "None",
-      "default": 0.635,
+      "default": 0.618,
       "label": "Rock threshold",
       "longdesc": "How keen a cell has to be to become an outcrop. Higher is less rock.",
       "max": 1.0,
