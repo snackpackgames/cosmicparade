@@ -155,14 +155,19 @@ func test_the_collision_prism_spans_the_top_face_to_the_board_base() -> void:
 
 ## Discrete risers, never smoothed slopes: every top corner is at the hex's own height.
 ## https://github.com/snackpackgames/cosmicparade/issues/28
-func test_the_top_face_is_level_so_the_riser_is_vertical() -> void:
+func test_the_top_face_is_level_and_the_riser_stays_within_its_own_hex() -> void:
 	var space := _space(Vector2i.ZERO, 1)
 	for vertex: Vector3 in _arrays(space, "Lid")[Mesh.ARRAY_VERTEX]:
 		assert_almost_eq(vertex.y, 0.0, 0.0001, "a lid vertex is on the top face")
+	# Not "top or base" any more: a bevelled rim puts vertices between the two, which is the
+	# point of it. What must hold is that a hex's geometry never leaves its own span -- that is
+	# what keeps risers discrete rather than smoothing into their neighbours.
 	for vertex: Vector3 in _arrays(space, "Riser")[Mesh.ARRAY_VERTEX]:
-		assert_true(
-			is_equal_approx(vertex.y, 0.0) or is_equal_approx(vertex.y, -HexSpace.RISER_HEIGHT),
-			"a riser vertex at y=%f is neither its own top nor its own base" % vertex.y
+		assert_lt(vertex.y, 0.0001, "a riser vertex at y=%f rises above its own lid" % vertex.y)
+		assert_gt(
+			vertex.y,
+			-HexSpace.RISER_HEIGHT - 0.0001,
+			"a riser vertex at y=%f falls below its own base" % vertex.y
 		)
 
 
@@ -174,8 +179,13 @@ func test_the_lid_holds_the_top_face_and_the_riser_holds_the_walls() -> void:
 	var space := _space(Vector2i(1, -2), 2)
 	for normal: Vector3 in _arrays(space, "Lid")[Mesh.ARRAY_NORMAL]:
 		assert_gt(normal.y, 0.99, "a lid normal must point up")
+	# Not "horizontal" any more: a bevelled rim is sloped, and the filter admits any normal
+	# that is not vertical. Vertical is the only degenerate case for the riser's frame.
 	for normal: Vector3 in _arrays(space, "Riser")[Mesh.ARRAY_NORMAL]:
-		assert_almost_eq(normal.y, 0.0, 0.001, "a riser normal is horizontal")
+		assert_lt(absf(normal.y), 0.99, "a riser normal must not be vertical")
+		assert_gt(
+			Vector2(normal.x, normal.z).length(), 0.01, "a riser normal needs a facing"
+		)
 
 
 ## Changing depth moves two transforms. It used to rebuild two mesh surfaces and a shape, and

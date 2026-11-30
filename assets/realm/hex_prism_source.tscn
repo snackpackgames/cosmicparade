@@ -6,14 +6,14 @@
 
 [node name="Shape" type="CSGPolygon3D" parent="Lid"]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)
-polygon = PackedVector2Array(1, 0, 0.5, 0.866025, -0.5, 0.866025, -1, 0, -0.5, -0.866025, 0.5, -0.866025)
+polygon = PackedVector2Array(0.94, 0, 0.47, 0.814064, -0.47, 0.814064, -0.94, 0, -0.47, -0.814064, 0.47, -0.814064)
 depth = 0.05
 smooth_faces = false
 
 [node name="Riser" type="CSGCombiner3D" parent="."]
 
 [node name="Shape" type="CSGPolygon3D" parent="Riser"]
-transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)
-polygon = PackedVector2Array(1, 0, 0.5, 0.866025, -0.5, 0.866025, -1, 0, -0.5, -0.866025, 0.5, -0.866025)
-depth = 1
+polygon = PackedVector2Array(0, 0, 0.94, 0, 1, -0.06, 1, -1, 0, -1)
+mode = 1
+spin_sides = 6
 smooth_faces = false

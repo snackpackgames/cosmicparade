@@ -39,12 +39,23 @@ func test_only_the_riser_carries_the_web() -> void:
 	assert_null(BoardMaterial.create_lid().get_shader_parameter("emission_texture"))
 
 
-func test_the_grout_sits_at_the_hex_edge_circumradius_puts_it_at() -> void:
+## The band has to land on the lid's own rim, and a bevelled lid is inset from the hex's
+## silhouette by however deep the chamfer was authored. Banding against the hex's full inradius
+## would put the seam outside the lid entirely, where it would never draw -- which is exactly
+## what happened the first time the rim was bevelled.
+func test_the_grout_sits_at_the_lids_own_rim_wherever_the_bevel_put_it() -> void:
+	var lid := load("res://assets/realm/hex_lid.res") as ArrayMesh
+	var reach := lid.get_aabb().size.x * 0.5 * sqrt(3.0) / 2.0
 	assert_almost_eq(
 		BoardMaterial.create_lid().get_shader_parameter("hex_inradius") as float,
-		HexCoordinates.CIRCUMRADIUS * sqrt(3.0) / 2.0,
+		reach,
 		0.0001,
-		"the band must follow CIRCUMRADIUS, not a copied number"
+		"the band must be measured off the baked lid, not copied from a constant"
+	)
+	assert_lt(
+		BoardMaterial.create_lid().get_shader_parameter("hex_inradius") as float,
+		BoardMaterial.INRADIUS + 0.0001,
+		"the lid can be inset from the hex but never wider than it"
 	)
 
 

@@ -27,6 +27,8 @@ extends RefCounted
 ## which its own doc calls the single source of truth for hex size, so nothing here holds a
 ## second copy of it.
 const INRADIUS := HexCoordinates.CIRCUMRADIUS * sqrt(3.0) / 2.0
+## The lid's own baked mesh, read to find where its rim actually is.
+const LID_MESH := "res://assets/realm/hex_lid.res"
 ## Where each bake writes, named once: `_baked_map` reads every map off one of these.
 const COBBLE := "res://assets/realm/cobble_%s.png"
 const GROUND := "res://assets/realm/ground_%s.png"
@@ -74,10 +76,24 @@ static func create() -> ShaderMaterial:
 static func create_lid() -> ShaderMaterial:
 	var material := _board_material("res://realm/lid_surface.gdshader", GROUND, LID_UV_SCALE)
 	material.set_shader_parameter("grout_width", GROUT_WIDTH)
-	material.set_shader_parameter("hex_inradius", INRADIUS)
+	material.set_shader_parameter("hex_inradius", lid_inradius())
 	material.set_shader_parameter("seam_floor", LID_SEAM_FLOOR)
 	material.set_shader_parameter("seam_rock_occlusion", SEAM_ROCK_OCCLUSION)
 	return material
+
+
+## Where the lid's rim actually is, measured from the baked mesh rather than assumed.
+##
+## A flat-topped hex's lid reaches `INRADIUS`, but a bevelled one does not: the bevel belongs to
+## the riser, so the lid's flat cap is inset by however deep the chamfer was authored. Banding
+## against `INRADIUS` would then put the seam outside the lid entirely and it would never draw.
+##
+## Read from the art rather than copied from it. The bevel is authored once, in
+## `assets/realm/hex_prism_source.tscn`; re-bevel it, re-bake, and the band follows on its own.
+## https://github.com/snackpackgames/cosmicparade/issues/165
+static func lid_inradius() -> float:
+	var lid := load(LID_MESH) as ArrayMesh
+	return lid.get_aabb().size.x * 0.5 * sqrt(3.0) / 2.0
 
 
 ## A hex's walls: the cobble, its web of divine light, and the corner and lip bands.
