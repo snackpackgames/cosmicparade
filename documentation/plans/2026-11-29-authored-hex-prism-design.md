@@ -157,6 +157,40 @@ probe, not from documentation):
 - The baked mesh round-trips through `ResourceSaver.save` to a `.res` and back with its surface
   material null, which is what is wanted: materials stay built in code.
 
+### The bake drops every exactly-horizontal face
+
+A CSG solid is closed, so each baked tree arrives with a top cap and a bottom cap. Left in, they
+break two things:
+
+- `riser_surface.gdshader` opens with `normalize(vec2(local_normal.x, local_normal.z))`, which on a
+  horizontal face is `normalize(vec2(0, 0))` — **NaN**, propagated into the UV, the tangent and the
+  normal. The realm camera at `(4.4, 8, 7.5)` never sees the riser's caps, but "offscreen" is not a
+  guarantee about rasterisation, and this is a latent divide-by-zero regardless.
+- A lid authored as a slab contributes a vertical rim band wearing the lid material, and the lid
+  shader's reach is constant at the inradius there, so the band lights up as a ring at the hex rim —
+  the anti-goal above.
+
+So **the bake keeps only the faces each mesh is for**: the lid keeps its upward-facing cap, and the
+riser keeps every face whose normal is *not* exactly vertical. The threshold matters and is not
+"horizontal": a bevel or a chamfer is sloped, and dropping it would defeat the reshape this change
+exists for. Only an exactly-vertical normal is degenerate for the riser shader, so only it is
+dropped. The filter runs in the bake, which is already a pipeline step that turns an authored source
+into what ships — the same standing `bake-materials.sh` has.
+
+Four problems fall away with it. The lid is flat again, so `lid_surface.gdshader` needs no change and
+`test_the_lid_surface_holds_the_top_face_and_nothing_else` passes as written. There is no rim band.
+There is no NaN. And `LID_THICKNESS` disappears from the design entirely — it existed only to give
+the slab a rim, so both nodes now sit at the parent's origin with no offset between them, and
+`MODEL_MATRIX[3].y` is exactly the hex's top face.
+
+The cost, and it is the main thing to confirm: **a reshape cannot put an exactly-horizontal face on a
+wall.** A terrace or a step would lose its tread. Bevels, tapers, chamfers and insets are all
+*sloped*, so they survive the filter untouched — and on a sloped face the riser shader's frame is
+well-defined, which is why no shader guard is needed. The filter is what keeps that true, so it is a
+contract between the bake and the shader, not an optimisation.
+
+Triangles per hex land at 16 — a 4-triangle lid fan and a 12-triangle wall ring — against today's 18.
+
 ### A boolean union was considered inside the chosen approach, and dropped
 
 The obvious shape is one CSG tree: a prism for the walls, a thin slice unioned on top for the lid,
@@ -191,9 +225,14 @@ stops being geometry and becomes two assignments:
 - `Riser.scale.y` stretches the wall so its base lands on `BASE_Y`. The riser is the only node the
   runtime touches.
 
-**`Lid` is never written to at runtime.** It stays at its authored local y = 0 and `Riser` at its
-authored `-LID_THICKNESS`, so the gap between the two faces is a property of the authored geometry
-and no thickness appears in GDScript at all.
+**`Lid` is never written to at runtime.** Both nodes sit at the parent's origin with no offset — the
+lid's fan and the riser's top ring are both at local y = 0, exactly as today's two surfaces are. They
+are different geometry rather than overlapping faces, so there is nothing to z-fight.
+
+The authored riser is **1.0 deep**, a nominal unit, so no committed file encodes `BASE_Y`: the scale
+is always derived as `top_height - BASE_Y`. Picking 2.0 to make the depth-0 scale exactly 1 would put
+the board's base thickness into a mesh, which is the same class of silent second source of truth the
+anti-goals name for hex size.
 
 `top_height` still comes from `Elevation.height_for_depth(depth)` and nothing else, so goal 3 holds:
 no authored file contains a height.
@@ -233,7 +272,12 @@ existed, and the two tests that pin its channels.
   `Lid` and `Riser`, each holding one `CSGPolygon3D` rotated −90° on X with a hexagon polygon
   derived from `HexCoordinates.CIRCUMRADIUS`. This is the file the maintainer opens.
 - `hex_lid.res`, `hex_riser.res` — the committed bakes, with their `.uid` sidecars.
-- `hex_prism_source.tscn.sha256` — the source's hash, exactly as `ground.ptex.sha256` works.
+
+**No hash sidecar.** `ground.ptex.sha256` exists because Material Maker is not in CI, so a hash is
+the only thing that can notice a stale bake. Godot *is* in CI, and the probe proved CSG bakes
+headlessly, so a test here can **re-bake the source and compare against the committed meshes**
+directly. That is strictly stronger than a source hash: it catches a hand-edited `.res` and a bake
+run against a different Godot build, not just a moved source.
 
 **New, under `scripts/`:**
 
@@ -243,13 +287,13 @@ existed, and the two tests that pin its channels.
 **Modified:**
 
 - `realm/hex_space.tscn` — gains `Lid` and `Riser` `MeshInstance3D` children pointing at the two
-  baked meshes, with the depth-0 transform as their authored default. Loses the single
+  baked meshes, both at the parent's origin, both authored and final. Loses the single
   `MeshInstance3D`.
-- `realm/hex_space.gd` — `_build_mesh` and `_add_vertex` deleted. `set_depth` sets two transforms
-  and rebuilds the collision prism. `_dress` and the surface-override loop deleted; each node takes
-  a `material_override`. `_clear_generated_state` keeps the materials and the shape but no longer
-  touches the meshes, which are now authored and must survive a save — and additionally resets the
-  two transforms to their depth-0 defaults, since a transform is derived state like any other.
+- `realm/hex_space.gd` — `_build_mesh` and `_add_vertex` deleted. `set_depth` sets `position.y`,
+  sets `Riser.scale.y`, and rebuilds the collision prism. `_dress` and the surface-override loop
+  deleted; each node takes a `material_override`. `_clear_generated_state` keeps clearing the two
+  materials and the shape, no longer touches the meshes — authored now, and wiping them would be the
+  opposite bug — and resets `position.y` and `Riser.scale.y`, the only derived transforms left.
 - `realm/riser_surface.gdshader` — `drop` from the model matrix instead of `UV2.x`.
 - `realm/board_material.gd` — `UV_SCALE`'s doc no longer describes a mesh that applies it.
 - `CONTRIBUTING.md` — the baking section names `cobble.ptex` and `ground.ptex`; it gains the mesh
@@ -260,71 +304,78 @@ Unchanged: `realm_board.gd` (it hands two materials to `configure`, which still 
 `elevation.gd`, and the collision prism, which stays generated from `corner_offsets()` — a 12-point
 convex hull is not something anyone would open and sculpt.
 
-### The lid's thickness
+### What defines a hex's footprint
 
-A CSG solid cannot be zero-thickness, so the lid slab has a thickness `LID_THICKNESS`, and its rim
-is the one piece of geometry the board does not have today. The first bake sets it as small as is
-practical — on the order of 0.005 world units, against a `grout_width` of 0.04 and a hex one unit
-across, so it is sub-pixel at the realm camera and goal 6 holds.
+One rule settles three questions the builder check raised — the `CIRCUMRADIUS` invariant, whether
+collision follows the art, and whether the two faces must share a footprint:
 
-This is worth knowing rather than hiding: making that rim visible is a deliberate art choice
-available for free afterwards, and a soil layer sitting over cut rock is plausibly something the
-board wants. It is not part of this work.
+**`CIRCUMRADIUS` defines the hex. The lid must span it exactly; the riser may be equal or narrower,
+never wider.** The collision prism and both shaders' bands stay derived from `CIRCUMRADIUS` and never
+from the art.
 
-The riser's top cap sits `LID_THICKNESS` below the lid's, so the two are never coplanar and there is
-no z-fighting. Both meshes are closed solids, so each carries a bottom cap: the lid's is hidden under
-the riser, and the riser's is the board's underside, which `adr/0001` says is in principle visible
-and which the board does not have today.
-
-Triangles per hex go from 18 to 40, and the board from 1,638 to 3,640 — against which 91 unique
-vertex buffers become 2 shared ones.
+- An inset wall is a legitimate reshape and reads as the lid overhanging cut rock. The reverse — a
+  wall proud of the lid — is not, because the collision prism and the seam band would then both sit
+  inside the art.
+- The collision prism stays generated from `corner_offsets()` and deliberately does **not** follow
+  the authored shape. That is exactly what makes an inset wall safe: picking follows the lid, which
+  is the face a pointer actually hits on a board seen from above.
 
 ## What the tests have to pin
 
 Five things, in rough order of what would hurt most:
 
-1. **The authored hex matches `CIRCUMRADIUS`.** The anti-goal. A test reads the baked lid's top
-   corners and compares them against `HexCoordinates.corner_offsets()`, so changing the constant
-   without re-baking fails loudly. This is the single most important test in the change.
-2. **The bake matches its source.** The `.sha256` pattern from `test_ground_assets`, so a reshaped
-   CSG scene with a stale mesh cannot pass.
-3. **The authored depth-0 transform matches what the runtime computes.** `hex_space.tscn` now carries
-   a position and a scale as authored defaults; if `BASE_Y` or `STEP_RATIO` moved, those would be
-   stale on disk while the runtime corrected them on the first `set_depth`. Nothing else would notice.
-4. **Nothing derived survives a save.** The existing test generalises: after
-   `_clear_generated_state`, both materials and the shape are gone, both transforms are back at
-   their depth-0 defaults — and, newly, **both meshes are still there**, because they are authored
-   now and wiping them would be the opposite bug.
-5. **The lip band still finds the top of a wall.** `drop` changed from a mesh channel to a model
-   matrix; a test should put a hex at a non-zero depth and assert the riser node's origin is its own
-   top face, since that is the assumption the shader now rests on.
+1. **The lid spans `CIRCUMRADIUS`, and the riser does not exceed it.** The anti-goal, and the
+   footprint rule above. Asserting *exact corner positions* would be the wrong test: every reshape
+   the Intent names — a bevelled rim, a taper — moves the top face's corners inward while the
+   silhouette still meets the rim, so the test would have to be weakened on the first reshape and
+   the guard would go with it. Assert the XZ bounding boxes instead.
+2. **The committed meshes are what the source bakes.** Re-bake `hex_prism_source.tscn` inside the
+   test and compare vertex arrays against `hex_lid.res` and `hex_riser.res`.
+3. **The bake dropped every exactly-horizontal normal from the riser and kept only the upward cap on
+   the lid.** This is the contract that keeps the riser shader's frame well-defined. Nothing else
+   would notice it breaking, and what it produces is NaN rather than a wrong colour.
+4. **Nothing derived survives a save, and both meshes do.** After `_clear_generated_state`: the
+   materials and the shape are gone, `position.y` and `Riser.scale.y` are back at their depth-0
+   values — and both meshes are still present, because wiping them is now the opposite bug.
+5. **The lip band still finds the top of a wall.** `drop` moved from a mesh channel to
+   `MODEL_MATRIX[3].y`; assert at a non-zero depth that the riser node's origin is the hex's top face.
 
-Existing tests that must be rewritten rather than deleted: the two UV2 tests
-(`test_uv2_carries_how_far_each_vertex_falls_below_the_top_face`,
-`test_uv2_second_channel_carries_nothing`), the surface-order test
-(`test_the_lid_is_surface_zero_and_the_walls_are_surface_one` becomes a test about two nodes), and
-`test_the_lid_surface_holds_the_top_face_and_nothing_else`, which must now allow the lid's rim.
-`test_every_face_is_wound_so_it_is_not_culled` keeps its assertions and changes only where it reads
-the mesh from; it is worth keeping even though CSG makes the failure unreachable, because it is the
-only guard if the bake pipeline is ever replaced.
+Existing tests to rewrite rather than delete: the two UV2 tests, the surface-order test (which
+becomes a test about two nodes), and `test_realm_board`'s `_assert_grouted` and `_arrays_of`, which
+reach `get_node("MeshInstance3D")`, surface overrides and `ARRAY_TEX_UV2`.
+
+Two pass **unchanged**, which is the filter earning its place:
+`test_the_lid_surface_holds_the_top_face_and_nothing_else` and
+`test_the_top_face_is_level_so_the_riser_is_vertical`, because the bake leaves the lid flat and the
+walls vertical. `test_every_face_is_wound_so_it_is_not_culled` keeps its assertions and changes only
+where it reads the mesh from — worth keeping even though CSG makes the failure unreachable, since it
+is the only guard if the bake pipeline is ever replaced.
+
+`HexSpace.UV_SCALE` ends up on a class that no longer applies it, with `BoardMaterial.LID_UV_SCALE`
+as its only consumer. Moving it is tidying, not part of this.
 
 ## Left to the builder
 
 - Whether `bake-meshes.sh` drives Godot with a runner scene or with `--script`. A `--script`
   `SceneTree` run hung during this investigation with the editor open on the project; a plain
-  `--headless <scene>` run is the safer shape. Either way the runner must wait a few frames before
-  baking, since CSG computes on notification, and must fail loudly rather than write a hash it has
-  not earned — the defect fixed in `bake-materials.sh` at the end of #165.
-- The exact `LID_THICKNESS`, within the sub-pixel requirement, and whether it is a constant in
-  `hex_space.gd` or read from the baked mesh's AABB. Reading it is more honest and costs a line.
-- How the hexagon polygon in the authoring scene is kept derived from `CIRCUMRADIUS`. A `@tool`
-  script on the source scene could write it; a plain authored polygon plus test 1 is simpler and
-  fails just as loudly. Prefer the simpler one unless the test proves awkward.
+  `--headless <scene>` run is the safer shape. Either way it **must `await get_tree().process_frame`
+  before baking** — CSG defers its mesh updates to the end of the frame, so baking too early returns
+  empty data silently — and must fail loudly rather than write a mesh it has not earned, the defect
+  fixed in `bake-materials.sh` at the end of #165.
+- How the hexagon polygon in the authoring scene stays derived from `CIRCUMRADIUS`. A `@tool` script
+  on the source scene could write it; a plain authored polygon plus test 1 is simpler and fails just
+  as loudly. Prefer the simpler one unless the test proves awkward.
 - Node names in `hex_space.tscn`. `Lid` and `Riser` match the vocabulary the shaders and
   `BoardMaterial` already use.
+- Whether `CSGShape3D.bake_collision_shape()` is worth using. It returns a `ConcavePolygonShape3D`
+  where the generated prism is convex and cheaper, and the footprint rule above says collision
+  follows `CIRCUMRADIUS` rather than the art. Default: keep generating the convex prism.
 
 ## Spec
 
 Issue: #165 is the ground work this follows; this change needs its own issue.
 Prior art in the repo: `scripts/bake-materials.sh` and `test/unit/realm/test_ground_assets.gd` are
-the pattern for a committed bake with a hash, and should be read before building the mesh one.
+the pattern for a committed bake and the test that keeps it honest, and should be read before
+building the mesh one — noting that this bake re-bakes in CI where that one can only hash.
+`.claude/skills/godot-master/scripts/3d_world_building_safe_csg_baking.gd` is where the deferred-CSG
+hazard is documented.
