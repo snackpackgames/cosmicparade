@@ -33,7 +33,7 @@ var preview_radius: int = RealmGeometry.CORE_START_RADIUS:
 
 var zones: Array[InfluenceZone] = []
 
-var _spaces: Dictionary = {}
+var _spaces: Dictionary[Vector2i, HexSpace] = {}
 var _lid_material: ShaderMaterial
 var _riser_material: ShaderMaterial
 

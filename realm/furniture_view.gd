@@ -11,7 +11,7 @@ const PRISM_INSET := 0.7
 const ALLOWED_TINT := Color(0.4, 1.0, 0.5, 0.5)
 const REFUSED_TINT := Color(1.0, 0.35, 0.35, 0.5)
 
-var _bodies: Dictionary = {}
+var _bodies: Dictionary[BoardPlacement, StaticBody3D] = {}
 var _ghost: Node3D
 var _material: ShaderMaterial
 

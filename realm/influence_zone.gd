@@ -3,7 +3,7 @@ extends RefCounted
 ## A single influence zone: one domain over a set of hexes.
 
 var domain: Domain.Kind
-var _hexes: Dictionary = {}
+var _hexes: Dictionary[Vector2i, bool] = {}
 
 
 func _init(zone_domain: Domain.Kind, hexes: Array[Vector2i]) -> void:
