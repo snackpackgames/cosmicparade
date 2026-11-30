@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://5pnvnv21sqk4"]
 
 [ext_resource type="Script" uid="uid://u60i0oi8y74s" path="res://realm/realm.gd" id="1_realm"]
-[ext_resource type="Script" uid="uid://bjk7ytky15587" path="res://realm/realm_board.gd" id="2_board"]
+[ext_resource type="PackedScene" path="res://realm/realm_board.tscn" id="2_board"]
 [ext_resource type="Script" uid="uid://ch0f2tnen7uc0" path="res://realm/hex_cursor.gd" id="3_cursor"]
 [ext_resource type="Script" uid="uid://d0ck3kj7ayc8v" path="res://realm/carry.gd" id="4_carry"]
 [ext_resource type="Script" uid="uid://d15pt65120sls" path="res://realm/furniture_view.gd" id="5_view"]
@@ -25,8 +25,7 @@ glow_hdr_threshold = 0.85
 [node name="Realm" type="Node3D" unique_id=817143971]
 script = ExtResource("1_realm")
 
-[node name="RealmBoard" type="Node3D" parent="." unique_id=959078457]
-script = ExtResource("2_board")
+[node name="RealmBoard" parent="." instance=ExtResource("2_board") unique_id=959078457]
 
 [node name="HexCursor" type="Node3D" parent="." unique_id=1381211653]
 script = ExtResource("3_cursor")
