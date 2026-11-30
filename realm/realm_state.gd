@@ -18,7 +18,7 @@ var shrine_capacity: int = STARTING_SHRINE_CAPACITY
 # Which piece stands on a hex, keyed by hex. One index over furniture, shrines and the Altar
 # alike: footprints never overlap is one rule, not three.
 # https://github.com/snackpackgames/cosmicparade/issues/51
-var _occupants: Dictionary = {}
+var _occupants: Dictionary[Vector2i, BoardPlacement] = {}
 
 
 func _init(realm_geometry: RealmGeometry) -> void:
