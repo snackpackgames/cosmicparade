@@ -12,27 +12,59 @@ const LID := "res://assets/realm/hex_lid.res"
 const RISER := "res://assets/realm/hex_riser.res"
 
 
+## The two trees are shaped differently and deliberately. The lid is an extruded hexagon,
+## because a flat cap is all the bake keeps of it. The riser is a six-sided lathe, because a
+## lathe can carry a profile -- which is what lets the rim be bevelled at all; an extrusion has
+## only one cross-section and cannot.
 func test_the_authoring_scene_holds_one_csg_tree_per_face() -> void:
 	var root: Node3D = autofree((load(SOURCE) as PackedScene).instantiate())
 	for face: String in ["Lid", "Riser"]:
 		var tree: CSGCombiner3D = root.get_node(face)
 		assert_not_null(tree, "%s is missing" % face)
-		var shape: CSGPolygon3D = tree.get_node("Shape")
-		assert_false(shape.smooth_faces, "%s must bake flat normals" % face)
-		assert_eq(shape.polygon.size(), 6, "%s is a hexagon" % face)
-		# -90 about X sends +Z to -Y, so `depth` extrudes downward and the polygon
-		# plane becomes the face's top at local y = 0.
-		assert_almost_eq(shape.rotation_degrees.x, -90.0, 0.001, face)
+		assert_false(
+			(tree.get_node("Shape") as CSGPolygon3D).smooth_faces,
+			"%s must bake flat normals" % face
+		)
+
+	var lid: CSGPolygon3D = root.get_node("Lid/Shape")
+	assert_eq(lid.mode, CSGPolygon3D.MODE_DEPTH, "the lid is extruded")
+	assert_eq(lid.polygon.size(), 6, "the lid is a hexagon")
+	# -90 about X stands the extrusion up, so `depth` runs downward and the polygon plane
+	# becomes the lid's top at local y = 0.
+	assert_almost_eq(lid.rotation_degrees.x, -90.0, 0.001, "the lid")
+
+	var riser: CSGPolygon3D = root.get_node("Riser/Shape")
+	assert_eq(riser.mode, CSGPolygon3D.MODE_SPIN, "the riser is a lathe, so it can hold a profile")
+	assert_eq(riser.spin_sides, 6, "six sides, or it is not a hex")
+	# Spin revolves around Y natively, so unlike the lid it needs no rotation at all.
+	assert_almost_eq(riser.rotation_degrees.x, 0.0, 0.001, "the riser")
 
 
-func test_the_authored_hexagon_is_the_projects_own_hex() -> void:
+## The riser's profile is what decides how wide the hex is, since the bevel moved the widest
+## point off the lid and onto the wall. Its furthest radius is the hex's own size.
+func test_the_authored_profile_reaches_the_projects_own_hex_size() -> void:
 	var root: Node3D = autofree((load(SOURCE) as PackedScene).instantiate())
-	var polygon: PackedVector2Array = root.get_node("Lid/Shape").polygon
-	for i in 6:
-		var angle := deg_to_rad(60.0 * i)
-		var expected := Vector2(cos(angle), sin(angle)) * HexCoordinates.CIRCUMRADIUS
-		assert_almost_eq(polygon[i].x, expected.x, 0.0001, "corner %d x" % i)
-		assert_almost_eq(polygon[i].y, expected.y, 0.0001, "corner %d y" % i)
+	var profile: PackedVector2Array = root.get_node("Riser/Shape").polygon
+	var widest := 0.0
+	for point: Vector2 in profile:
+		widest = maxf(widest, point.x)
+	assert_almost_eq(
+		widest,
+		HexCoordinates.CIRCUMRADIUS,
+		0.0001,
+		"the authored profile must reach CIRCUMRADIUS, not a copied number"
+	)
+
+
+## The lid sits inside the hex, inset by the bevel. It may never reach past it.
+func test_the_authored_lid_sits_inside_the_hex() -> void:
+	var root: Node3D = autofree((load(SOURCE) as PackedScene).instantiate())
+	for corner: Vector2 in (root.get_node("Lid/Shape") as CSGPolygon3D).polygon:
+		assert_lt(
+			corner.length(),
+			HexCoordinates.CIRCUMRADIUS + 0.0001,
+			"a lid corner reaches past the hex itself"
+		)
 
 
 func test_a_bake_taken_before_csg_computes_is_refused() -> void:
@@ -58,7 +90,10 @@ func test_the_riser_bakes_to_its_wall_faces_alone() -> void:
 	await get_tree().process_frame
 	var mesh := HexPrismBake.bake(root.get_node("Riser"), HexPrismBake.KEEP_SIDES)
 	var normals: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
-	assert_eq(normals.size(), 36, "six quads, two triangles each")
+	# The wall and the bevel ring, six quads each. Not a fixed count beyond that: the profile
+	# is art, and adding a step to it should not fail a test about the filter.
+	assert_eq(normals.size() % 36, 0, "whole rings of six quads")
+	assert_gt(normals.size(), 0, "the riser baked nothing")
 	for normal: Vector3 in normals:
 		# This is the contract `riser_surface.gdshader` rests on: a vertical normal makes
 		# `normalize(vec2(normal.x, normal.z))` a divide by zero, and NaN from there on.
@@ -83,20 +118,27 @@ func test_the_filter_drops_only_vertical_normals() -> void:
 ## assertion, though -- a bevelled rim or a taper moves the top face's corners inward while the
 ## silhouette still meets the rim, so that test would have to be weakened on the first reshape
 ## and this guard would go with it. The bounding box survives every reshape worth making.
-func test_the_lid_spans_the_projects_own_hex_size() -> void:
-	var box := (load(LID) as ArrayMesh).get_aabb()
+func test_the_hex_spans_the_projects_own_hex_size() -> void:
+	var lid := (load(LID) as ArrayMesh).get_aabb()
+	var riser := (load(RISER) as ArrayMesh).get_aabb()
 	var span := HexCoordinates.CIRCUMRADIUS * 2.0
-	assert_almost_eq(box.size.x, span, 0.001, "the lid is not a CIRCUMRADIUS hex wide")
+	assert_almost_eq(
+		maxf(lid.size.x, riser.size.x),
+		span,
+		0.001,
+		"the hex is not a CIRCUMRADIUS hex wide"
+	)
 
 
 ## The lid defines the footprint and the riser may be narrower but never wider. An inset wall
 ## reads as the lid overhanging cut rock, which is a legitimate reshape; the reverse puts the
 ## collision prism and the seam band inside the art, so picking and the hex read both break.
-func test_the_riser_never_reaches_past_the_lid() -> void:
-	var lid := (load(LID) as ArrayMesh).get_aabb()
-	var riser := (load(RISER) as ArrayMesh).get_aabb()
-	assert_lt(riser.size.x, lid.size.x + 0.001, "a wall proud of the lid breaks picking")
-	assert_lt(riser.size.z, lid.size.z + 0.001, "a wall proud of the lid breaks picking")
+func test_no_face_reaches_past_the_hex_itself() -> void:
+	var span := HexCoordinates.CIRCUMRADIUS * 2.0
+	for path: String in [LID, RISER]:
+		var box := (load(path) as ArrayMesh).get_aabb()
+		assert_lt(box.size.x, span + 0.001, "%s is wider than its own hex" % path)
+		assert_lt(box.size.z, span + 0.001, "%s is deeper than its own hex" % path)
 
 
 ## Material Maker is not in CI, so `ground.ptex.sha256` is the only thing that can notice a
