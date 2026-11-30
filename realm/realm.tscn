@@ -17,6 +17,10 @@ background_color = Color(0.05, 0.04, 0.12, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.6, 0.6, 0.75, 1)
 ambient_light_energy = 0.45
+glow_enabled = true
+glow_intensity = 0.55
+glow_bloom = 0.1
+glow_hdr_threshold = 0.85
 
 [node name="Realm" type="Node3D" unique_id=817143971]
 script = ExtResource("1_realm")

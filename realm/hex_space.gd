@@ -26,7 +26,8 @@ var hex: Vector2i
 
 var _top_height := 0.0
 var _depth := 0
-var _material: Material
+var _lid_material: Material
+var _riser_material: Material
 
 @onready var _mesh_instance: MeshInstance3D = %MeshInstance3D
 @onready var _collision_shape: CollisionShape3D = %CollisionShape3D
@@ -38,7 +39,7 @@ var _material: Material
 ## https://github.com/snackpackgames/cosmicparade/issues/148
 func _ready() -> void:
 	if Engine.is_editor_hint() and get_tree().edited_scene_root == self:
-		configure(Vector2i.ZERO, BoardMaterial.create_ground())
+		configure(Vector2i.ZERO, BoardMaterial.create_lid(), BoardMaterial.create_riser())
 		set_depth(0)
 
 
@@ -55,17 +56,24 @@ func _notification(what: int) -> void:
 		_restore_generated_state()
 
 
-func configure(space_hex: Vector2i, material: Material) -> void:
+## Dressed per surface rather than with a `material_override`, which would cover the whole
+## mesh: surface 0 is the lid's fan and surface 1 the walls, and a weathered lid and a cut
+## riser are two different materials.
+## https://github.com/snackpackgames/cosmicparade/issues/165
+func configure(space_hex: Vector2i, lid: Material, riser: Material) -> void:
 	hex = space_hex
 	position = HexCoordinates.center_of(hex)
-	_material = material
-	_mesh_instance.material_override = material
+	_lid_material = lid
+	_riser_material = riser
+	_dress()
 
 
 func set_depth(depth: int) -> void:
 	_depth = depth
 	_top_height = Elevation.height_for_depth(depth)
 	_mesh_instance.mesh = _build_mesh()
+	# A surface override is held against a surface index, so rebuilding the mesh drops both.
+	_dress()
 	var shape := ConvexPolygonShape3D.new()
 	var points := PackedVector3Array()
 	for offset in HexCoordinates.corner_offsets():
@@ -82,48 +90,66 @@ func top_height() -> float:
 ## Drops everything this node generates, so a scene save writes the empty body the `.tscn`
 ## declares rather than a snapshot of one depth.
 func _clear_generated_state() -> void:
+	# The overrides go first: they are held against surface indices, and a `MeshInstance3D`
+	# keeps them when its mesh is taken away rather than dropping them with it.
+	for surface in _mesh_instance.get_surface_override_material_count():
+		_mesh_instance.set_surface_override_material(surface, null)
 	_mesh_instance.mesh = null
-	_mesh_instance.material_override = null
 	_collision_shape.shape = null
 
 
 ## Puts back what `_clear_generated_state` dropped, at the depth this space already had, so the
 ## viewport looks the same after a save as before it.
 func _restore_generated_state() -> void:
-	_mesh_instance.material_override = _material
 	set_depth(_depth)
 
 
+## Puts each material on the surface it belongs to. A null mesh has no surfaces to hold them,
+## so this does nothing until `set_depth` has built one -- which is also what clears them.
+func _dress() -> void:
+	if _mesh_instance.mesh == null:
+		return
+	_mesh_instance.set_surface_override_material(0, _lid_material)
+	_mesh_instance.set_surface_override_material(1, _riser_material)
+
+
+## Two surfaces in one mesh: the lid's fan first, the walls second. `material_override` covers
+## a whole mesh and the two faces want different materials -- a lid is the rock weathered and a
+## wall is the same rock cut open -- so `configure` dresses them per surface instead.
 func _build_mesh() -> ArrayMesh:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var corners := HexCoordinates.corner_offsets()
 	var top := Vector3(0.0, _top_height, 0.0)
+	var base := Vector3(0.0, BASE_Y, 0.0)
 	# Clockwise, which is what Godot culls against: every triangle below is ordered so its
 	# right-hand normal points away from the side the face is seen from, opposite to the
 	# shading normal. https://github.com/snackpackgames/cosmicparade/issues/150
+	var lid := SurfaceTool.new()
+	lid.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 6:
+		# A fan of one triangle per edge. A flat face wants the fan anyway, and it keeps every
+		# lid vertex on either the centre or a corner.
+		_add_vertex(lid, top, Vector3.UP)
+		_add_vertex(lid, corners[i] + top, Vector3.UP)
+		_add_vertex(lid, corners[(i + 1) % 6] + top, Vector3.UP)
+	var walls := SurfaceTool.new()
+	walls.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in 6:
 		var next := (i + 1) % 6
-		_add_vertex(tool, top, Vector3.UP)
-		_add_vertex(tool, corners[i] + top, Vector3.UP)
-		_add_vertex(tool, corners[next] + top, Vector3.UP)
 		var normal := ((corners[i] + corners[next]) * 0.5).normalized()
-		var base := Vector3(0.0, BASE_Y, 0.0)
-		_add_vertex(tool, corners[i] + top, normal)
-		_add_vertex(tool, corners[next] + base, normal)
-		_add_vertex(tool, corners[next] + top, normal)
-		_add_vertex(tool, corners[i] + top, normal)
-		_add_vertex(tool, corners[i] + base, normal)
-		_add_vertex(tool, corners[next] + base, normal)
-	return tool.commit()
+		_add_vertex(walls, corners[i] + top, normal)
+		_add_vertex(walls, corners[next] + base, normal)
+		_add_vertex(walls, corners[next] + top, normal)
+		_add_vertex(walls, corners[i] + top, normal)
+		_add_vertex(walls, corners[i] + base, normal)
+		_add_vertex(walls, corners[next] + base, normal)
+	return walls.commit(lid.commit())
 
 
-# UVs come from world position so the tessera pattern runs across the board.
-#
-# UV2 carries how far this vertex falls below the hex's own top face, which is what lets
-# `hex_surface.gdshader` grout the lip of a riser. It cannot be a uniform: one material serves
-# every space on the board, so the shader has no way to know how tall this particular hex
-# stands. https://github.com/snackpackgames/cosmicparade/issues/163
+# UV2.x carries how far this vertex falls below the hex's own top face, which is what lets the
+# riser's shader grout the lip of a wall. It cannot be a uniform: one material serves every
+# space on the board, so the shader has no way to know how tall this particular hex stands.
+# UV2.y is unused -- it carried #165's rim exposure, and the break it fed is gone.
+# https://github.com/snackpackgames/cosmicparade/issues/163
 func _add_vertex(tool: SurfaceTool, vertex: Vector3, normal: Vector3) -> void:
 	var world := vertex + HexCoordinates.center_of(hex)
 	tool.set_normal(normal)

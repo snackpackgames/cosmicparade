@@ -118,16 +118,38 @@ file automatically.
 | Variable | Default | Purpose |
 |----------|---------|---------|
 | `GODOT` | *(required)* | Path to Godot 4.7+ executable |
+| `MATERIAL_MAKER` | *(optional)* | Path to a Material Maker 1.7 install directory, for `scripts/bake-materials.sh` |
 
 Example `.env`:
 
 ```
 GODOT="/path/to/Godot_v4.7.2-stable_linux.x86_64"
+MATERIAL_MAKER="/path/to/material_maker_1_7_linux"
 ```
 
 In a disposable sandbox with no interactive user (e.g. a cloud agent run), run
 `bash scripts/ensure-godot.sh` instead — it downloads the pinned Godot version into a
 cache directory and writes `.env` itself.
+
+## Baking materials
+
+The board's cobble is a [Material Maker](https://www.materialmaker.org/) graph committed at
+`assets/realm/cobble.ptex`, beside the four maps it bakes to. **Edit the graph and the game
+looks identical until the bake is re-run** — so re-run it in the same change:
+
+```
+bash scripts/bake-materials.sh assets/realm/cobble.ptex
+```
+
+`test/unit/realm/test_cobble_assets.gd` compares the graph against the hash recorded in
+`cobble.ptex.sha256` and fails if the two have drifted apart, which is the only moment
+anyone needs telling.
+
+This is a maintainer tool and not part of CI: the textures are committed, so working on the
+game needs neither Material Maker nor the bake. Re-baking needs both, plus
+[Pillow](https://pypi.org/project/Pillow/) (`pip install Pillow`) for the downsample, and
+`MATERIAL_MAKER` in `.env`. Material Maker 1.7's command-line export also crashes without an
+autoload workaround; the script checks for it and tells you what to add.
 
 ## Linting and Formatting
 
