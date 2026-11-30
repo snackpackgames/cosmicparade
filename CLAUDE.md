@@ -124,6 +124,12 @@ Screens live under `ui/` (`ui/title/`, `ui/character_creation/`); `realm/realm.t
 `.godot/` is engine-owned and gitignored. `test/unit/` mirrors system directories and
 `common/` only. `.gdshader` files are not linted (`scripts/lint.sh` finds `*.gd` only).
 
+**Vendored skill trees are not linted.** `scripts/lint.sh` and `scripts/format.sh` exclude
+`.claude/` and `.agents/` alongside `addons/`: they hold third-party example scripts that are
+documentation, not project code. `.agents/skills/godot-master/scripts/` alone is 1,207 `.gd`
+files and 1,309 gdlint errors, and CI's `test` job runs `needs: lint`, so without the exclusion
+nothing in the pipeline runs at all.
+
 `test/prototypes/` holds throwaway Godot projects kept as the evidence behind a design
 decision — not authoritative and never shipped, the same standing as `notes/`. Each is
 self-contained with its own `project.godot`, so the main project cannot import it and
@@ -211,9 +217,16 @@ number means nothing on its own until it is named in `project.godot`.
 - `.claude/memory/` — Shared, version-controlled memory files for Claude Code context across sessions (see below)
 - `.claude/commands/` — Custom slash commands (user-invoked with `/command-name`)
 - `.claude/skills/` — Project-owned skills, plus skills vendored from `mattpocock/skills` (mirrored in `.agents/skills/`, tracked by `skills-lock.json`)
+- `.claude/skills/godot-master/` — Vendored from `thedivergentai/Game-Dev-Agentic-Skills`, pinned in `skills-lock.json`, mirrored in `.agents/skills/`. A consolidated Godot **4.7+** hub — this project's own version — fronting 92 domain references, and the only skill source here with real 3D coverage: `references/3d-lighting*.md`, `references/3d-materials*.md`, `references/3d-world-building*.md` (including GridMap and CSG). 8.3 MB and 1,207 `.gd` example scripts per tree, which is why `scripts/lint.sh` and `scripts/format.sh` exclude both `.claude/` and `.agents/` — see `Architecture`
 - `snackpackgames/snackpackgames-claude-plugins` — Claude Code plugin providing all Godot/Nakama skills (install via `/plugin install`, see above)
 - `.claude/settings.json` — Shared Claude Code settings (checked in)
 - `.claude/settings.local.json` — Local-only settings (gitignored, machine-specific)
+
+**Claude Code loads skills from `.claude/skills/` only.** A skill vendored into `.agents/skills/`
+alone never reaches the session's skill list — confirmed by mirroring `godot-master` across and
+watching it appear immediately. `.agents/skills/` is the mirror other harnesses read, so a skill
+vendored for this repo belongs in both trees, byte-identical. When adding one, copy it across and
+check parity with `diff -rq` before committing.
 
 ### Shared Memory (`.claude/memory/`)
 
@@ -234,9 +247,20 @@ The plugin's Godot skills were written for a 2D project, so the 2D-only ones
 (`godot-2d-animation`, `godot-2d-physics`, `godot-characterbody-2d`,
 `godot-tilemap-mastery`) are **left out of this table** — their APIs
 (`AnimatedSprite2D`, `Area2D`, `CharacterBody2D`, `TileMap`) have no bearing on a
-3D scene, and reading them invites 2D-shaped answers. There is no 3D counterpart
-skill for physics, character movement or animation, so those areas have no skill
-coverage here: work them from the Godot docs rather than from a 2D skill.
+3D scene, and reading them invites 2D-shaped answers. **The plugin has no 3D
+counterpart** for physics, character movement or animation. For those, reach for
+`.agents/skills/godot-master/` (above), whose references target 4.7+ and do cover
+3D; fall back to the Godot docs rather than to a 2D skill.
+
+Two things about this plugin that the table cannot show:
+
+- **Invoke these by their prefixed names** — `snackpackgames-claude-plugins:godot-shaders-basics`,
+  not `godot-shaders-basics`. The bare names below are the skill's own identity, not the handle.
+- **`godot-testing-patterns` is written for GdUnit4, and this project runs GUT** (9.7.1, vendored
+  in `addons/gut/`, configured by `.gutconfig.json`, with `test/hooks/pre_run_hook.gd` catching
+  unloadable scripts). Its reasoning about test layers and headless CI transfers; its assertions
+  and `GdUnitTestSuite` base class do not. Follow `godot-testing-patterns` for structure and this
+  file's `Running and Testing` section for the API.
 
 | Skill | Auto-invoke when... |
 |---|---|

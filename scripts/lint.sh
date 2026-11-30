@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Run gdlint on all GDScript files in the project (excluding addons and worktrees).
+# Run gdlint on the project's own GDScript (excluding addons, worktrees and the vendored
+# skill trees under .claude/ and .agents/, which carry third-party example scripts).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -22,6 +23,7 @@ mapfile -t GD_FILES < <(
     -not -path "./addons/*" \
     -not -path "./.worktrees/*" \
     -not -path "./.claude/*" \
+    -not -path "./.agents/*" \
     -not -path "*/node_modules/*"
 )
 
