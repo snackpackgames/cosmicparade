@@ -76,7 +76,7 @@ func _ready() -> void:
 	readout.visible = OS.is_debug_build()
 	meld.visible = OS.is_debug_build()
 	state.place_altar(ALTAR)
-	board.build(state.geometry.hexes())
+	_lay_out_board()
 	carry.configure(state)
 	carry.lifted.connect(_on_lifted)
 	carry.aimed.connect(_on_aimed)
@@ -175,7 +175,7 @@ func lift_wing_under_cursor() -> void:
 	_carried_wing = CarriedWing.new(wing.shape, cursor.targeted_hex, index)
 	carry.lift(_carried_wing, cursor.targeted_hex)
 	board.zones = state.zones()
-	board.set_hexes(state.geometry.hexes())
+	_lay_out_board()
 	_rebuild_touched()
 
 
@@ -187,7 +187,7 @@ func take_ring() -> void:
 	if arrived.is_empty():
 		return
 	board.zones = state.zones()
-	board.set_hexes(state.geometry.hexes())
+	_lay_out_board()
 	board.rebuild(arrived)
 	_refresh_view()
 
@@ -332,7 +332,7 @@ func _on_carry_ended() -> void:
 			_touch_zone_of(placement)
 		_carried_wing = null
 	board.zones = state.zones()
-	board.set_hexes(state.geometry.hexes())
+	_lay_out_board()
 	_rebuild_touched()
 	_touched.clear()
 	view.clear_ghost()
@@ -373,6 +373,18 @@ func _touch_zone_of(placement: BoardPlacement) -> void:
 	var zone := placement.zone()
 	if zone != null:
 		_touch(zone.coordinates())
+
+
+# The board is a view of the layout rather than of the geometry: it is handed the core's hexes,
+# the wings standing on it and the wing in hand, because which hexes arrived together is
+# something only the layout can say. No rule here learns that a hex is on a wing (`adr/0015`) --
+# the lists are passed straight through.
+func _lay_out_board() -> void:
+	board.set_layout(
+		HexCoordinates.disc(Vector2i.ZERO, state.geometry.core_radius),
+		state.geometry.wings,
+		state.geometry.carried
+	)
 
 
 func _rebuild_touched() -> void:

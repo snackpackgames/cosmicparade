@@ -168,7 +168,7 @@ func test_a_swell_adds_the_ring_and_its_spaces() -> void:
 	realm.take_ring()
 	await wait_frames(1)
 	assert_eq(realm.state.geometry.hexes().size(), 61)
-	assert_eq(realm.get_node("RealmBoard").get_child_count(), 61)
+	assert_eq(realm.board.space_count(), 61)
 
 
 func test_a_swell_raises_ground_under_influence_that_was_spilling_into_nothing() -> void:
@@ -249,7 +249,7 @@ func test_attaching_a_wing_goes_through_the_same_carry() -> void:
 	assert_true(realm.carry.place())
 	await wait_frames(1)
 	assert_eq(realm.state.geometry.hexes().size(), 98)
-	assert_eq(realm.get_node("RealmBoard").get_child_count(), 98)
+	assert_eq(realm.board.space_count(), 98)
 
 
 func test_cancelling_a_wing_attachment_leaves_the_board_as_it_was() -> void:
@@ -271,7 +271,7 @@ func test_lifting_a_wing_takes_its_spaces_off_the_board_for_the_carry() -> void:
 	realm.lift_wing_under_cursor()
 	await wait_frames(1)
 	assert_true(realm.carry.is_carrying())
-	assert_eq(realm.get_node("RealmBoard").get_child_count(), 91)
+	assert_eq(realm.board.space_count(), 91)
 
 
 func test_a_piece_straddling_a_relocated_wing_is_announced_as_returned() -> void:
