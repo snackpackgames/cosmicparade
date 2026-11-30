@@ -8,6 +8,8 @@ extends GutTest
 ## https://github.com/snackpackgames/cosmicparade/issues/165
 
 const SOURCE := "res://assets/realm/hex_prism_source.tscn"
+const LID := "res://assets/realm/hex_lid.res"
+const RISER := "res://assets/realm/hex_riser.res"
 
 
 func test_the_authoring_scene_holds_one_csg_tree_per_face() -> void:
@@ -74,3 +76,80 @@ func test_the_filter_drops_only_vertical_normals() -> void:
 	assert_false(HexPrismBake.keeps(Vector3.DOWN, HexPrismBake.KEEP_SIDES), "nor an underside")
 	assert_true(HexPrismBake.keeps(Vector3.UP, HexPrismBake.KEEP_UP), "the lid keeps its cap")
 	assert_false(HexPrismBake.keeps(bevel, HexPrismBake.KEEP_UP), "and nothing else")
+
+
+## The anti-goal: `HexCoordinates.CIRCUMRADIUS` is the single source of truth for hex size, and
+## an authored mesh puts a radius in a file. Exact corner positions would be the wrong
+## assertion, though -- a bevelled rim or a taper moves the top face's corners inward while the
+## silhouette still meets the rim, so that test would have to be weakened on the first reshape
+## and this guard would go with it. The bounding box survives every reshape worth making.
+func test_the_lid_spans_the_projects_own_hex_size() -> void:
+	var box := (load(LID) as ArrayMesh).get_aabb()
+	var span := HexCoordinates.CIRCUMRADIUS * 2.0
+	assert_almost_eq(box.size.x, span, 0.001, "the lid is not a CIRCUMRADIUS hex wide")
+
+
+## The lid defines the footprint and the riser may be narrower but never wider. An inset wall
+## reads as the lid overhanging cut rock, which is a legitimate reshape; the reverse puts the
+## collision prism and the seam band inside the art, so picking and the hex read both break.
+func test_the_riser_never_reaches_past_the_lid() -> void:
+	var lid := (load(LID) as ArrayMesh).get_aabb()
+	var riser := (load(RISER) as ArrayMesh).get_aabb()
+	assert_lt(riser.size.x, lid.size.x + 0.001, "a wall proud of the lid breaks picking")
+	assert_lt(riser.size.z, lid.size.z + 0.001, "a wall proud of the lid breaks picking")
+
+
+## Material Maker is not in CI, so `ground.ptex.sha256` is the only thing that can notice a
+## stale texture bake. Godot *is* in CI and CSG bakes headlessly, so this re-bakes and compares
+## instead -- which is strictly stronger, catching a hand-edited `.res` and a bake run against a
+## different Godot build, not just a moved source.
+func test_the_committed_meshes_are_what_the_source_bakes() -> void:
+	var root: Node3D = add_child_autofree((load(SOURCE) as PackedScene).instantiate())
+	await get_tree().process_frame
+	for face: Array in [
+		["Lid", HexPrismBake.KEEP_UP, LID], ["Riser", HexPrismBake.KEEP_SIDES, RISER]
+	]:
+		var fresh := HexPrismBake.bake(root.get_node(face[0] as String), face[1] as int)
+		assert_not_null(fresh, "%s baked nothing" % face[0])
+		var committed := load(face[2] as String) as ArrayMesh
+		assert_eq(
+			fresh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX],
+			committed.surface_get_arrays(0)[Mesh.ARRAY_VERTEX],
+			"%s is stale -- re-run scripts/bake-meshes.sh" % face[0]
+		)
+
+
+## The end-to-end form of the threshold test: whatever the source is reshaped into, every face
+## the riser keeps has to give the shader a frame.
+func test_every_kept_riser_face_gives_the_shader_a_frame() -> void:
+	var normals: PackedVector3Array = (
+		(load(RISER) as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
+	)
+	assert_gt(normals.size(), 0, "the riser baked nothing")
+	for normal: Vector3 in normals:
+		# `normalize(vec2(normal.x, normal.z))` is what `riser_surface.gdshader` computes
+		# first, and it is NaN when that vector is zero.
+		assert_gt(
+			Vector2(normal.x, normal.z).length(),
+			0.01,
+			"a face with no horizontal facing makes the riser shader NaN"
+		)
+
+
+## Godot's front faces are clockwise: a visible triangle's right-hand normal points AWAY from
+## the side it is seen from, opposite to its shading normal. CSG authors this correctly, so this
+## cannot fail today -- it is kept because it is the only guard if the bake pipeline is ever
+## replaced, and the hex was wound inside out for months without any test noticing (#150).
+func test_both_faces_are_wound_so_they_are_not_culled() -> void:
+	for path: String in [LID, RISER]:
+		var arrays: Array = (load(path) as ArrayMesh).surface_get_arrays(0)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		assert_null(arrays[Mesh.ARRAY_INDEX], "unindexed, read three at a time")
+		for triangle in range(0, vertices.size(), 3):
+			var right_hand := (
+				(vertices[triangle + 1] - vertices[triangle])
+				. cross(vertices[triangle + 2] - vertices[triangle])
+				. normalized()
+			)
+			assert_lt(right_hand.dot(normals[triangle]), 0.0, "%s is inside out" % path)
