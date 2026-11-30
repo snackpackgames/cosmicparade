@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Run gdformat on all GDScript files in the project (excluding addons and worktrees).
+# Run gdformat on the project's own GDScript (excluding addons, worktrees and the vendored
+# skill trees under .claude/ and .agents/, which carry third-party example scripts).
 # Pass --check to validate without writing (used in CI dry-run).
 set -euo pipefail
 
@@ -23,7 +24,8 @@ mapfile -t GD_FILES < <(
     -not -path "./.godot/*" \
     -not -path "./addons/*" \
     -not -path "./.worktrees/*" \
-    -not -path "./.claude/*"
+    -not -path "./.claude/*" \
+    -not -path "./.agents/*"
 )
 
 if [[ ${#GD_FILES[@]} -eq 0 ]]; then
