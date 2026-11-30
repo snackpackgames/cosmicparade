@@ -3,8 +3,8 @@
 #
 # Takes one or more committed `.ptex` graphs, exports each through Material Maker's
 # command-line exporter, downsamples the maps to tessera scale and writes them beside the
-# graph, then records the graph's SHA-256 so `test_cobble_assets.gd` can tell when the
-# bakes have fallen behind their source.
+# graph, then records the graph's SHA-256 so `test_cobble_assets.gd` and
+# `test_ground_assets.gd` can tell when the bakes have fallen behind their source.
 #
 # This is a maintainer convenience and not part of CI: the textures are committed, so a
 # contributor without Material Maker uses them rather than regenerating them
@@ -35,12 +35,21 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/config.sh"
 
-# The maps the board's shader samples. Material Maker also exports a heightmap and an
+# The maps the board's shaders sample. Material Maker also exports a heightmap and an
 # `ORMMaterial3D` `.tres`; both are discarded -- the `.tres` is Godot 3 syntax under a
 # `format=3` header and will not load in 4.7, and nothing reads the heightmap yet.
-MAPS=(albedo normal emission orm)
-# One texture tile spans two world units at `HexSpace.UV_SCALE`, which is about one hex.
-TILE_SIZE=256
+#
+# Emission is conditional. A riser's web of divine light is emissive and a lid's ground is
+# not, so a graph that wires nothing to its material's emission port bakes without one
+# rather than committing a black PNG the game would sample for nothing.
+MAPS=(albedo normal orm)
+EMISSION_PORT=3
+# How many pixels square the maps are written at, unless a `<graph>.ptex.size` beside the
+# graph says otherwise. 256 spans two world units at `HexSpace.UV_SCALE`, about one hex;
+# the lid's ground spans four and asks for 512, which is the same texel density. The size
+# is data beside the art rather than a table in here, so a new graph needs no edit to this
+# script.
+DEFAULT_TILE_SIZE=256
 TARGET="Godot/Godot 4 ORM"
 TIMEOUT=300
 
@@ -70,7 +79,31 @@ autoload that waits for mm_renderer's rendering device, and point override.cfg a
 done
 
 python3 -c "import PIL" 2>/dev/null || die "Pillow is not installed (pip install Pillow).
-It downsamples the 2048-square export to ${TILE_SIZE} square; the exporter cannot."
+It downsamples the 2048-square export; the exporter cannot."
+
+# The size this graph's maps are written at, from `<graph>.ptex.size` or the default.
+tile_size_for() {
+  local sidecar="$1.size" size
+  [[ -f "$sidecar" ]] || { echo "$DEFAULT_TILE_SIZE"; return 0; }
+  size="$(tr -d '[:space:]' <"$sidecar")"
+  [[ "$size" =~ ^[0-9]+$ ]] || die "$sidecar holds '$size', which is not a pixel count"
+  echo "$size"
+}
+
+# Whether this graph asks for an emission map: true when something is wired to its
+# material node's emission port. Read from the graph itself, so the answer cannot drift
+# from the art the way a list in here would.
+wants_emission() {
+  python3 -I -c '
+import json, sys
+graph = json.load(open(sys.argv[1]))
+material = next(
+    (node["name"] for node in graph["nodes"] if node.get("type") == "material"), None)
+port = int(sys.argv[2])
+sys.exit(0 if any(
+    c["to"] == material and c["to_port"] == port for c in graph["connections"]) else 1)
+' "$1" "$EMISSION_PORT"
+}
 
 # Exports one graph into $1, leaving Material Maker's whole output there. Returns 0 on a
 # verified success, 2 when it crashed or resolved no target, 3 when it timed out.
@@ -120,6 +153,11 @@ for ptex in "$@"; do
   dest_dir="$(dirname "$abs_ptex")"
   base="$(basename "${abs_ptex%.ptex}")"
   out_dir="$(mktemp -d -t bake-materials.XXXXXX)"
+  tile_size="$(tile_size_for "$abs_ptex")" || exit 1
+  maps=("${MAPS[@]}")
+  if wants_emission "$abs_ptex"; then
+    maps+=(emission)
+  fi
 
   echo "bake-materials: $base"
   export_one "$out_dir" "$abs_ptex"
@@ -136,7 +174,7 @@ for ptex in "$@"; do
   fi
 
   missing=""
-  for map in "${MAPS[@]}"; do
+  for map in "${maps[@]}"; do
     [[ -f "$out_dir/${base}_$map.png" ]] || missing="$missing ${base}_$map.png"
   done
   if [[ -n "$missing" ]]; then
@@ -147,17 +185,17 @@ for ptex in "$@"; do
     continue
   fi
 
-  # A box filter, so a downsampled texel is the plain average of the 8x8 block it covers.
+  # A box filter, so a downsampled texel is the plain average of the block it covers.
   # Anything sharper rings around the hard tessera edges this whole material is made of.
-  for map in "${MAPS[@]}"; do
+  for map in "${maps[@]}"; do
     python3 -I -c '
 import sys
 from PIL import Image
 source, destination, size = sys.argv[1], sys.argv[2], int(sys.argv[3])
 Image.open(source).resize((size, size), Image.BOX).save(destination)
-' "$out_dir/${base}_$map.png" "$dest_dir/${base}_$map.png" "$TILE_SIZE" \
+' "$out_dir/${base}_$map.png" "$dest_dir/${base}_$map.png" "$tile_size" \
       || die "could not downsample ${base}_$map.png"
-    echo "  ${base}_$map.png  ${TILE_SIZE}x${TILE_SIZE}"
+    echo "  ${base}_$map.png  ${tile_size}x${tile_size}"
   done
 
   # Nothing else keeps the bakes in step with the graph: edit the graph in Material Maker

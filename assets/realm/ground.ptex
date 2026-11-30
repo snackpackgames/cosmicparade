@@ -1,0 +1,918 @@
+{
+ "connections": [
+  {
+   "from": "ground",
+   "from_port": 3,
+   "to": "stone_tint",
+   "to_port": 0
+  },
+  {
+   "from": "ground",
+   "from_port": 4,
+   "to": "loam_dry_tint",
+   "to_port": 0
+  },
+  {
+   "from": "ground",
+   "from_port": 4,
+   "to": "loam_damp_tint",
+   "to_port": 0
+  },
+  {
+   "from": "loam_damp_tint",
+   "from_port": 0,
+   "to": "loam",
+   "to_port": 0
+  },
+  {
+   "from": "loam_dry_tint",
+   "from_port": 0,
+   "to": "loam",
+   "to_port": 1
+  },
+  {
+   "from": "ground",
+   "from_port": 2,
+   "to": "loam",
+   "to_port": 2
+  },
+  {
+   "from": "stone_tint",
+   "from_port": 0,
+   "to": "ground_albedo",
+   "to_port": 0
+  },
+  {
+   "from": "loam",
+   "from_port": 0,
+   "to": "ground_albedo",
+   "to_port": 1
+  },
+  {
+   "from": "ground",
+   "from_port": 0,
+   "to": "ground_albedo",
+   "to_port": 2
+  },
+  {
+   "from": "moss_tint",
+   "from_port": 0,
+   "to": "albedo",
+   "to_port": 0
+  },
+  {
+   "from": "ground_albedo",
+   "from_port": 0,
+   "to": "albedo",
+   "to_port": 1
+  },
+  {
+   "from": "ground",
+   "from_port": 1,
+   "to": "albedo",
+   "to_port": 2
+  },
+  {
+   "from": "albedo",
+   "from_port": 0,
+   "to": "Material",
+   "to_port": 0
+  },
+  {
+   "from": "ground",
+   "from_port": 0,
+   "to": "Material",
+   "to_port": 1
+  },
+  {
+   "from": "ground",
+   "from_port": 7,
+   "to": "Material",
+   "to_port": 2
+  },
+  {
+   "from": "ground",
+   "from_port": 5,
+   "to": "normal_map_0",
+   "to_port": 0
+  },
+  {
+   "from": "normal_map_0",
+   "from_port": 0,
+   "to": "Material",
+   "to_port": 4
+  },
+  {
+   "from": "ground",
+   "from_port": 6,
+   "to": "Material",
+   "to_port": 5
+  },
+  {
+   "from": "ground",
+   "from_port": 5,
+   "to": "Material",
+   "to_port": 6
+  }
+ ],
+ "label": "Graph",
+ "name": "ground",
+ "node_position": {
+  "x": 0,
+  "y": 0
+ },
+ "nodes": [
+  {
+   "name": "ground",
+   "node_position": {
+    "x": -960,
+    "y": 0
+   },
+   "parameters": {
+    "ao_reach": 0.045,
+    "ao_strength": 0.5,
+    "chunk_rise": 0.145,
+    "chunk_scale": 12,
+    "loam_roughness": 0.93,
+    "loam_scale": 128,
+    "moss_crest": 0.6,
+    "moss_roughness": 0.95,
+    "rock_roughness": 0.62,
+    "rock_threshold": 0.635,
+    "scree_density": 0.26,
+    "scree_reach": 0.03,
+    "tessera_scale": 40
+   },
+   "seed_int": 7,
+   "shader_model": {
+    "code": [
+     "float $(name_uv)_world = 4.0;",
+     "vec2 $(name_uv)_chunk_cell;",
+     "float $(name_uv)_chunk_border;",
+     "vec2 $(name_uv)_chunk_offset;",
+     "mmg_cell($uv, $chunk_scale, $seed, 0.84,",
+     "\t\t$(name_uv)_chunk_cell, $(name_uv)_chunk_border, $(name_uv)_chunk_offset);",
+     "vec2 $(name_uv)_tess_cell;",
+     "float $(name_uv)_tess_border;",
+     "vec2 $(name_uv)_tess_offset;",
+     "mmg_cell($uv, $tessera_scale, $seed + 3.0, 0.9,",
+     "\t\t$(name_uv)_tess_cell, $(name_uv)_tess_border, $(name_uv)_tess_offset);",
+     "vec2 $(name_uv)_loam_cell;",
+     "float $(name_uv)_loam_border;",
+     "vec2 $(name_uv)_loam_offset;",
+     "mmg_cell($uv, $loam_scale, $seed + 5.0, 0.96,",
+     "\t\t$(name_uv)_loam_cell, $(name_uv)_loam_border, $(name_uv)_loam_offset);",
+     "",
+     "// The outcrops, and how far proud of the loam this fragment stands.",
+     "float $(name_uv)_is_rock;",
+     "float $(name_uv)_rise = mmg_chunk_rise(",
+     "\t\t$uv, $chunk_scale, $seed, $rock_threshold, $chunk_rise, $(name_uv)_is_rock);",
+     "",
+     "// Shed stone, thickest against the outcrop it came off and thinning away from it --",
+     "// which ties the loam and the rock into one story instead of sprinkling stone over the",
+     "// whole hex.",
+     "float $(name_uv)_apron = max(",
+     "\t\t0.65 * mmg_rock_near($uv, $chunk_scale, $seed, $rock_threshold, $scree_reach),",
+     "\t\t0.35 * mmg_rock_near($uv, $chunk_scale, $seed, $rock_threshold, $scree_reach * 2.2));",
+     "float $(name_uv)_scree = (1.0 - $(name_uv)_is_rock)",
+     "\t\t* step(",
+     "\t\t\t\tmmg_hash($(name_uv)_tess_cell + $seed + 17.0),",
+     "\t\t\t\t0.02 + $scree_density * $(name_uv)_apron);",
+     "float $(name_uv)_mask = max($(name_uv)_is_rock, $(name_uv)_scree);",
+     "",
+     "// Moss takes the tops of the outcrops. Read at the tessera's own site rather than at",
+     "// this fragment, so a tessera is wholly mossy or wholly bare and the edge falls on the",
+     "// mosaic's own lines instead of on a contour of the dome.",
+     "vec2 $(name_uv)_tess_site = $uv - $(name_uv)_tess_offset / $tessera_scale;",
+     "float $(name_uv)_site_rock;",
+     "float $(name_uv)_site_rise = mmg_chunk_rise(",
+     "\t\t$(name_uv)_tess_site, $chunk_scale, $seed, $rock_threshold, $chunk_rise,",
+     "\t\t$(name_uv)_site_rock);",
+     "float $(name_uv)_crest = smoothstep(0.015, 0.095, $(name_uv)_site_rise);",
+     "float $(name_uv)_moss = $(name_uv)_is_rock * $(name_uv)_site_rock",
+     "\t\t* step($moss_crest, $(name_uv)_crest);",
+     "",
+     "// Height. A chunk leans its own way and each tessera on it is its own small plane, so a",
+     "// chunk is a few facets rather than one smooth dome.",
+     "vec2 $(name_uv)_tilt = mmg_hash2($(name_uv)_chunk_cell + $seed + 19.0) * 2.0 - 1.0;",
+     "float $(name_uv)_lean = dot($(name_uv)_tilt, $(name_uv)_chunk_offset)",
+     "\t\t* ($(name_uv)_world / $chunk_scale) * 0.34;",
+     "vec2 $(name_uv)_facet = mmg_hash2($(name_uv)_tess_cell + $seed + 23.0) * 2.0 - 1.0;",
+     "float $(name_uv)_facet_lean = dot($(name_uv)_facet, $(name_uv)_tess_offset)",
+     "\t\t* ($(name_uv)_world / $tessera_scale) * 0.16;",
+     "float $(name_uv)_facet_step =",
+     "\t\t(mmg_hash($(name_uv)_tess_cell + $seed + 29.0) - 0.5) * 0.020;",
+     "float $(name_uv)_grit = mmg_grit($uv, $seed) - 0.5;",
+     "float $(name_uv)_loam_grain =",
+     "\t\t(mmg_hash($(name_uv)_loam_cell + $seed + 31.0) - 0.5) * 0.012;",
+     "float $(name_uv)_rock_height = $(name_uv)_rise + $(name_uv)_lean",
+     "\t\t+ $(name_uv)_facet_step + $(name_uv)_facet_lean + $(name_uv)_grit * 0.012;",
+     "float $(name_uv)_loam_height = $(name_uv)_grit * 0.035 + $(name_uv)_loam_grain",
+     "\t\t+ $(name_uv)_scree * 0.028 * smoothstep(0.0, 0.35, $(name_uv)_tess_border);",
+     "float $(name_uv)_height = mix(",
+     "\t\t$(name_uv)_loam_height, $(name_uv)_rock_height, $(name_uv)_is_rock);",
+     "",
+     "// Occlusion: the contact shadow where loam meets a chunk, and the crack where two",
+     "// chunks meet.",
+     "float $(name_uv)_near = mmg_rock_near(",
+     "\t\t$uv, $chunk_scale, $seed, $rock_threshold, $ao_reach);",
+     "float $(name_uv)_loam_ao = 1.0 - $ao_strength * $(name_uv)_near;",
+     "float $(name_uv)_rock_ao = 1.0 - $ao_strength * (1.0 - smoothstep(0.0, 0.45,",
+     "\t\t$(name_uv)_chunk_border));",
+     "float $(name_uv)_occlusion = mix(",
+     "\t\t$(name_uv)_loam_ao, $(name_uv)_rock_ao, $(name_uv)_is_rock);",
+     "",
+     "// Roughness, ordered moss above loam above rock. Baked rather than set from GDScript,",
+     "// which is how the cobble already works.",
+     "float $(name_uv)_roughness = mix(",
+     "\t\tmix($loam_roughness, $rock_roughness, $(name_uv)_mask),",
+     "\t\t$moss_roughness,",
+     "\t\t$(name_uv)_moss);"
+    ],
+    "global": [
+     "// Ground structure for the realm board's lid: sandy loam with rock outcroppings pushing",
+     "// up through it. Written out here because the stock library has no node that decides",
+     "// which Voronoi cells are outcrop, how far proud of the loam a fragment stands, or where",
+     "// the shed stone falls. Everything a person would want to recolour lives in the gradient",
+     "// nodes downstream of this one.",
+     "float mmg_hash(vec2 cell) {",
+     "\treturn fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);",
+     "}",
+     "",
+     "vec2 mmg_hash2(vec2 cell) {",
+     "\treturn fract(",
+     "\t\t\tsin(vec2(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3))))",
+     "\t\t\t* 43758.5453);",
+     "}",
+     "",
+     "// Tileable value noise. `wrap` is the period, in cells, so the tile seams with itself.",
+     "float mmg_noise(vec2 uv, float wrap, float seed) {",
+     "\tvec2 p = uv * wrap;",
+     "\tvec2 cell = floor(p);",
+     "\tvec2 f = fract(p);",
+     "\tf = f * f * (3.0 - 2.0 * f);",
+     "\tfloat a = mmg_hash(mod(cell, vec2(wrap)) + seed);",
+     "\tfloat b = mmg_hash(mod(cell + vec2(1.0, 0.0), vec2(wrap)) + seed);",
+     "\tfloat c = mmg_hash(mod(cell + vec2(0.0, 1.0), vec2(wrap)) + seed);",
+     "\tfloat d = mmg_hash(mod(cell + vec2(1.0, 1.0), vec2(wrap)) + seed);",
+     "\treturn mix(mix(a, b, f.x), mix(c, d, f.x), f.y);",
+     "}",
+     "",
+     "// Where the outcrops gather. Low frequencies, so rock comes in groups and the loam",
+     "// between them is open ground rather than gaps in a pavement -- but not so low that the",
+     "// tile splits into one rocky half and one bare one.",
+     "float mmg_outcrop_field(vec2 uv, float seed) {",
+     "\treturn 0.55 * mmg_noise(uv, 3.0, seed)",
+     "\t\t\t+ 0.3 * mmg_noise(uv, 6.0, seed + 11.0)",
+     "\t\t\t+ 0.15 * mmg_noise(uv, 12.0, seed + 23.0);",
+     "}",
+     "",
+     "float mmg_grit(vec2 uv, float seed) {",
+     "\treturn 0.5 * mmg_noise(uv, 32.0, seed + 31.0)",
+     "\t\t\t+ 0.3 * mmg_noise(uv, 64.0, seed + 37.0)",
+     "\t\t\t+ 0.2 * mmg_noise(uv, 128.0, seed + 41.0);",
+     "}",
+     "",
+     "// Tileable Voronoi. Hands back the owning cell, the distance to the cell boundary and",
+     "// the offset from the cell's own site -- the last is what lets each chunk lean its own",
+     "// way rather than the whole tile leaning together.",
+     "void mmg_cell(",
+     "\t\tvec2 uv, float scale, float seed, float jitter,",
+     "\t\tout vec2 cell, out float border, out vec2 offset) {",
+     "\tvec2 size = vec2(scale);",
+     "\tvec2 p = uv * scale;",
+     "\tvec2 base = floor(p);",
+     "\tvec2 local = fract(p);",
+     "\tfloat best = 8.0;",
+     "\tvec2 best_g = vec2(0.0);",
+     "\tvec2 best_r = vec2(0.0);",
+     "\tfor (int j = -1; j <= 1; j++) {",
+     "\t\tfor (int i = -1; i <= 1; i++) {",
+     "\t\t\tvec2 g = vec2(float(i), float(j));",
+     "\t\t\tvec2 o = 0.5 + jitter * (mmg_hash2(mod(base + g, size) + seed) - 0.5);",
+     "\t\t\tvec2 r = g + o - local;",
+     "\t\t\tfloat d = dot(r, r);",
+     "\t\t\tif (d < best) {",
+     "\t\t\t\tbest = d;",
+     "\t\t\t\tbest_g = g;",
+     "\t\t\t\tbest_r = r;",
+     "\t\t\t}",
+     "\t\t}",
+     "\t}",
+     "\tcell = mod(base + best_g, size);",
+     "\toffset = -best_r;",
+     "\tborder = 8.0;",
+     "\tfor (int j = -2; j <= 2; j++) {",
+     "\t\tfor (int i = -2; i <= 2; i++) {",
+     "\t\t\tvec2 g = best_g + vec2(float(i), float(j));",
+     "\t\t\tvec2 o = 0.5 + jitter * (mmg_hash2(mod(base + g, size) + seed) - 0.5);",
+     "\t\t\tvec2 r = g + o - local;",
+     "\t\t\tvec2 away = r - best_r;",
+     "\t\t\tif (dot(away, away) > 0.00001) {",
+     "\t\t\t\tborder = min(border, dot(0.5 * (best_r + r), normalize(away)));",
+     "\t\t\t}",
+     "\t\t}",
+     "\t}",
+     "}",
+     "",
+     "// How strongly this cell wants to be rock. Clustered, so outcrops come in groups, with",
+     "// a per-cell draw so a group is not a solid slab.",
+     "float mmg_rock_score(vec2 uv, float scale, float seed) {",
+     "\tvec2 cell;",
+     "\tfloat border;",
+     "\tvec2 offset;",
+     "\tmmg_cell(uv, scale, seed, 0.84, cell, border, offset);",
+     "\tvec2 site = (cell + 0.5) / scale;",
+     "\t// Half the decision is where the group is and half is the cell's own draw, so a group",
+     "\t// is a scatter of outcrops rather than one solid slab.",
+     "\treturn 0.52 * mmg_outcrop_field(site, seed) + 0.48 * mmg_hash(cell + seed + 7.0);",
+     "}",
+     "",
+     "// How much rock there is within `radius` of `uv`, as a ring of samples around it: a",
+     "// fragment cannot see past its own cell, and both the scree and the contact shadow need",
+     "// to know how close the nearest outcrop is.",
+     "float mmg_rock_near(vec2 uv, float scale, float seed, float threshold, float radius) {",
+     "\tfloat near = 0.0;",
+     "\tfor (int i = 0; i < 8; i++) {",
+     "\t\tfloat a = float(i) * 0.7853982;",
+     "\t\tvec2 at = uv + radius * vec2(cos(a), sin(a));",
+     "\t\tnear = max(near, step(threshold, mmg_rock_score(at, scale, seed)));",
+     "\t}",
+     "\treturn near;",
+     "}",
+     "",
+     "// How far proud of the loam the ground stands at `uv`, and whether it is a chunk at all.",
+     "// A bevel and a dome together, so a chunk reads as rock pushing up through the loam",
+     "// rather than as a plate lying on it.",
+     "float mmg_chunk_rise(",
+     "\t\tvec2 uv, float scale, float seed, float threshold, float rise, out float is_rock) {",
+     "\tvec2 cell;",
+     "\tfloat border;",
+     "\tvec2 offset;",
+     "\tmmg_cell(uv, scale, seed, 0.84, cell, border, offset);",
+     "\tis_rock = step(threshold, mmg_rock_score(uv, scale, seed));",
+     "\tfloat shoulder = 0.5 * smoothstep(0.0, 0.375, border) + 0.5 * smoothstep(0.0, 1.4, border);",
+     "\tfloat lift = 0.55 + 0.45 * mmg_hash(cell + seed + 13.0);",
+     "\treturn is_rock * rise * lift * shoulder;",
+     "}"
+    ],
+    "inputs": [],
+    "instance": "",
+    "longdesc": "Sandy loam with rock outcroppings pushing up through it, the scree they shed, and moss on their crests. Structure only: the colours are the gradients downstream.",
+    "name": "Bare ground",
+    "outputs": [
+     {
+      "f": "$(name_uv)_mask",
+      "longdesc": "1 on an outcropping or a piece of scree, 0 on the loam. Rides in the ORM map's metallic channel, because nothing up here is metal.",
+      "shortdesc": "Rock mask",
+      "type": "f"
+     },
+     {
+      "f": "$(name_uv)_moss",
+      "longdesc": "1 where moss caps a chunk, flat and per tessera.",
+      "shortdesc": "Moss",
+      "type": "f"
+     },
+     {
+      "f": "step(0.52, 0.6 * mmg_noise($uv, 5.0, $seed + 43.0) + 0.4 * mmg_noise($uv, 11.0, $seed + 47.0) + (mmg_hash($(name_uv)_loam_cell + $seed + 53.0) - 0.5) * 0.24)",
+      "longdesc": "Which of the two loam ramps a tessera draws from, as a slow field over two scales so the soil drifts rather than blotching.",
+      "shortdesc": "Damp",
+      "type": "f"
+     },
+     {
+      "f": "mmg_hash($(name_uv)_tess_cell + $seed + 59.0)",
+      "longdesc": "Which of the six stones a rock tessera is.",
+      "shortdesc": "Stone",
+      "type": "f"
+     },
+     {
+      "f": "mmg_hash($(name_uv)_loam_cell + $seed + 61.0)",
+      "longdesc": "Which of the four loam tones a soil tessera is.",
+      "shortdesc": "Grain",
+      "type": "f"
+     },
+     {
+      "f": "$(name_uv)_height + 0.5",
+      "longdesc": "The surface, in world units, biased to mid grey.",
+      "shortdesc": "Height",
+      "type": "f"
+     },
+     {
+      "f": "$(name_uv)_occlusion",
+      "longdesc": "The contact shadow where loam meets a chunk.",
+      "shortdesc": "Occlusion",
+      "type": "f"
+     },
+     {
+      "f": "$(name_uv)_roughness",
+      "longdesc": "Moss above loam above rock.",
+      "shortdesc": "Roughness",
+      "type": "f"
+     }
+    ],
+    "parameters": [
+     {
+      "control": "None",
+      "default": 12,
+      "label": "Chunk scale",
+      "longdesc": "Outcrops across the tile. The tile spans four world units, so 12 puts a chunk at about a third of a world unit.",
+      "max": 48,
+      "min": 2,
+      "name": "chunk_scale",
+      "shortdesc": "Chunk scale",
+      "step": 1,
+      "type": "float"
+     },
+     {
+      "control": "None",
+      "default": 40,
+      "label": "Rock tessera scale",
+      "longdesc": "Tesserae across the tile on the rock: a chunk is a few large tiles, not a cobble.",
+      "max": 128,
+      "min": 4,
+      "name": "tessera_scale",
+      "shortdesc": "Rock tessera scale",
+      "step": 1,
+      "type": "float"
+     },
+     {
+      "control": "None",
+      "default": 128,
+      "label": "Loam tessera scale",
+      "longdesc": "Tesserae across the tile on the soil: fine grain, about 0.03 world units.",
+      "max": 512,
+      "min": 8,
+      "name": "loam_scale",
+      "shortdesc": "Loam tessera scale",
+      "step": 1,
+      "type": "float"
+     },
+     {
+      "control": "None",
+      "default": 0.635,
+      "label": "Rock threshold",
+      "longdesc": "How keen a cell has to be to become an outcrop. Higher is less rock.",
+      "max": 1.0,
+      "min": 0.0,
+      "name": "rock_threshold",
+      "shortdesc": "Rock threshold",
+      "step": 0.005,
+      "type": "float"
+     },
+     {
+      "control": "None",
+      "default": 0.145,
+      "label": "Chunk rise",
+      "longdesc": "How far a chunk stands proud of the loam, in world units.",
+      "max": 0.5,
+      "min": 0.0,
+      "name": "chunk_rise",
+      "shortdesc": "Chunk rise",
+      "step": 0.005,
+      "type": "float"
+     },
+     {
+      "control": "None",
+      "default": 0.26,
+      "label": "Scree density",
+      "longdesc": "How thickly shed stone falls right beside an outcrop.",
+      "max": 1.0,
+      "min": 0.0,
+      "name": "scree_density",
+      "shortdesc": "Scree density",
+      "step": 0.01,
+      "type": "float"
+     },
+     {
+      "control": "None",
+      "default": 0.03,
+      "label": "Scree reach",
+      "longdesc": "How far from an outcrop its shed stone still reaches, in tile widths.",
+      "max": 0.2,
+      "min": 0.0,
+      "name": "scree_reach",
+      "shortdesc": "Scree reach",
+      "step": 0.005,
+      "type": "float"
+     },
+     {
+      "control": "None",
+      "default": 0.6,
+      "label": "Moss crest",
+      "longdesc": "How far proud of the loam a tessera must stand before moss takes it.",
+      "max": 1.0,
+      "min": 0.0,
+      "name": "moss_crest",
+      "shortdesc": "Moss crest",
+      "step": 0.01,
+      "type": "float"
+     },
+     {
+      "control": "None",
+      "default": 0.62,
+      "label": "Rock roughness",
+      "longdesc": "Rock is the smoothest.",
+      "max": 1.0,
+      "min": 0.0,
+      "name": "rock_roughness",
+      "shortdesc": "Rock roughness",
+      "step": 0.01,
+      "type": "float"
+     },
+     {
+      "control": "None",
+      "default": 0.93,
+      "label": "Loam roughness",
+      "longdesc": "Soil is rough.",
+      "max": 1.0,
+      "min": 0.0,
+      "name": "loam_roughness",
+      "shortdesc": "Loam roughness",
+      "step": 0.01,
+      "type": "float"
+     },
+     {
+      "control": "None",
+      "default": 0.95,
+      "label": "Moss roughness",
+      "longdesc": "Moss is the roughest.",
+      "max": 1.0,
+      "min": 0.0,
+      "name": "moss_roughness",
+      "shortdesc": "Moss roughness",
+      "step": 0.01,
+      "type": "float"
+     },
+     {
+      "control": "None",
+      "default": 0.5,
+      "label": "Occlusion strength",
+      "longdesc": "How dark the contact shadow goes.",
+      "max": 1.0,
+      "min": 0.0,
+      "name": "ao_strength",
+      "shortdesc": "Occlusion strength",
+      "step": 0.01,
+      "type": "float"
+     },
+     {
+      "control": "None",
+      "default": 0.045,
+      "label": "Occlusion reach",
+      "longdesc": "How far from a chunk the loam still feels it, in tile widths.",
+      "max": 0.2,
+      "min": 0.0,
+      "name": "ao_reach",
+      "shortdesc": "Occlusion reach",
+      "step": 0.005,
+      "type": "float"
+     }
+    ],
+    "shortdesc": "Bare ground"
+   },
+   "type": "shader"
+  },
+  {
+   "name": "stone_tint",
+   "node_position": {
+    "x": -660,
+    "y": -340
+   },
+   "parameters": {
+    "gradient": {
+     "interpolation": 1,
+     "points": [
+      {
+       "a": 1,
+       "b": 0.34,
+       "g": 0.25,
+       "pos": 0.0,
+       "r": 0.26
+      },
+      {
+       "a": 1,
+       "b": 0.34,
+       "g": 0.25,
+       "pos": 0.16656666666666667,
+       "r": 0.26
+      },
+      {
+       "a": 1,
+       "b": 0.42,
+       "g": 0.32,
+       "pos": 0.16666666666666666,
+       "r": 0.34
+      },
+      {
+       "a": 1,
+       "b": 0.42,
+       "g": 0.32,
+       "pos": 0.3332333333333333,
+       "r": 0.34
+      },
+      {
+       "a": 1,
+       "b": 0.48,
+       "g": 0.36,
+       "pos": 0.3333333333333333,
+       "r": 0.32
+      },
+      {
+       "a": 1,
+       "b": 0.48,
+       "g": 0.36,
+       "pos": 0.4999,
+       "r": 0.32
+      },
+      {
+       "a": 1,
+       "b": 0.52,
+       "g": 0.42,
+       "pos": 0.5,
+       "r": 0.44
+      },
+      {
+       "a": 1,
+       "b": 0.52,
+       "g": 0.42,
+       "pos": 0.6665666666666666,
+       "r": 0.44
+      },
+      {
+       "a": 1,
+       "b": 0.42,
+       "g": 0.4,
+       "pos": 0.6666666666666666,
+       "r": 0.46
+      },
+      {
+       "a": 1,
+       "b": 0.42,
+       "g": 0.4,
+       "pos": 0.8332333333333333,
+       "r": 0.46
+      },
+      {
+       "a": 1,
+       "b": 0.64,
+       "g": 0.56,
+       "pos": 0.8333333333333333,
+       "r": 0.58
+      },
+      {
+       "a": 1,
+       "b": 0.64,
+       "g": 0.56,
+       "pos": 0.9999,
+       "r": 0.58
+      }
+     ],
+     "type": "Gradient"
+    }
+   },
+   "type": "colorize"
+  },
+  {
+   "name": "loam_dry_tint",
+   "node_position": {
+    "x": -660,
+    "y": -180
+   },
+   "parameters": {
+    "gradient": {
+     "interpolation": 1,
+     "points": [
+      {
+       "a": 1,
+       "b": 0.35,
+       "g": 0.47,
+       "pos": 0.0,
+       "r": 0.56
+      },
+      {
+       "a": 1,
+       "b": 0.35,
+       "g": 0.47,
+       "pos": 0.2499,
+       "r": 0.56
+      },
+      {
+       "a": 1,
+       "b": 0.4,
+       "g": 0.53,
+       "pos": 0.25,
+       "r": 0.62
+      },
+      {
+       "a": 1,
+       "b": 0.4,
+       "g": 0.53,
+       "pos": 0.4999,
+       "r": 0.62
+      },
+      {
+       "a": 1,
+       "b": 0.33,
+       "g": 0.44,
+       "pos": 0.5,
+       "r": 0.52
+      },
+      {
+       "a": 1,
+       "b": 0.33,
+       "g": 0.44,
+       "pos": 0.7499,
+       "r": 0.52
+      },
+      {
+       "a": 1,
+       "b": 0.45,
+       "g": 0.58,
+       "pos": 0.75,
+       "r": 0.66
+      },
+      {
+       "a": 1,
+       "b": 0.45,
+       "g": 0.58,
+       "pos": 0.9999,
+       "r": 0.66
+      }
+     ],
+     "type": "Gradient"
+    }
+   },
+   "type": "colorize"
+  },
+  {
+   "name": "loam_damp_tint",
+   "node_position": {
+    "x": -660,
+    "y": -40
+   },
+   "parameters": {
+    "gradient": {
+     "interpolation": 1,
+     "points": [
+      {
+       "a": 1,
+       "b": 0.24,
+       "g": 0.31,
+       "pos": 0.0,
+       "r": 0.38
+      },
+      {
+       "a": 1,
+       "b": 0.24,
+       "g": 0.31,
+       "pos": 0.2499,
+       "r": 0.38
+      },
+      {
+       "a": 1,
+       "b": 0.27,
+       "g": 0.36,
+       "pos": 0.25,
+       "r": 0.44
+      },
+      {
+       "a": 1,
+       "b": 0.27,
+       "g": 0.36,
+       "pos": 0.4999,
+       "r": 0.44
+      },
+      {
+       "a": 1,
+       "b": 0.21,
+       "g": 0.27,
+       "pos": 0.5,
+       "r": 0.33
+      },
+      {
+       "a": 1,
+       "b": 0.21,
+       "g": 0.27,
+       "pos": 0.7499,
+       "r": 0.33
+      },
+      {
+       "a": 1,
+       "b": 0.3,
+       "g": 0.4,
+       "pos": 0.75,
+       "r": 0.48
+      },
+      {
+       "a": 1,
+       "b": 0.3,
+       "g": 0.4,
+       "pos": 0.9999,
+       "r": 0.48
+      }
+     ],
+     "type": "Gradient"
+    }
+   },
+   "type": "colorize"
+  },
+  {
+   "name": "loam",
+   "node_position": {
+    "x": -420,
+    "y": -110
+   },
+   "parameters": {
+    "amount": 1,
+    "blend_type": 0
+   },
+   "type": "blend"
+  },
+  {
+   "name": "ground_albedo",
+   "node_position": {
+    "x": -240,
+    "y": -240
+   },
+   "parameters": {
+    "amount": 1,
+    "blend_type": 0
+   },
+   "type": "blend"
+  },
+  {
+   "name": "moss_tint",
+   "node_position": {
+    "x": -420,
+    "y": -400
+   },
+   "parameters": {
+    "color": {
+     "a": 1.0,
+     "b": 0.23,
+     "g": 0.4,
+     "r": 0.23,
+     "type": "Color"
+    }
+   },
+   "type": "uniform"
+  },
+  {
+   "name": "albedo",
+   "node_position": {
+    "x": -60,
+    "y": -320
+   },
+   "parameters": {
+    "amount": 1,
+    "blend_type": 0
+   },
+   "type": "blend"
+  },
+  {
+   "name": "normal_map_0",
+   "node_position": {
+    "x": -420,
+    "y": 220
+   },
+   "parameters": {
+    "amount": 0.35,
+    "param0": 11,
+    "param1": 0.99,
+    "param2": 0,
+    "param3": 0,
+    "param4": 1,
+    "size": 11
+   },
+   "type": "normal_map"
+  },
+  {
+   "name": "Material",
+   "node_position": {
+    "x": 220,
+    "y": 0
+   },
+   "parameters": {
+    "albedo_color": {
+     "a": 1.0,
+     "b": 1,
+     "g": 1,
+     "r": 1,
+     "type": "Color"
+    },
+    "ao_light_affect": 1,
+    "depth_scale": 0.5,
+    "emission_energy": 1.0,
+    "metallic": 1,
+    "normal_scale": 1,
+    "resolution": 1,
+    "roughness": 1,
+    "size": 11,
+    "subsurf_scatter_strength": 0
+   },
+   "type": "material"
+  }
+ ],
+ "parameters": {},
+ "type": "graph"
+}
