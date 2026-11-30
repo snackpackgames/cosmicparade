@@ -17,7 +17,7 @@
 - `.uid` and `.import` sidecars are committed. A new `.res` or `.gd` brings its `.uid`.
 - `HexCoordinates.CIRCUMRADIUS` is **the single source of truth for hex size**. No committed file holds a second copy of it, and no committed file encodes `HexSpace.BASE_Y`.
 - `adr/0014`: a hex's height is derived from the influence on it. Nothing authored encodes a height.
-- Branch from `main`, named per `CONTRIBUTING.md → Branches`: `feature/<issue>-authored-hex-prism`. Never merge the PR. Apply full PR metadata on open.
+- **Branch from `feature/165-cobbled-divinely-lit-ground`, not from `main`.** Tasks 4 and 5 modify `realm/riser_surface.gdshader`, `realm/lid_surface.gdshader`, `BoardMaterial.create_lid` and `LID_UV_SCALE`, none of which exist on `main` — they arrive with #165 (PR #167). Off `main` those tasks would have nothing to modify. Name per `CONTRIBUTING.md → Branches`: `feature/<issue>-authored-hex-prism`. The PR stacks on #167, or retargets `main` once #167 merges. Never merge the PR. Apply full PR metadata on open.
 - Tests live in `test/unit/realm/`, extend `GutTest`, and run with `bash scripts/test.sh realm/<file>.gd`. After adding a `class_name`, run `bash scripts/import.sh` before testing.
 - `test/hooks/pre_run_hook.gd` reports an unloadable test file as a failure of `test_all_test_scripts_load`; a `Parse Error` earlier in the log is the real cause.
 - Lint and format exclude `.claude/` and `.agents/`. Do not add exclusions.
