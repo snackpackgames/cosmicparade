@@ -1,6 +1,8 @@
 extends GutTest
 ## The hex cursor: one targeted hex, whatever device moved it.
 
+const BOARD_SCENE := preload("res://realm/realm_board.tscn")
+
 
 func test_the_cursor_starts_on_the_origin() -> void:
 	assert_eq(autofree(HexCursor.new()).targeted_hex, Vector2i.ZERO)
@@ -53,7 +55,7 @@ func test_stepping_moves_one_hex_at_a_time() -> void:
 
 func test_the_pointer_ray_hits_realm_space_only() -> void:
 	var cursor: HexCursor = add_child_autofree(HexCursor.new())
-	var board: RealmBoard = add_child_autofree(preload("res://realm/realm_board.tscn").instantiate())
+	var board: RealmBoard = add_child_autofree(BOARD_SCENE.instantiate())
 	board.set_layout([Vector2i.ZERO] as Array[Vector2i], [] as Array[PlacedWing], null)
 	var camera: Camera3D = add_child_autofree(Camera3D.new())
 	camera.position = Vector3(0, 5, 0)
@@ -61,3 +63,23 @@ func test_the_pointer_ray_hits_realm_space_only() -> void:
 	await wait_physics_frames(2)
 	var viewport_center := camera.get_viewport().get_visible_rect().size / 2.0
 	assert_eq(cursor.hex_under_pointer(camera, viewport_center), Vector2i.ZERO)
+
+
+## `adr/0015`: a hex under a wing answers in board coordinates. The anchor is away from the
+## origin on purpose -- an origin anchor makes the wing's frame the identity and hides a
+## wing-local coordinate leaking through the physics round-trip.
+func test_the_pointer_ray_over_a_wing_hex_returns_its_board_coordinate() -> void:
+	var cursor: HexCursor = add_child_autofree(HexCursor.new())
+	var board: RealmBoard = add_child_autofree(BOARD_SCENE.instantiate())
+	var wing := PlacedWing.new(
+		preload("res://data/realm/wing_shape/triangle.tres"), 0, Vector2i(5, -1)
+	)
+	board.set_layout([Vector2i.ZERO] as Array[Vector2i], [wing] as Array[PlacedWing], null)
+	var target := Vector2i(6, -1)
+	var centre := HexCoordinates.center_of(target)
+	var camera: Camera3D = add_child_autofree(Camera3D.new())
+	camera.position = Vector3(centre.x, 5, centre.z)
+	camera.rotation_degrees = Vector3(-90, 0, 0)
+	await wait_physics_frames(2)
+	var viewport_center := camera.get_viewport().get_visible_rect().size / 2.0
+	assert_eq(cursor.hex_under_pointer(camera, viewport_center), target)
