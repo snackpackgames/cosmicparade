@@ -5,7 +5,7 @@ shader_type canvas_item;
 // same material. Only the fill is drawn in pure white (the label's font_color),
 // so white marks the fill; the magenta outline and teal shadow pass through.
 
-uniform vec4 liquid_color : source_color = vec4(0.36, 0.1, 0.62, 1.0);
+uniform vec4 liquid_color : source_color = vec4(0.2, 0.12, 0.66, 1.0);
 uniform vec4 wax_color : source_color = vec4(0.62, 0.06, 0.34, 1.0);
 uniform vec4 core_color : source_color = vec4(0.92, 0.3, 0.56, 1.0);
 // One blob per cell; columns of cells drift up or down at their own pace.
