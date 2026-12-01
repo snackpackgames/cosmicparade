@@ -18,7 +18,7 @@ const TILE := 512
 ## The lid's rock and the riser's rock are the same stone and the top edge of every wall is
 ## the one place both bakes are visible at once, so a second copy of the list is a copy that
 ## goes stale the first time the cobble is re-palettized -- loudly there, silently here.
-const COBBLE_TEST := preload("res://test/unit/realm/test_cobble_assets.gd")
+const COBBLE_TEST := preload("res://test/unit/realm/board/test_cobble_assets.gd")
 ## Sandy loam, dry and damp. Which ramp a tessera draws from follows a slow field, so the
 ## soil drifts rather than blotching.
 const LOAM := [

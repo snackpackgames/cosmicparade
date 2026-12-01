@@ -1,7 +1,7 @@
 extends GutTest
 ## The hex cursor: one targeted hex, whatever device moved it.
 
-const BOARD_SCENE := preload("res://realm/realm_board.tscn")
+const BOARD_SCENE := preload("res://realm/board/realm_board.tscn")
 
 
 func test_the_cursor_starts_on_the_origin() -> void:

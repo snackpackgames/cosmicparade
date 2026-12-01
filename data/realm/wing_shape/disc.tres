@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="WingShape" load_steps=2 format=3]
 
-[ext_resource type="Script" uid="uid://cyxrqpfpfenf6" path="res://realm/wing_shape.gd" id="1_shape"]
+[ext_resource type="Script" uid="uid://cyxrqpfpfenf6" path="res://realm/board/wing_shape.gd" id="1_shape"]
 
 [resource]
 script = ExtResource("1_shape")

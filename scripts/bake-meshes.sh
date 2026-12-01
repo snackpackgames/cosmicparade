@@ -11,7 +11,7 @@
 # headlessly, so the test re-bakes the source and compares the arrays directly — which also
 # catches a hand-edited `.res` and a bake run against a different Godot build.
 #
-# The work is in `realm/hex_prism_bake_runner.gd`; this only drives it and reports. The runner
+# The work is in `realm/board/hex_prism_bake_runner.gd`; this only drives it and reports. The runner
 # bakes both faces before writing either, so a failure leaves the committed meshes untouched
 # rather than replacing half the board.
 set -euo pipefail
@@ -20,7 +20,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/config.sh"
 cd "$PROJECT_ROOT"
 
-RUNNER="res://realm/hex_prism_bake_runner.gd"
+RUNNER="res://realm/board/hex_prism_bake_runner.gd"
 SOURCE="assets/realm/hex_prism_source.tscn"
 
 die() {

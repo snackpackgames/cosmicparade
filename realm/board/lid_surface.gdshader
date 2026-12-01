@@ -3,7 +3,7 @@
 // their crests, from `assets/realm/ground.ptex`.
 //
 // The riser below it is the same rock cut open and keeps the cobble
-// (`realm/riser_surface.gdshader`). `HexSpace` carries the two as separate nodes, so when a
+// (`realm/board/riser_surface.gdshader`). `HexSpace` carries the two as separate nodes, so when a
 // biome grows on a hex it replaces what this shader dresses and leaves the walls alone.
 // https://github.com/snackpackgames/cosmicparade/issues/165
 //
@@ -24,7 +24,7 @@ shader_type spatial;
 
 #include "res://common/surface_sampler.gdshaderinc"
 #include "res://common/surface_maps.gdshaderinc"
-#include "res://realm/hex_seam.gdshaderinc"
+#include "res://realm/board/hex_seam.gdshaderinc"
 
 // Distance from a hex's centre to the middle of an edge, set from CIRCUMRADIUS and never
 // here. The band is measured against it.

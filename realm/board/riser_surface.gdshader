@@ -4,7 +4,7 @@
 // not a second light laid over the rim, which read as neon piping rather than as power
 // holding a pile together.
 //
-// The lid above it is a different material entirely (`realm/lid_surface.gdshader`): a wall
+// The lid above it is a different material entirely (`realm/board/lid_surface.gdshader`): a wall
 // is the rock cut open and a lid is the same rock weathered, and the two share only the hex
 // they measure. `HexSpace` carries them as two separate nodes for that reason.
 // https://github.com/snackpackgames/cosmicparade/issues/165
@@ -22,7 +22,7 @@ shader_type spatial;
 #include "res://common/surface_sampler.gdshaderinc"
 #include "res://common/surface_maps.gdshaderinc"
 #include "res://common/surface_emission.gdshaderinc"
-#include "res://realm/hex_seam.gdshaderinc"
+#include "res://realm/board/hex_seam.gdshaderinc"
 
 // Distance from a hex's centre to a corner, set from CIRCUMRADIUS and never here. A wall's
 // two vertical corner edges are what bound it: on the boundary, how far a point reaches from

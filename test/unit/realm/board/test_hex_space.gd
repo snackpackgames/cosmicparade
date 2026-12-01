@@ -1,7 +1,7 @@
 extends GutTest
 ## A single hex space: two authored faces standing from its own top face down to the board base.
 
-const SCENE := preload("res://realm/hex_space.tscn")
+const SCENE := preload("res://realm/board/hex_space.tscn")
 const LID_MESH := "res://assets/realm/hex_lid.res"
 const RISER_MESH := "res://assets/realm/hex_riser.res"
 
@@ -42,11 +42,11 @@ func test_each_face_is_its_own_node_wearing_its_own_material() -> void:
 	assert_eq(riser.mesh, load(RISER_MESH), "so is the riser")
 	assert_eq(
 		(lid.material_override as ShaderMaterial).shader,
-		load("res://realm/lid_surface.gdshader")
+		load("res://realm/board/lid_surface.gdshader")
 	)
 	assert_eq(
 		(riser.material_override as ShaderMaterial).shader,
-		load("res://realm/riser_surface.gdshader")
+		load("res://realm/board/riser_surface.gdshader")
 	)
 
 
@@ -242,7 +242,7 @@ func test_the_mesh_carries_no_uv2_for_the_shader_to_read() -> void:
 ## precedent for asserting on shader source.
 ## https://github.com/snackpackgames/cosmicparade/issues/165
 func test_the_riser_shader_does_not_read_a_channel_nothing_writes() -> void:
-	var source := FileAccess.get_file_as_string("res://realm/riser_surface.gdshader")
+	var source := FileAccess.get_file_as_string("res://realm/board/riser_surface.gdshader")
 	assert_gt(source.length(), 0, "the riser shader is unreadable")
 	# Comments are stripped first: the shader's own history mentions the channel it used to
 	# read, and a test about code should not be failed by prose about code.

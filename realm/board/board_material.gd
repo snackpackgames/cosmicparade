@@ -74,7 +74,7 @@ static func create() -> ShaderMaterial:
 
 ## A hex's top face: the weathered ground, with the hex boundary banded across it.
 static func create_lid() -> ShaderMaterial:
-	var material := _board_material("res://realm/lid_surface.gdshader", GROUND, LID_UV_SCALE)
+	var material := _board_material("res://realm/board/lid_surface.gdshader", GROUND, LID_UV_SCALE)
 	material.set_shader_parameter("grout_width", GROUT_WIDTH)
 	material.set_shader_parameter("hex_inradius", lid_inradius())
 	material.set_shader_parameter("seam_floor", LID_SEAM_FLOOR)
@@ -99,7 +99,7 @@ static func lid_inradius() -> float:
 ## A hex's walls: the cobble, its web of divine light, and the corner and lip bands.
 static func create_riser() -> ShaderMaterial:
 	var material := _board_material(
-		"res://realm/riser_surface.gdshader", COBBLE, RISER_UV_SCALE
+		"res://realm/board/riser_surface.gdshader", COBBLE, RISER_UV_SCALE
 	)
 	material.set_shader_parameter("emission_texture", _baked_map(COBBLE, "emission"))
 	material.set_shader_parameter("grout_width", RISER_GROUT_WIDTH)
@@ -111,7 +111,7 @@ static func create_riser() -> ShaderMaterial:
 
 
 ## What a lid and a riser share: three maps and the four numbers in
-## `realm/hex_seam.gdshaderinc`. Each face then adds what only it has.
+## `realm/board/hex_seam.gdshaderinc`. Each face then adds what only it has.
 static func _board_material(shader: String, bake: String, uv_scale: float) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = load(shader)

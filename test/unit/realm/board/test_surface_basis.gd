@@ -12,8 +12,8 @@ extends GutTest
 ## the shader has to agree with.
 ## https://github.com/snackpackgames/cosmicparade/issues/165
 
-const LID := "res://realm/lid_surface.gdshader"
-const RISER := "res://realm/riser_surface.gdshader"
+const LID := "res://realm/board/lid_surface.gdshader"
+const RISER := "res://realm/board/riser_surface.gdshader"
 
 
 ## Godot's basis for a flat quad in the XZ plane with `uv = (world.x, world.z) * uv_scale`,

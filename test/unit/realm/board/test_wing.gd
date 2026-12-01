@@ -1,6 +1,6 @@
 extends GutTest
 
-const SCENE := preload("res://realm/wing.tscn")
+const SCENE := preload("res://realm/board/wing.tscn")
 const TRIANGLE := preload("res://data/realm/wing_shape/triangle.tres")
 
 

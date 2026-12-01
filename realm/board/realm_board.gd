@@ -15,8 +15,8 @@ extends Node3D
 ## the carry and connects six signals -- none of which belongs in the editor.
 ## https://github.com/snackpackgames/cosmicparade/issues/146
 
-const HEX_SPACE := preload("res://realm/hex_space.tscn")
-const WING := preload("res://realm/wing.tscn")
+const HEX_SPACE := preload("res://realm/board/hex_space.tscn")
+const WING := preload("res://realm/board/wing.tscn")
 
 ## Draws the board in the editor viewport. Editor-only in both directions: it does nothing at
 ## runtime, and the spaces it makes are never saved, because the scene must keep holding zero

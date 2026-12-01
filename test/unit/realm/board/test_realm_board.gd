@@ -2,7 +2,7 @@ extends GutTest
 ## The realm board: a core and its wings, one hex space per coordinate it was given.
 
 const REALM_SCENE := preload("res://realm/realm.tscn")
-const BOARD_SCENE := preload("res://realm/realm_board.tscn")
+const BOARD_SCENE := preload("res://realm/board/realm_board.tscn")
 const TRIANGLE := preload("res://data/realm/wing_shape/triangle.tres")
 const DISC := preload("res://data/realm/wing_shape/disc.tres")
 const CORE_HEXES: Array[Vector2i] = [Vector2i.ZERO, Vector2i(1, 0), Vector2i(0, 1)]
@@ -21,8 +21,8 @@ const SECOND_WING_HEXES: Array[Vector2i] = [
 	Vector2i(-5, 1), Vector2i(-4, 1), Vector2i(-3, 1), Vector2i(-5, 2), Vector2i(-4, 2),
 	Vector2i(-5, 3),
 ]
-const LID_SHADER := preload("res://realm/lid_surface.gdshader")
-const RISER_SHADER := preload("res://realm/riser_surface.gdshader")
+const LID_SHADER := preload("res://realm/board/lid_surface.gdshader")
+const RISER_SHADER := preload("res://realm/board/riser_surface.gdshader")
 
 # Both wings live for the whole test, because the board matches a wing to its node by object
 # identity: handing out a fresh `PlacedWing` per call would be handing over a different wing.
@@ -84,7 +84,7 @@ func _realm_with_a_sited_wing() -> Realm:
 func test_every_space_it_builds_is_an_instance_of_the_hex_scene() -> void:
 	var board := _board([] as Array[InfluenceZone])
 	for hex: Vector2i in CORE_HEXES:
-		assert_eq(board.hex_space(hex).scene_file_path, "res://realm/hex_space.tscn")
+		assert_eq(board.hex_space(hex).scene_file_path, "res://realm/board/hex_space.tscn")
 
 
 func test_it_builds_one_hex_space_per_coordinate_it_was_given() -> void:
@@ -346,7 +346,7 @@ func test_the_realm_uses_the_board_scene_rather_than_a_bare_script_node() -> voi
 	var board: RealmBoard = realm.get_node("RealmBoard")
 	assert_eq(
 		board.scene_file_path,
-		"res://realm/realm_board.tscn",
+		"res://realm/board/realm_board.tscn",
 		"the realm declared its own board instead of instancing the scene"
 	)
 
@@ -354,7 +354,7 @@ func test_the_realm_uses_the_board_scene_rather_than_a_bare_script_node() -> voi
 ## Opening the board on its own must draw a board, which is the whole point of it being a scene.
 func test_the_board_scene_stands_on_its_own() -> void:
 	var board: RealmBoard = add_child_autofree(BOARD_SCENE.instantiate())
-	assert_eq(board.scene_file_path, "res://realm/realm_board.tscn")
+	assert_eq(board.scene_file_path, "res://realm/board/realm_board.tscn")
 	board.set_layout(CORE_HEXES, [] as Array[PlacedWing], null)
 	for hex: Vector2i in CORE_HEXES:
 		assert_not_null(board.hex_space(hex), "no space built for %s" % hex)

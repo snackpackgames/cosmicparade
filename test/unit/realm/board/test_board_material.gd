@@ -15,8 +15,8 @@ func test_it_supplies_the_albedo_texture_the_shader_samples() -> void:
 ## cut open, so each face carries only the job it has.
 ## https://github.com/snackpackgames/cosmicparade/issues/165
 func test_each_face_of_the_board_wears_its_own_shader() -> void:
-	assert_eq(BoardMaterial.create_lid().shader, load("res://realm/lid_surface.gdshader"))
-	assert_eq(BoardMaterial.create_riser().shader, load("res://realm/riser_surface.gdshader"))
+	assert_eq(BoardMaterial.create_lid().shader, load("res://realm/board/lid_surface.gdshader"))
+	assert_eq(BoardMaterial.create_riser().shader, load("res://realm/board/riser_surface.gdshader"))
 
 
 func test_the_lid_wears_the_ground_bake_and_the_riser_the_cobble() -> void:
@@ -123,7 +123,7 @@ func test_the_lid_tiles_over_twice_the_distance_a_riser_does() -> void:
 ## materials load imported PNGs where the board once generated an Image in memory. A missing
 ## `.import` would leave the preview -- and this -- with a null texture.
 func test_a_space_the_editor_preview_builds_gets_the_same_materials() -> void:
-	var space: HexSpace = add_child_autofree(preload("res://realm/hex_space.tscn").instantiate())
+	var space: HexSpace = add_child_autofree(preload("res://realm/board/hex_space.tscn").instantiate())
 	space.configure(Vector2i.ZERO, BoardMaterial.create_lid(), BoardMaterial.create_riser(),
 			Vector2i.ZERO)
 	space.set_depth(0)
@@ -179,7 +179,10 @@ func test_the_stone_under_a_seam_darkens_so_the_light_is_what_is_seen() -> void:
 
 
 func test_nothing_tints_the_seam_into_the_albedo_any_more() -> void:
-	for path: String in ["res://realm/lid_surface.gdshader", "res://realm/riser_surface.gdshader"]:
+	for path: String in [
+		"res://realm/board/lid_surface.gdshader",
+		"res://realm/board/riser_surface.gdshader",
+	]:
 		assert_false(
 			FileAccess.get_file_as_string(path).contains("grout_color"),
 			"%s: replaced by seam_color, which is emissive" % path

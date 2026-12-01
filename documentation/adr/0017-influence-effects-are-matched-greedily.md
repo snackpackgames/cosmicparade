@@ -35,7 +35,7 @@ All 57 combinations authored with no fallback rule: an authoring explosion, once
 was seen to need only pairs. A six-slot per-domain array beside the entries: a second mechanism for
 one job. A per-depth or per-domain "maxed" effect: amplification needs no new data, and this needed
 six or twelve more authored effects plus a membership rule. Suppressing a consumed domain's height:
-the authored art table would become balance data, since `realm/placement_context.gd:30` feeds
+the authored art table would become balance data, since `realm/board/placement_context.gd:30` feeds
 `HeightCriterion` and `LevelFootprintCriterion`.
 
 ## Consequences

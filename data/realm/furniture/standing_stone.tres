@@ -1,9 +1,9 @@
 [gd_resource type="Resource" script_class="Furniture" load_steps=7 format=3]
 
-[ext_resource type="Script" uid="uid://desvi7d7hew3l" path="res://realm/furniture.gd" id="1_furniture"]
-[ext_resource type="Script" path="res://realm/placement_criterion.gd" id="2_crit"]
-[ext_resource type="Script" path="res://realm/board_position_criterion.gd" id="2_pos"]
-[ext_resource type="Script" path="res://realm/domain_projection.gd" id="9_proj"]
+[ext_resource type="Script" uid="uid://desvi7d7hew3l" path="res://realm/board/furniture.gd" id="1_furniture"]
+[ext_resource type="Script" path="res://realm/board/placement_criterion.gd" id="2_crit"]
+[ext_resource type="Script" path="res://realm/board/board_position_criterion.gd" id="2_pos"]
+[ext_resource type="Script" path="res://realm/influence/domain_projection.gd" id="9_proj"]
 
 [sub_resource type="Resource" id="2_pos_inst"]
 script = ExtResource("2_pos")
