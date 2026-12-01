@@ -1,25 +1,12 @@
 class_name PlacementRules
 extends RefCounted
 ## The single call that judges a target: siting first, then every criterion against every
-## occupied hex. A pure function of a candidate placement and the committed board. Judges any
-## board piece — the candidate is the placeable itself, so what it projects is asked of it and
-## never branched on here.
+## occupied hex. A pure function of a candidate footprint, the zone it would project and the
+## committed board. Judges any board piece — what it projects is asked of the piece by the caller
+## and never branched on here.
 ## https://github.com/snackpackgames/cosmicparade/issues/55
 ## https://github.com/snackpackgames/cosmicparade/issues/74
 ## https://github.com/snackpackgames/cosmicparade/issues/134
-
-
-static func verdict(
-	placeable: BoardPlacement,
-	orientation: int,
-	target: Vector2i,
-	grab_offset: Vector2i,
-	state: RealmState
-) -> CarryVerdict:
-	var piece := placeable.piece
-	var occupied := Footprint.occupied(piece.shape, orientation, target, grab_offset)
-	var candidate := placeable.relocated(orientation, occupied).zone()
-	return judge(occupied, piece.criteria, candidate, state)
 
 
 ## The verdict on an occupied set, given the zone the candidate would project from it (null for
@@ -49,34 +36,34 @@ static func judge(
 	return CarryVerdict.new(failing_criteria.is_empty(), marked, failing_criteria)
 
 
-## One sweep over every board hex and all six orientations, run on lift. Records which criteria
-## pass somewhere and whether some single placement passes them all.
-static func survey(
-	placeable: BoardPlacement, grab_offset: Vector2i, state: RealmState
-) -> PlacementSurvey:
-	var piece := placeable.piece
+## One sweep over every board hex and every orientation the piece turns through, run on lift.
+## Records which criteria pass somewhere and whether some single placement passes them all. Asks
+## the piece's components where it would stand and what it would project at each pose, and never
+## moves it: the piece need not be in the tree.
+static func survey(piece: BoardPiece, state: RealmState) -> PlacementSurvey:
+	var carriable := piece.carriable()
+	var criteria := piece.definition.carriable.criteria
 	var passed_somewhere: Array[bool] = []
-	passed_somewhere.resize(piece.criteria.size())
+	passed_somewhere.resize(criteria.size())
 	passed_somewhere.fill(false)
 	var placeable_somewhere := false
 	for target in state.geometry.hexes():
-		for orientation in 6:
-			var occupied := Footprint.occupied(piece.shape, orientation, target, grab_offset)
+		for orientation in carriable.orientation_count:
+			var occupied := carriable.hexes_at(target, orientation)
 			if not _unsited(occupied, state).is_empty():
 				continue
-			var candidate := placeable.relocated(orientation, occupied).zone()
-			var context := _context_for(candidate, occupied, state)
+			var context := _context_for(piece.zone_over(occupied), occupied, state)
 			var passes_all := true
-			for i in piece.criteria.size():
-				if piece.criteria[i].failing_hexes(context).is_empty():
+			for i in criteria.size():
+				if criteria[i].failing_hexes(context).is_empty():
 					passed_somewhere[i] = true
 				else:
 					passes_all = false
 			placeable_somewhere = placeable_somewhere or passes_all
 	var unsatisfiable: Array[PlacementCriterion] = []
-	for i in piece.criteria.size():
+	for i in criteria.size():
 		if not passed_somewhere[i]:
-			unsatisfiable.append(piece.criteria[i])
+			unsatisfiable.append(criteria[i])
 	return PlacementSurvey.new(placeable_somewhere, unsatisfiable)
 
 

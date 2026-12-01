@@ -1,10 +1,11 @@
-[gd_resource type="Resource" script_class="Furniture" load_steps=9 format=3]
+[gd_resource type="Resource" script_class="Furniture" load_steps=10 format=3]
 
 [ext_resource type="Script" uid="uid://desvi7d7hew3l" path="res://realm/board/furniture.gd" id="1_furniture"]
-[ext_resource type="Script" path="res://realm/board/placement_criterion.gd" id="4_crit"]
-[ext_resource type="Script" path="res://realm/board/domain_influence_criterion.gd" id="2_inf"]
-[ext_resource type="Script" path="res://realm/board/level_footprint_criterion.gd" id="3_lvl"]
-[ext_resource type="Script" path="res://realm/influence/domain_projection.gd" id="9_proj"]
+[ext_resource type="Script" uid="uid://cucffmrh2ds5w" path="res://realm/board/placement_criterion.gd" id="4_crit"]
+[ext_resource type="Script" uid="uid://bu2nxlo1b7jef" path="res://realm/board/domain_influence_criterion.gd" id="2_inf"]
+[ext_resource type="Script" uid="uid://bkuld2jcl7rfb" path="res://realm/board/level_footprint_criterion.gd" id="3_lvl"]
+[ext_resource type="Script" uid="uid://cupi7roidvn7y" path="res://realm/board/carriable_spec.gd" id="5_carry"]
+[ext_resource type="Script" uid="uid://d16du5xv2335n" path="res://realm/influence/influence_projection_spec.gd" id="9_proj"]
 
 [sub_resource type="Resource" id="2_inf_inst"]
 script = ExtResource("2_inf")
@@ -14,6 +15,11 @@ minimum = 2
 [sub_resource type="Resource" id="3_lvl_inst"]
 script = ExtResource("3_lvl")
 
+[sub_resource type="Resource" id="5_carry_inst"]
+script = ExtResource("5_carry")
+shape = 2
+anchor = Vector2i(1, 0)
+criteria = Array[ExtResource("4_crit")]([SubResource("2_inf_inst"), SubResource("3_lvl_inst")])
 
 [sub_resource type="Resource" id="9_proj_inst"]
 script = ExtResource("9_proj")
@@ -23,7 +29,5 @@ reach = 1
 [resource]
 script = ExtResource("1_furniture")
 piece_name = "Fern Bench"
-zone_source = SubResource("9_proj_inst")
-shape = 2
-anchor = Vector2i(1, 0)
-criteria = Array[ExtResource("4_crit")]([SubResource("2_inf_inst"), SubResource("3_lvl_inst")])
+carriable = SubResource("5_carry_inst")
+projection = SubResource("9_proj_inst")

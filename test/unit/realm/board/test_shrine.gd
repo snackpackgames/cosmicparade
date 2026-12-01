@@ -11,9 +11,17 @@ func test_a_shrine_is_one_hex_with_no_criteria() -> void:
 	# multi-hex footprint at radius 2 projects 24-29 of 37 hexes; criteria-free because
 	# the README says shrines are freely placed.
 	var shrine := _authored()
-	assert_eq(shrine.shape, Footprint.Shape.SINGLE)
-	assert_eq(shrine.criteria.size(), 0)
-	assert_eq((shrine.zone_source as OfferingVessel).reach, 2)
+	assert_eq(shrine.carriable.shape, Footprint.Shape.SINGLE)
+	assert_eq(shrine.carriable.criteria.size(), 0)
+	assert_eq(shrine.projection.reach, 2)
+
+
+func test_a_shrine_projects_what_its_vessel_holds() -> void:
+	# https://github.com/snackpackgames/cosmicparade/issues/75
+	var shrine := _authored()
+	assert_true(shrine.projection.from_vessel)
+	assert_not_null(shrine.vessel, "it holds an offering")
+	assert_null(shrine.reading)
 
 
 func test_a_shrine_is_a_piece_definition() -> void:

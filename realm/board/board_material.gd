@@ -9,8 +9,8 @@ extends RefCounted
 ## nodes, so a biome can later replace what grows on a hex without touching the stone it sits
 ## on. https://github.com/snackpackgames/cosmicparade/issues/165
 ##
-## `create` is the plain surface every other mesh wears, including `FurnitureView`'s prisms --
-## those are inset by `FurnitureView.PRISM_INSET`, so the board's inradius would band the
+## `create` is the plain surface every other mesh wears, including each piece's `PrismStack` --
+## those are inset by `PrismStack.PRISM_INSET`, so the board's inradius would band the
 ## middle of a prism's face rather than its rim, and they keep the two-tone checker that is
 ## still deferred art.
 ##

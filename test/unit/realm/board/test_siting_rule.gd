@@ -7,10 +7,12 @@ func _state() -> RealmState:
 	return RealmState.new(RealmGeometry.new())
 
 
-func _stool_at(hex: Vector2i) -> BoardPlacement:
-	return BoardPlacement.new(
-		load("res://data/realm/furniture/mushroom_stool.tres"), 0, [hex] as Array[Vector2i]
+func _stool_at(hex: Vector2i) -> BoardPiece:
+	var stool: BoardPiece = autofree(
+		BoardPiece.create(load("res://data/realm/furniture/mushroom_stool.tres"), _state())
 	)
+	stool.set_pose(0, [hex] as Array[Vector2i])
+	return stool
 
 
 func _forest(reach := 1) -> InfluenceProjectionSpec:
@@ -46,7 +48,7 @@ func _needs_forest(minimum: int) -> DomainInfluenceCriterion:
 # fern_bench's criteria: Forest >= 2 and a level footprint.
 func _bench_criteria() -> Array[PlacementCriterion]:
 	var bench: PieceDefinition = load("res://data/realm/furniture/fern_bench.tres")
-	return bench.criteria
+	return bench.carriable.criteria
 
 
 func _piece(definition: PieceDefinition, state: RealmState) -> BoardPiece:

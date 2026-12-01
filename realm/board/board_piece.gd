@@ -29,6 +29,8 @@ var orientation := 0
 var hexes: Array[Vector2i] = []
 
 var _state: RealmState
+# The recipe's anchor, kept at construction so nothing reads the spec back afterwards.
+var _anchor := Vector2i.ZERO
 
 
 ## Not added to the tree: every answer works without it. The vessel is built before the
@@ -49,6 +51,7 @@ static func create(piece_definition: PieceDefinition, state: RealmState) -> Boar
 		piece._add_component(InfluenceReader.new(), READER)
 	var spec := piece_definition.carriable
 	if spec != null:
+		piece._anchor = spec.anchor
 		var carriable_node := Carriable.new()
 		var rules: Array[CarryRule] = [SitingRule.new(state, spec.criteria, piece)]
 		carriable_node.configure(Footprint.offsets_for(spec.shape), spec.orientation_count, rules)
@@ -108,7 +111,7 @@ func set_pose(new_orientation: int, new_hexes: Array[Vector2i]) -> void:
 func grab_offset_at(hex: Vector2i) -> Vector2i:
 	var index := hexes.find(hex)
 	if index == -1:
-		return definition.carriable.anchor
+		return _anchor
 	return carriable().offsets[index]
 
 
@@ -118,6 +121,12 @@ func redraw(zones: Array[InfluenceZone]) -> void:
 		_material = BoardMaterial.create()
 	_prism_stack().collision_layer = FURNITURE_LAYER
 	_prism_stack().draw(hexes, zones, _material, true)
+
+
+## Draws nothing, for a piece that is neither on the board nor in hand: one lifted off with a
+## wing for the length of the carry.
+func clear_drawing() -> void:
+	_prism_stack().clear()
 
 
 func _add_component(component: Node, component_name: StringName) -> void:
@@ -130,9 +139,13 @@ func _prism_stack() -> PrismStack:
 	return $Prisms
 
 
+## Taken off the board only when it is standing there; a piece built for a lift from inventory
+## is on no board to leave. It keeps its own hexes either way, which is what makes `restored`
+## free: the pose it was lifted from is still written on it.
+## https://github.com/snackpackgames/cosmicparade/issues/127
 func _on_detached() -> void:
-	# Task 8: `_state.remove(self)` when it stands on the board.
-	pass
+	if stands_on_the_board():
+		_state.remove(self)
 
 
 # The ghost has no collision, so the cursor's ray never picks it, and it stands at the height
@@ -152,16 +165,22 @@ func _on_held(held_hexes: Array[Vector2i], verdict: CarryVerdict) -> void:
 		projector_node.show_spill(held_hexes, _state.geometry)
 
 
+## A pose change on this same node, never a replacement, so whatever per-placement state it holds
+## travels by identity and a fed vessel stays fed (adr/0009). One path for every piece type.
+## https://github.com/snackpackgames/cosmicparade/issues/131
 func _on_committed(
 	committed_hexes: Array[Vector2i], committed_orientation: int, _origin: Vector2i
 ) -> void:
 	set_pose(committed_orientation, committed_hexes)
-	# Task 8: `_state.place(self)`.
+	_state.place(self)
 	_clear_spill()
 
 
+## Puts it back exactly as it was lifted, which is unchanged. Nothing to write for a piece that
+## was never on the board.
 func _on_restored() -> void:
-	# Task 8: `_state.place(self)` when it stands on the board.
+	if stands_on_the_board():
+		_state.place(self)
 	_clear_spill()
 
 

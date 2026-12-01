@@ -17,7 +17,7 @@ func _definition(
 	criteria: Array[PlacementCriterion] = [],
 	projection: InfluenceProjectionSpec = null,
 	vessel: VesselSpec = null,
-	reading: InfluenceReading = null
+	reading: InfluenceReadingSpec = null
 ) -> PieceDefinition:
 	var carriable := CarriableSpec.new()
 	carriable.shape = shape
@@ -60,6 +60,20 @@ func _at(hex: Vector2i) -> Array[Vector2i]:
 	return [hex] as Array[Vector2i]
 
 
+# A piece standing on the board: posed and indexed, the way a commit leaves it.
+func _placed(
+	definition: PieceDefinition, state: RealmState, hexes: Array[Vector2i], orientation := 0
+) -> BoardPiece:
+	var piece := _piece(definition, state)
+	piece.set_pose(orientation, hexes)
+	state.place(piece)
+	return piece
+
+
+func _stool_definition() -> PieceDefinition:
+	return _definition(Footprint.Shape.SINGLE, [], _projection(Domain.Kind.FOREST, 1))
+
+
 func _prisms(piece: BoardPiece) -> PrismStack:
 	return piece.get_node("Prisms")
 
@@ -74,7 +88,7 @@ func test_a_piece_has_exactly_the_components_its_recipe_names() -> void:
 
 func test_an_altar_like_recipe_gets_a_reader_and_nothing_to_project() -> void:
 	var altar := _piece(
-		_definition(Footprint.Shape.TRIANGLE, [], null, null, InfluenceReading.new())
+		_definition(Footprint.Shape.TRIANGLE, [], null, null, InfluenceReadingSpec.new())
 	)
 	assert_not_null(altar.reader())
 	assert_null(altar.projector())
@@ -142,13 +156,15 @@ func test_a_piece_stands_on_the_board_only_once_it_has_hexes() -> void:
 	assert_true(piece.stands_on_the_board())
 
 
-# Review Focus 5: a component's answers work on a node that is not in the tree.
+# Review Focus 5: a component's answers work on a node that is not in the tree. Both verdicts are
+# known: the centre line fits the bare core, and (3, 0) leaves (4, 0) hanging off it.
 func test_a_piece_never_added_to_the_tree_still_answers_where_it_would_stand() -> void:
 	var piece := _piece(_bench_definition())
 	piece.carriable().grab_offset = Vector2i(1, 0)
 	assert_eq(piece.carriable().hexes_at(Vector2i.ZERO, 0).size(), 3)
 	assert_false(piece.is_inside_tree())
-	assert_not_null(piece.carriable().verdict_at(Vector2i.ZERO, 0))
+	assert_true(piece.carriable().verdict_at(Vector2i.ZERO, 0).allowed)
+	assert_false(piece.carriable().verdict_at(Vector2i(3, 0), 0).allowed)
 
 
 func test_the_carriable_takes_its_shape_and_turns_from_the_recipe() -> void:
@@ -222,11 +238,7 @@ func test_a_held_piece_rides_the_height_its_own_zone_will_raise() -> void:
 	# The ghost stands where the piece will: a placed Forest stool beside it plus its own Forest
 	# zone overlap on its hex, which is depth 1. Either alone raises nothing.
 	var state := _state()
-	state.place(
-		BoardPlacement.new(
-			load("res://data/realm/furniture/mushroom_stool.tres"), 0, _at(Vector2i(1, 0))
-		)
-	)
+	_placed(_stool_definition(), state, _at(Vector2i(1, 0)))
 	var piece := _piece(
 		_definition(Footprint.Shape.SINGLE, [], _projection(Domain.Kind.FOREST, 1)), state
 	)
@@ -283,12 +295,58 @@ func test_a_held_piece_spills_past_the_rim_and_stops_when_restored() -> void:
 	assert_eq(piece.projector().spilled_hexes(), [] as Array[Vector2i])
 
 
+# (2, -1) is on the rim of the bare core: the bench along the row from it stands on (1, -1),
+# (2, -1) and (3, -1), on the board, and its zone spills past the edge while held.
 func test_a_committed_piece_takes_the_pose_and_stops_spilling() -> void:
-	var piece := _piece(_bench_definition())
+	var state := _state()
+	var piece := _piece(_bench_definition(), state)
 	piece.carriable().grab_offset = Vector2i(1, 0)
-	piece.carriable().hold(piece.carriable().hexes_at(Vector2i(3, -1), 0), CarryVerdict.new(true))
-	piece.carriable().commit(Vector2i(3, -1), 0)
+	var target := Vector2i(2, -1)
+	piece.carriable().hold(piece.carriable().hexes_at(target, 0), CarryVerdict.new(true))
+	assert_gt(piece.projector().spilled_hexes().size(), 0, "held at the rim, it spills")
+	piece.carriable().commit(target, 0)
 	await wait_process_frames(1)
-	assert_eq(piece.hexes, piece.carriable().hexes_at(Vector2i(3, -1), 0))
+	assert_eq(piece.hexes, piece.carriable().hexes_at(target, 0))
+	for hex in piece.hexes:
+		assert_true(state.geometry.has_hex(hex), "on the board at %s" % hex)
 	assert_eq(piece.orientation, 0)
+	assert_true(state.placements.has(piece), "the commit writes it to the state")
+	assert_eq(state.occupant_at(target), piece)
 	assert_eq(piece.projector().spilled_hexes(), [] as Array[Vector2i])
+
+
+# --- One piece on the board: its hexes, its orientation and the zone it projects.
+
+
+func test_a_piece_projects_one_zone_from_all_its_hexes() -> void:
+	var piece := _piece(_bench_definition())
+	piece.set_pose(0, Footprint.occupied(Footprint.Shape.STRAIGHT, 0, Vector2i.ZERO, Vector2i.ZERO))
+	assert_eq(piece.zone().hex_count(), 13)
+	assert_eq(piece.zone().domain, Domain.Kind.FOREST)
+
+
+func test_a_piece_remembers_its_orientation() -> void:
+	var piece := _piece(_stool_definition())
+	piece.set_pose(4, _at(Vector2i.ZERO))
+	assert_eq(piece.orientation, 4)
+
+
+func test_a_drawn_piece_rides_the_height_of_the_ground_under_it() -> void:
+	var piece := _piece(_stool_definition())
+	piece.set_pose(0, _at(Vector2i.ZERO))
+	var zones: Array[InfluenceZone] = [
+		InfluenceZone.new(Domain.Kind.STONE, _at(Vector2i.ZERO)),
+		InfluenceZone.new(Domain.Kind.STONE, _at(Vector2i.ZERO)),
+	]
+	piece.redraw(zones)
+	assert_almost_eq(_prisms(piece).position.y, Elevation.height_for_depth(1), 0.0001)
+
+
+func test_a_piece_told_to_draw_nothing_drops_its_prisms() -> void:
+	var piece := _piece(_stool_definition())
+	piece.set_pose(0, _at(Vector2i.ZERO))
+	piece.redraw([] as Array[InfluenceZone])
+	piece.clear_drawing()
+	await wait_process_frames(1)
+	assert_eq(_prisms(piece).prism_count(), 0)
+	assert_eq(_prisms(piece).get_child_count(), 0, "no collision shape is left behind either")

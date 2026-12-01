@@ -1,8 +1,11 @@
 [gd_resource type="Resource" script_class="Furniture" format=3 uid="uid://dn5cmslp0saoh"]
 
-[ext_resource type="Script" uid="uid://cucffmrh2ds5w" path="res://realm/board/placement_criterion.gd" id="1_75qvg"]
 [ext_resource type="Script" uid="uid://desvi7d7hew3l" path="res://realm/board/furniture.gd" id="1_furniture"]
-[ext_resource type="Script" uid="uid://d2mspjsmfi4cg" path="res://realm/influence/domain_projection.gd" id="9_proj"]
+[ext_resource type="Script" uid="uid://cupi7roidvn7y" path="res://realm/board/carriable_spec.gd" id="5_carry"]
+[ext_resource type="Script" uid="uid://d16du5xv2335n" path="res://realm/influence/influence_projection_spec.gd" id="9_proj"]
+
+[sub_resource type="Resource" id="5_carry_inst"]
+script = ExtResource("5_carry")
 
 [sub_resource type="Resource" id="9_proj_inst"]
 script = ExtResource("9_proj")
@@ -10,4 +13,5 @@ script = ExtResource("9_proj")
 [resource]
 script = ExtResource("1_furniture")
 piece_name = "Mushroom Stool"
-zone_source = SubResource("9_proj_inst")
+carriable = SubResource("5_carry_inst")
+projection = SubResource("9_proj_inst")

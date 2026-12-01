@@ -1,13 +1,25 @@
 [gd_resource type="Resource" script_class="Shrine" format=3 uid="uid://clhr4mcb6ixhn"]
 
-[ext_resource type="Script" uid="uid://cucffmrh2ds5w" path="res://realm/board/placement_criterion.gd" id="1_knn8n"]
 [ext_resource type="Script" uid="uid://18i5fxxxnp27" path="res://realm/board/shrine.gd" id="1_shrine"]
-[ext_resource type="Script" uid="uid://hqy7c8i0aivb" path="res://realm/influence/offering_vessel.gd" id="2_vessel"]
+[ext_resource type="Script" uid="uid://cupi7roidvn7y" path="res://realm/board/carriable_spec.gd" id="2_carry"]
+[ext_resource type="Script" uid="uid://d16du5xv2335n" path="res://realm/influence/influence_projection_spec.gd" id="3_proj"]
+[ext_resource type="Script" uid="uid://c7lq75olmg60q" path="res://realm/influence/vessel_spec.gd" id="4_vessel"]
 
-[sub_resource type="Resource" id="3_vessel_inst"]
-script = ExtResource("2_vessel")
+[sub_resource type="Resource" id="2_carry_inst"]
+script = ExtResource("2_carry")
+shape = 0
+
+[sub_resource type="Resource" id="3_proj_inst"]
+script = ExtResource("3_proj")
+from_vessel = true
+reach = 2
+
+[sub_resource type="Resource" id="4_vessel_inst"]
+script = ExtResource("4_vessel")
 
 [resource]
 script = ExtResource("1_shrine")
 piece_name = "Shrine"
-zone_source = SubResource("3_vessel_inst")
+carriable = SubResource("2_carry_inst")
+projection = SubResource("3_proj_inst")
+vessel = SubResource("4_vessel_inst")

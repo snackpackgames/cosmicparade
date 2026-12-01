@@ -1,9 +1,12 @@
 extends GutTest
 
 
-func _stool_at(hex: Vector2i) -> BoardPlacement:
+func _stool_at(hex: Vector2i) -> BoardPiece:
 	var stool: Furniture = load("res://data/realm/furniture/mushroom_stool.tres")
-	return BoardPlacement.new(stool, 0, [hex] as Array[Vector2i])
+	var state := RealmState.new(RealmGeometry.new())
+	var piece: BoardPiece = autofree(BoardPiece.create(stool, state))
+	piece.set_pose(0, [hex] as Array[Vector2i])
+	return piece
 
 
 func _context(occupied: Array[Vector2i], state: RealmState) -> PlacementContext:

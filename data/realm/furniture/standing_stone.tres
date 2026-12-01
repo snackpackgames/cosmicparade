@@ -1,13 +1,20 @@
-[gd_resource type="Resource" script_class="Furniture" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="Furniture" load_steps=8 format=3]
 
 [ext_resource type="Script" uid="uid://desvi7d7hew3l" path="res://realm/board/furniture.gd" id="1_furniture"]
-[ext_resource type="Script" path="res://realm/board/placement_criterion.gd" id="2_crit"]
-[ext_resource type="Script" path="res://realm/board/board_position_criterion.gd" id="2_pos"]
-[ext_resource type="Script" path="res://realm/influence/domain_projection.gd" id="9_proj"]
+[ext_resource type="Script" uid="uid://cucffmrh2ds5w" path="res://realm/board/placement_criterion.gd" id="2_crit"]
+[ext_resource type="Script" uid="uid://t5uxwqk4wac8" path="res://realm/board/board_position_criterion.gd" id="2_pos"]
+[ext_resource type="Script" uid="uid://cupi7roidvn7y" path="res://realm/board/carriable_spec.gd" id="5_carry"]
+[ext_resource type="Script" uid="uid://d16du5xv2335n" path="res://realm/influence/influence_projection_spec.gd" id="9_proj"]
 
 [sub_resource type="Resource" id="2_pos_inst"]
 script = ExtResource("2_pos")
 require_edge = true
+
+[sub_resource type="Resource" id="5_carry_inst"]
+script = ExtResource("5_carry")
+shape = 0
+anchor = Vector2i(0, 0)
+criteria = Array[ExtResource("2_crit")]([SubResource("2_pos_inst")])
 
 [sub_resource type="Resource" id="9_proj_inst"]
 script = ExtResource("9_proj")
@@ -17,7 +24,5 @@ reach = 2
 [resource]
 script = ExtResource("1_furniture")
 piece_name = "Standing Stone"
-zone_source = SubResource("9_proj_inst")
-shape = 0
-anchor = Vector2i(0, 0)
-criteria = Array[ExtResource("2_crit")]([SubResource("2_pos_inst")])
+carriable = SubResource("5_carry_inst")
+projection = SubResource("9_proj_inst")

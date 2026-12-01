@@ -9,7 +9,7 @@ extends RefCounted
 const STARTING_SHRINE_CAPACITY := 2
 
 var geometry: RealmGeometry
-var placements: Array[BoardPlacement] = []
+var placements: Array[BoardPiece] = []
 
 ## How many shrines the player owns. Stock is derived from it, never stored.
 ## https://github.com/snackpackgames/cosmicparade/issues/74
@@ -18,7 +18,7 @@ var shrine_capacity: int = STARTING_SHRINE_CAPACITY
 # Which piece stands on a hex, keyed by hex. One index over furniture, shrines and the Altar
 # alike: footprints never overlap is one rule, not three.
 # https://github.com/snackpackgames/cosmicparade/issues/51
-var _occupants: Dictionary[Vector2i, BoardPlacement] = {}
+var _occupants: Dictionary[Vector2i, BoardPiece] = {}
 
 
 func _init(realm_geometry: RealmGeometry) -> void:
@@ -32,8 +32,8 @@ func _init(realm_geometry: RealmGeometry) -> void:
 ## https://github.com/snackpackgames/cosmicparade/issues/75
 func zones() -> Array[InfluenceZone]:
 	var result: Array[InfluenceZone] = []
-	for placement in placements:
-		var zone := placement.zone()
+	for piece in placements:
+		var zone := piece.zone()
 		if zone != null:
 			result.append(zone)
 	return result
@@ -45,18 +45,20 @@ func zones() -> Array[InfluenceZone]:
 ## https://github.com/snackpackgames/cosmicparade/issues/79
 func shrine_zones() -> Array[InfluenceZone]:
 	var result: Array[InfluenceZone] = []
-	for placement in vessel_placements():
-		var zone := placement.zone()
+	for piece in vessel_placements():
+		var zone := piece.zone()
 		if zone != null:
 			result.append(zone)
 	return result
 
 
-func vessel_placements() -> Array[BoardPlacement]:
-	var result: Array[BoardPlacement] = []
-	for placement in placements:
-		if placement.can_hold_offering():
-			result.append(placement)
+## The pieces that hold a vessel, fed or not: having the component is the capability.
+## https://github.com/snackpackgames/cosmicparade/issues/135
+func vessel_placements() -> Array[BoardPiece]:
+	var result: Array[BoardPiece] = []
+	for piece in placements:
+		if piece.vessel() != null:
+			result.append(piece)
 	return result
 
 
@@ -67,12 +69,16 @@ func shrines_in_stock() -> int:
 
 
 ## Stands the Altar on the origin in its default orientation, which exists at every core radius
-## and after every wing, so no coordinate is authored.
+## and after every wing, so no coordinate is authored. The state indexes the piece and does not
+## parent it: the caller does that.
 ## https://github.com/snackpackgames/cosmicparade/issues/53
 ## https://github.com/snackpackgames/cosmicparade/issues/77
-func place_altar(altar: Altar) -> void:
-	var hexes := Footprint.occupied(altar.shape, 0, Vector2i.ZERO, altar.anchor)
-	place(BoardPlacement.new(altar, 0, hexes))
+func place_altar(altar: PieceDefinition) -> BoardPiece:
+	var piece := BoardPiece.create(altar, self)
+	var spec := altar.carriable
+	piece.set_pose(0, Footprint.occupied(spec.shape, 0, Vector2i.ZERO, spec.anchor))
+	place(piece)
+	return piece
 
 
 ## True when the Altar's footprint has a hex on this wing and a hex off it. #53 relocates a wing
@@ -104,58 +110,58 @@ func altar_reading() -> AltarReading:
 	return AltarReading.of(altar_hexes(), shrine_zones())
 
 
-## The Altar's footprint: the first placement whose piece reads influence, or `[]` when none
+## The Altar's footprint: the first piece that has an influence reader, or `[]` when none
 ## stands. Derived on every call, so it follows the Altar when it is relocated; a stored index
 ## went stale there once. Reports and does not assert: "every realm has one" holds by the absence
 ## of an Altar stock entry, not by a guard here.
 ## https://github.com/snackpackgames/cosmicparade/pull/102
 ## https://github.com/snackpackgames/cosmicparade/issues/128
 func altar_hexes() -> Array[Vector2i]:
-	for placement in placements:
-		if placement.piece.reads_influence():
-			return placement.hexes
+	for piece in placements:
+		if piece.reader() != null:
+			return piece.hexes
 	return []
 
 
 ## The piece standing on this hex, or null. Answers for every hex of a footprint.
-func occupant_at(hex: Vector2i) -> BoardPlacement:
+func occupant_at(hex: Vector2i) -> BoardPiece:
 	return _occupants.get(hex)
 
 
-func place(placement: BoardPlacement) -> void:
-	placements.append(placement)
-	for hex in placement.hexes:
-		_occupants[hex] = placement
+func place(piece: BoardPiece) -> void:
+	placements.append(piece)
+	for hex in piece.hexes:
+		_occupants[hex] = piece
 
 
-func remove(placement: BoardPlacement) -> void:
-	placements.erase(placement)
-	for hex in placement.hexes:
-		if _occupants.get(hex) == placement:
+func remove(piece: BoardPiece) -> void:
+	placements.erase(piece)
+	for hex in piece.hexes:
+		if _occupants.get(hex) == piece:
 			_occupants.erase(hex)
 
 
 ## The pieces that lie wholly inside the given hexes.
-func placements_within(hexes: Array[Vector2i]) -> Array[BoardPlacement]:
+func placements_within(hexes: Array[Vector2i]) -> Array[BoardPiece]:
 	var wanted := _as_set(hexes)
-	var result: Array[BoardPlacement] = []
-	for placement in placements:
+	var result: Array[BoardPiece] = []
+	for piece in placements:
 		var inside := true
-		for hex in placement.hexes:
+		for hex in piece.hexes:
 			inside = inside and wanted.has(hex)
 		if inside:
-			result.append(placement)
+			result.append(piece)
 	return result
 
 
 ## The pieces that overlap the given hexes at all.
-func placements_touching(hexes: Array[Vector2i]) -> Array[BoardPlacement]:
+func placements_touching(hexes: Array[Vector2i]) -> Array[BoardPiece]:
 	var wanted := _as_set(hexes)
-	var result: Array[BoardPlacement] = []
-	for placement in placements:
-		for hex in placement.hexes:
+	var result: Array[BoardPiece] = []
+	for piece in placements:
+		for hex in piece.hexes:
 			if wanted.has(hex):
-				result.append(placement)
+				result.append(piece)
 				break
 	return result
 

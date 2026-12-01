@@ -115,13 +115,10 @@ func test_it_recovers_when_the_cursor_moves_back_onto_influence() -> void:
 
 func test_the_realm_feeds_the_probe_from_the_cursor() -> void:
 	var realm := await _realm()
-	realm.state.place(
-		BoardPlacement.new(
-			load("res://data/realm/furniture/mushroom_stool.tres"),
-			0,
-			[Vector2i(2, 0)] as Array[Vector2i]
-		)
-	)
+	var stool := BoardPiece.create(load("res://data/realm/furniture/mushroom_stool.tres"), realm.state)
+	stool.set_pose(0, [Vector2i(2, 0)] as Array[Vector2i])
+	realm.state.place(stool)
+	realm.get_node("%Pieces").add_child(stool)
 	realm.cursor.aim_at(Vector2i(2, 0))
 	assert_string_contains(realm.meld.text(), "Meld at (2,0)")
 	assert_string_contains(realm.meld.text(), "Forest")

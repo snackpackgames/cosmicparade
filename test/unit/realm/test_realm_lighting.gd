@@ -50,7 +50,7 @@ func test_emission_blooms_or_the_divine_power_is_only_flat_colour() -> void:
 	assert_lt(environment.glow_hdr_threshold, 1.0, "or nothing on the board ever reaches it")
 	# The three numbers are pinned, not merely bounded, because glow is a scene-wide effect
 	# and the board is not the only thing in reach of it: at this threshold it also blooms
-	# `FurnitureView`'s placement tints and `RefusalDisplay.MARK_COLOR`. That is accepted --
+	# each piece's ghost tints and the hex space's `RefusalMark`. That is accepted --
 	# a glowing ghost is not wrong in a realm lit by divine power -- but it is accepted at
 	# these settings, so moving them is a decision and not a tweak.
 	assert_almost_eq(environment.glow_intensity, 0.55, 0.0001)

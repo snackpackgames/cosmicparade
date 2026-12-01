@@ -54,18 +54,21 @@ var swell := Swell.new(state, balance)
 # Every coordinate the preview has touched since the carry began, so ending it puts back
 # exactly what it disturbed.
 var _touched: Dictionary = {}
-var _inventory_piece: PieceDefinition
+# The piece built for a lift from inventory, which a cancel frees.
+var _inventory_piece: BoardPiece
 # The wing in hand, kept because it is what knows which pieces it shook loose.
-var _carried_wing: CarriedWing
+var _carried_wing: Wing
+# A node built for this carry alone -- a piece from inventory or a wing just bought -- which a
+# cancel frees, since nothing was placed.
+var _built_for_carry: Node
 # DEBUG ONLY: which of WING_SHAPES the next wing Swell hands over.
 var _wing_figure := 0
 
 @onready var board: RealmBoard = $RealmBoard
 @onready var cursor: HexCursor = $HexCursor
 @onready var carry: Carry = $Carry
-@onready var view: FurnitureView = $FurnitureView
+@onready var pieces: Node3D = %Pieces
 @onready var camera: Camera3D = $Camera3D
-@onready var spill: SpillDisplay = $SpillDisplay
 @onready var requirements: RequirementList = %RequirementList
 @onready var readout: DebugReadout = $DebugReadout
 @onready var meld: MeldReadout = $MeldReadout
@@ -74,9 +77,8 @@ var _wing_figure := 0
 func _ready() -> void:
 	readout.visible = OS.is_debug_build()
 	meld.visible = OS.is_debug_build()
-	state.place_altar(ALTAR)
+	pieces.add_child(state.place_altar(ALTAR))
 	_lay_out_board()
-	carry.configure(state)
 	carry.lifted.connect(_on_lifted)
 	carry.aimed.connect(_on_aimed)
 	carry.placed.connect(_on_placed.unbind(1))
@@ -86,16 +88,19 @@ func _ready() -> void:
 	_refresh_view()
 
 
-func lift_from_inventory(piece: PieceDefinition) -> void:
+func lift_from_inventory(definition: PieceDefinition) -> void:
 	if carry.is_carrying():
 		return
-	_inventory_piece = piece
-	# A placeable with no hexes: it stands nowhere until a commit gives it some, which is the
-	# whole of "it came from stock" — the carry derives the rest from that.
+	# A piece with no hexes: it stands nowhere until a commit gives it some, which is the whole
+	# of "it came from stock" — the carry derives the rest from that. It is the ghost while held.
 	# https://github.com/snackpackgames/cosmicparade/issues/127
-	var unplaced := BoardPlacement.new(piece, 0, [] as Array[Vector2i])
-	carry.lift(CarriedPiece.new(unplaced, piece.anchor), cursor.targeted_hex)
-	_announce_if_impossible(unplaced, piece.anchor)
+	var piece := BoardPiece.create(definition, state)
+	piece.carriable().grab_offset = piece.grab_offset_at(cursor.targeted_hex)
+	pieces.add_child(piece)
+	_inventory_piece = piece
+	_built_for_carry = piece
+	carry.lift(piece.carriable(), cursor.targeted_hex, -1)
+	_announce_if_impossible(piece)
 
 
 ## Lifts a shrine from stock through the same inventory path as any piece. Inert when every
@@ -108,32 +113,36 @@ func lift_from_stock() -> void:
 
 
 ## Lifts the piece standing under the cursor, with the cursor's hex as the grab hex so the piece
-## does not jump in the hand. The occupant it finds *is* the placeable, so nothing is copied and
+## does not jump in the hand. The occupant it finds *is* the piece, so nothing is copied and
 ## whatever per-placement state it holds travels with it.
 ## https://github.com/snackpackgames/cosmicparade/issues/129
 func lift_under_cursor() -> void:
 	if carry.is_carrying():
 		return
-	var origin := state.occupant_at(cursor.targeted_hex)
-	if origin == null:
+	var occupant := state.occupant_at(cursor.targeted_hex)
+	if occupant == null:
 		return
-	var offsets := Footprint.offsets_for(origin.piece.shape)
-	var grab_offset: Vector2i = offsets[origin.hexes.find(cursor.targeted_hex)]
+	occupant.carriable().grab_offset = occupant.grab_offset_at(cursor.targeted_hex)
 	_inventory_piece = null
-	_touch_zone_of(origin)
-	carry.lift(CarriedPiece.new(origin, grab_offset), cursor.targeted_hex)
-	_announce_if_impossible(origin, grab_offset)
+	_touch_zone_of(occupant)
+	carry.lift(occupant.carriable(), cursor.targeted_hex, occupant.orientation)
+	_announce_if_impossible(occupant)
 
 
 ## Hands the player a wing to site. A wing goes through the same carry furniture does, so there
-## is no second verb here: only a different thing in hand.
+## is no second verb here: only a different thing in hand. The wing is a node from the moment it
+## is bought, and the node that lands is the one the board keeps.
 ## https://github.com/snackpackgames/cosmicparade/issues/54
 func attach_wing(shape: WingShape) -> void:
 	if carry.is_carrying():
 		return
 	_inventory_piece = null
-	_carried_wing = CarriedWing.new(shape, Vector2i.ZERO, -1)
-	carry.lift(_carried_wing, cursor.targeted_hex)
+	var wing := Wing.create_unattached(shape)
+	board.add_child(wing)
+	wing.attached.connect(_on_wing_attached, CONNECT_ONE_SHOT)
+	_carried_wing = wing
+	_built_for_carry = wing
+	carry.lift(wing.begin_carry(state, -1, cursor.targeted_hex), cursor.targeted_hex, -1)
 
 
 ## Buys the next wing Swell, which is not instantaneous: the player chooses the figure and the
@@ -171,8 +180,12 @@ func lift_wing_under_cursor() -> void:
 	for placement in state.placements_touching(wing.hexes()):
 		_touch_zone_of(placement)
 	_inventory_piece = null
-	_carried_wing = CarriedWing.new(wing.shape, cursor.targeted_hex, index)
-	carry.lift(_carried_wing, cursor.targeted_hex)
+	_carried_wing = board.wing_node(wing)
+	carry.lift(
+		_carried_wing.begin_carry(state, index, cursor.targeted_hex),
+		cursor.targeted_hex,
+		wing.steps
+	)
 	board.zones = state.zones()
 	_lay_out_board()
 	_rebuild_touched()
@@ -201,11 +214,11 @@ func take_ring() -> void:
 func empty_vessel_under_cursor() -> void:
 	if carry.is_carrying():
 		return
-	var placement := state.occupant_at(cursor.targeted_hex)
-	if placement == null or not placement.holds_offering():
+	var occupant := state.occupant_at(cursor.targeted_hex)
+	if occupant == null or occupant.vessel() == null or not occupant.vessel().holds_offering():
 		return
-	var lapsed := placement.zone()
-	placement.empty_vessel()
+	var lapsed := occupant.zone()
+	occupant.vessel().empty()
 	board.zones = state.zones()
 	board.rebuild(lapsed.coordinates())
 	_refresh_view()
@@ -275,37 +288,32 @@ func _is_target_press(event: InputEvent) -> bool:
 
 
 # The sweep is a function of the committed board, which cannot change during a carry, so it runs
-# once on lift and not per frame. The placeable is already detached, so a lifted piece's own
-# hexes count as free.
-func _announce_if_impossible(placeable: BoardPlacement, grab_offset: Vector2i) -> void:
-	var survey := PlacementRules.survey(placeable, grab_offset, state)
+# once on lift and not per frame. The piece is already detached, so a lifted piece's own hexes
+# count as free.
+func _announce_if_impossible(piece: BoardPiece) -> void:
+	var survey := PlacementRules.survey(piece, state)
 	if not survey.unsatisfiable.is_empty():
 		nothing_satisfies.emit(survey.unsatisfiable)
 
 
-func _on_lifted(carried: Carried) -> void:
+func _on_lifted(carriable: Carriable) -> void:
 	board.mark_refused([] as Array[Vector2i])
-	spill.clear()
-	var criteria: Array[CarryRequirement] = []
-	criteria.assign(carried.describe_requirements())
-	requirements.show_requirements(criteria)
+	requirements.show_requirements(carriable.describe_requirements())
 
 
+# The thing in hand draws itself, ghost and spill; this composes the board around it.
 func _on_aimed(hexes: Array[Vector2i], verdict: CarryVerdict) -> void:
 	var zones := state.zones()
-	var candidate := carry.carried.zone_at(carry.target, carry.orientation)
-	if candidate == null:
-		# A wing projects nothing, so there is no candidate zone to compose in and nothing to
-		# spill past the rim: it is ground, and the ground it would add is drawn on carry end.
-		spill.clear()
-	else:
+	var projector := _held_component(BoardPiece.PROJECTOR) as InfluenceProjector
+	# A wing projects nothing, so there is no candidate zone to compose in: it is ground, and the
+	# ground it would add is drawn on carry end.
+	var candidate: InfluenceZone = null if projector == null else projector.zone_over(hexes)
+	if candidate != null:
 		_touch(candidate.coordinates())
 		zones.append(candidate)
-		spill.show_spill(candidate, state.geometry)
 	board.zones = zones
 	_rebuild_touched()
-	view.show_placements(state.placements, zones)
-	view.show_ghost(hexes, verdict.allowed, zones)
+	_draw_pieces(zones)
 	if verdict.allowed:
 		board.mark_refused([] as Array[Vector2i])
 		requirements.mark_failing([] as Array[CarryRequirement])
@@ -315,17 +323,20 @@ func _on_aimed(hexes: Array[Vector2i], verdict: CarryVerdict) -> void:
 	_refresh_readout()
 
 
+# What a wing shook loose goes back to the player and is no longer a piece on the board.
 func _on_placed() -> void:
-	var returned: Array[PieceDefinition] = []
+	var returned: Array[BoardPiece] = []
 	if _carried_wing != null:
-		returned = _carried_wing.displaced
+		returned = _carried_wing.displaced.duplicate()
 	_on_carry_ended()
 	for piece in returned:
-		piece_returned.emit(piece)
+		piece_returned.emit(piece.definition)
+		piece.queue_free()
 
 
 func _on_carry_ended() -> void:
 	_inventory_piece = null
+	_built_for_carry = null
 	if _carried_wing != null:
 		# A wing move changes the board's extent and takes its furniture with it, so every zone
 		# may have moved; the spaces themselves are reconciled from the geometry.
@@ -336,19 +347,29 @@ func _on_carry_ended() -> void:
 	_lay_out_board()
 	_rebuild_touched()
 	_touched.clear()
-	view.clear_ghost()
 	board.mark_refused([] as Array[Vector2i])
-	spill.clear()
 	requirements.hide_requirements()
 	_refresh_view()
 
 
+# A node built for this carry alone was never placed, so it goes; a piece from inventory goes
+# back to the player.
 func _on_cancelled() -> void:
 	_unwire_wing_swell()
-	var returned := _inventory_piece
+	var returned: PieceDefinition = null
+	if _inventory_piece != null:
+		returned = _inventory_piece.definition
+	var built := _built_for_carry
 	_on_carry_ended()
+	if built != null:
+		built.queue_free()
 	if returned != null:
 		piece_returned.emit(returned)
+
+
+# The board takes the node that was carried as the one that draws the wing it became.
+func _on_wing_attached(placed: PlacedWing) -> void:
+	board.adopt_wing(_carried_wing, placed)
 
 
 # `Carry` emits `placed` only after a commit its verdict allowed, and the wing's hexes are on the
@@ -370,8 +391,8 @@ func _touch(coordinates: Array[Vector2i]) -> void:
 
 
 # A piece that projects nothing, such as an empty shrine, has no ground to rebuild.
-func _touch_zone_of(placement: BoardPlacement) -> void:
-	var zone := placement.zone()
+func _touch_zone_of(piece: BoardPiece) -> void:
+	var zone := piece.zone()
 	if zone != null:
 		_touch(zone.coordinates())
 
@@ -395,7 +416,7 @@ func _rebuild_touched() -> void:
 
 
 func _refresh_view() -> void:
-	view.show_placements(state.placements, state.zones())
+	_draw_pieces(state.zones())
 	_refresh_readout()
 	_refresh_meld()
 
@@ -424,23 +445,47 @@ func _refresh_readout() -> void:
 
 
 # The committed reading, plus the vessel in hand when there is one. The reading is shrine zones
-# only, so the candidate is filtered to vessels — a carried piece of furniture never enters it,
-# however close to the Altar it is aimed. The zone comes from the carried placeable itself, posed
-# where it is aimed now, because what is in the vessel is per-placement state rather than
-# anything the piece knows; an empty vessel from stock projects nothing and so adds nothing.
+# only, so the candidate is filtered to things with a vessel — a carried piece of furniture never
+# enters it, however close to the Altar it is aimed. The zone comes from the carried piece's own
+# projector, asked of where it is aimed now, because what is in the vessel is per-placement state
+# rather than anything the recipe knows; an empty vessel from stock projects nothing and so adds
+# nothing.
 # https://github.com/snackpackgames/cosmicparade/issues/75
 # https://github.com/snackpackgames/cosmicparade/issues/79
 # https://github.com/snackpackgames/cosmicparade/issues/129
 func _reading_for_readout() -> AltarReading:
-	var carried := carry.carried as CarriedPiece
-	if carried == null or not carried.placeable.can_hold_offering():
+	var projector := _held_component(BoardPiece.PROJECTOR) as InfluenceProjector
+	if projector == null or _held_component(BoardPiece.VESSEL) == null:
 		return state.altar_reading()
-	var aimed := carried.placeable.relocated(
-		carry.orientation, carried.hexes_at(carry.target, carry.orientation)
-	)
-	var carried_zone := aimed.zone()
+	var aimed := carry.carriable.hexes_at(carry.target, carry.orientation)
+	var carried_zone := projector.zone_over(aimed)
 	if carried_zone == null:
 		return state.altar_reading()
 	var zones := state.shrine_zones()
 	zones.append(carried_zone)
 	return AltarReading.of(state.altar_hexes(), zones)
+
+
+# One of the held thing's components, looked up by its fixed name on whatever owns the carriable,
+# or null when nothing is held or the owner has no such component. A lookup by name, never a test
+# of what the owner is (adr/0018).
+func _held_component(component_name: StringName) -> Node:
+	if not carry.is_carrying():
+		return null
+	return carry.carriable.get_parent().get_node_or_null(NodePath(component_name))
+
+
+# Every piece on the board draws itself solid over these zones, and is adopted under `Pieces` if
+# it was placed from outside. A piece that is neither on the board nor in hand -- one a wing
+# lifted off for the carry -- draws nothing, as it stands nowhere.
+func _draw_pieces(zones: Array[InfluenceZone]) -> void:
+	for piece in state.placements:
+		if piece.get_parent() != pieces:
+			if piece.get_parent() != null:
+				piece.get_parent().remove_child(piece)
+			pieces.add_child(piece)
+		piece.redraw(zones)
+	var held: Node = carry.carriable.get_parent() if carry.is_carrying() else null
+	for piece: BoardPiece in pieces.get_children():
+		if piece != held and not state.placements.has(piece):
+			piece.clear_drawing()

@@ -3,7 +3,7 @@ extends GutTest
 ## https://github.com/snackpackgames/cosmicparade/issues/53
 
 const DISC_PATH := "res://data/realm/wing_shape/disc.tres"
-# Both are legal disc anchors against a radius-5 core; see test_carried_wing.gd.
+# Both are legal disc anchors against a radius-5 core; see test_wing.gd.
 const _HOME_ANCHOR := Vector2i(7, -1)
 const _NEW_ANCHOR := Vector2i(1, 6)
 const _FAR_AWAY := Vector2i(20, 0)

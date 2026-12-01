@@ -104,6 +104,18 @@ func wing_node(placed: PlacedWing) -> Wing:
 	return _wing_nodes.get(placed)
 
 
+## Takes a node built elsewhere as the one that draws this wing: a wing bought by a Swell is a
+## node for the whole carry before it is attached, and the node that lands is the node that was
+## carried. Moved under the board if it is not there already.
+func adopt_wing(node: Wing, placed: PlacedWing) -> void:
+	if node.get_parent() != self:
+		if node.get_parent() != null:
+			node.get_parent().remove_child(node)
+		add_child(node)
+	node.configure(placed)
+	_wing_nodes[placed] = node
+
+
 func rebuild(changed_hexes: Array[Vector2i]) -> void:
 	for hex in changed_hexes:
 		var space: HexSpace = _spaces.get(hex)
