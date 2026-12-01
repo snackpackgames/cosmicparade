@@ -46,6 +46,14 @@ func test_an_empty_vessel_projects_nothing() -> void:
 	assert_null(_projector(Domain.Kind.FOREST, 2, vessel).zone_over(_at(Vector2i.ZERO)))
 
 
+func test_a_projector_from_a_missing_vessel_projects_nothing() -> void:
+	var spec := InfluenceProjectionSpec.new()
+	spec.from_vessel = true
+	var projector: InfluenceProjector = autofree(InfluenceProjector.new())
+	projector.configure(spec, null)
+	assert_null(projector.zone_over(_at(Vector2i.ZERO)))
+
+
 func test_a_fed_vessel_projects_its_offerings_domain_at_its_own_reach() -> void:
 	var vessel: Vessel = autofree(Vessel.new())
 	var projector := _projector(Domain.Kind.FOREST, 2, vessel)
@@ -105,3 +113,7 @@ func test_spill_posts_are_top_level_and_carry_no_collision() -> void:
 	for child in projector.get_children():
 		assert_false(child is CollisionObject3D)
 		assert_true((child as Node3D).top_level)
+	for coordinate in projector.spilled_hexes():
+		var expected := HexCoordinates.center_of(coordinate)
+		expected.y = InfluenceProjector.SPILL_HEIGHT * 0.5
+		assert_eq(projector._spill[coordinate].position, expected)

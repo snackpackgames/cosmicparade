@@ -17,6 +17,7 @@ const SPILL_HEIGHT := 0.25
 var _domain: Domain.Kind = Domain.Kind.FOREST
 var _reach := 1
 var _vessel: Vessel
+var _from_vessel := false
 var _spill: Dictionary = {}
 var _mesh: CylinderMesh
 var _material: StandardMaterial3D
@@ -26,6 +27,7 @@ var _material: StandardMaterial3D
 func configure(spec: InfluenceProjectionSpec, vessel: Vessel) -> void:
 	_domain = spec.domain
 	_reach = spec.reach
+	_from_vessel = spec.from_vessel
 	_vessel = vessel if spec.from_vessel else null
 
 
@@ -33,9 +35,9 @@ func configure(spec: InfluenceProjectionSpec, vessel: Vessel) -> void:
 ## so an empty entry would be miscounted as coverage.
 ## https://github.com/snackpackgames/cosmicparade/issues/37
 func zone_over(hexes: Array[Vector2i]) -> InfluenceZone:
-	if _vessel == null:
+	if not _from_vessel:
 		return InfluenceZone.project(_domain, hexes, _reach)
-	if not _vessel.holds_offering():
+	if _vessel == null or not _vessel.holds_offering():
 		return null
 	return InfluenceZone.project(_vessel.offering.domain, hexes, _reach)
 
