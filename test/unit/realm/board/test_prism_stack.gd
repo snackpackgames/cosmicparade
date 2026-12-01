@@ -84,6 +84,7 @@ func test_a_stack_drawn_not_solid_has_no_collision_shape() -> void:
 	assert_eq(_count_of(stack, MeshInstance3D), 1)
 	assert_eq(_count_of(stack, CollisionShape3D), 0)
 	_draw(stack, true)
+	await wait_frames(1)
 	assert_eq(_count_of(stack, CollisionShape3D), 1)
 
 
