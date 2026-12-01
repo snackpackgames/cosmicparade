@@ -111,5 +111,6 @@ func test_clearing_draws_nothing() -> void:
 
 
 func test_it_draws_in_board_coordinates_whatever_its_parent() -> void:
-	assert_true(PrismStack.new().top_level)
-	assert_eq(PrismStack.new().collision_mask, 0)
+	var stack: PrismStack = autofree(PrismStack.new())
+	assert_true(stack.top_level)
+	assert_eq(stack.collision_mask, 0)
