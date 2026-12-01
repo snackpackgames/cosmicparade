@@ -27,6 +27,12 @@ extends GameData
 ## https://github.com/snackpackgames/cosmicparade/issues/128
 @export var reading: InfluenceReading
 
+## The recipe `BoardPiece.create` builds from: one component child per spec present. Nothing in
+## the game reads these yet; they stand beside the old fields until the realm is cut over.
+@export var carriable: CarriableSpec
+@export var projection: InfluenceProjectionSpec
+@export var vessel: VesselSpec
+
 
 func reads_influence() -> bool:
 	return reading != null
