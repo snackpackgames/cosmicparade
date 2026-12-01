@@ -184,3 +184,33 @@ func test_a_piece_lifted_off_with_a_wing_draws_nothing_for_the_carry() -> void:
 	assert_eq(_prisms(stool).prism_count(), 0, "its ground is in hand")
 	realm.carry.cancel()
 	assert_eq(_prisms(stool).prism_count(), 1, "and it stands again when the wing comes back")
+
+
+# The sticky orientation is only for things from inventory: a piece lifted off the board keeps
+# its own. https://github.com/snackpackgames/cosmicparade/issues/56
+func test_lifting_a_placed_piece_keeps_its_own_orientation_over_the_sticky_one() -> void:
+	var realm := await _bare_realm()
+	var first := _place(realm, _stool(), [Vector2i(-2, 0)] as Array[Vector2i])
+	first.set_pose(2, first.hexes)
+	realm.cursor.aim_at(Vector2i(2, 0))
+	realm.lift_from_inventory(_stool())
+	for _step in 4:
+		realm.carry.rotate_once()
+	assert_true(realm.carry.place())
+	realm.cursor.aim_at(Vector2i(-2, 0))
+	realm.lift_under_cursor()
+	assert_eq(realm.carry.orientation, 2, "its own, not the last placed 4")
+
+
+func test_lifting_a_wing_keeps_its_own_steps_over_the_sticky_orientation() -> void:
+	var realm := await _wing_on_the_board()
+	realm.cursor.aim_at(Vector2i(-2, 0))
+	realm.lift_from_inventory(_stool())
+	realm.carry.rotate_once()
+	realm.carry.rotate_once()
+	assert_true(realm.carry.place())
+	realm.cursor.aim_at(Vector2i(7, -1))
+	realm.lift_wing_under_cursor()
+	assert_true(realm.carry.is_carrying())
+	assert_eq(realm.carry.orientation, realm.state.geometry.carried.steps, "the wing's own steps")
+	assert_eq(realm.carry.orientation, 0, "not the last placed 2")

@@ -323,12 +323,24 @@ func _on_aimed(hexes: Array[Vector2i], verdict: CarryVerdict) -> void:
 	_refresh_readout()
 
 
-# What a wing shook loose goes back to the player and is no longer a piece on the board.
+# What a wing shook loose goes back to the player and is no longer a piece on the board. The wing
+# is told it has been taken, so it never holds the freed nodes.
+#
+# A wing bought for this carry that the board never adopted is freed rather than left under the
+# board. `Carry` only places an allowed target, and the wing's verdict is the same `can_attach`
+# that `attach` checks, so this should not happen; it is a guard, not a path a test can reach
+# without contriving the geometry.
 func _on_placed() -> void:
 	var returned: Array[BoardPiece] = []
+	var unadopted: Wing = null
 	if _carried_wing != null:
 		returned = _carried_wing.displaced.duplicate()
+		_carried_wing.displaced.clear()
+		if _built_for_carry == _carried_wing and _carried_wing.wing == null:
+			unadopted = _carried_wing
 	_on_carry_ended()
+	if unadopted != null:
+		unadopted.queue_free()
 	for piece in returned:
 		piece_returned.emit(piece.definition)
 		piece.queue_free()
