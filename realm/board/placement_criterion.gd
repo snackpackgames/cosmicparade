@@ -13,7 +13,3 @@ extends CarryRequirement
 func failing_hexes(_context: PlacementContext) -> Array[Vector2i]:
 	return [] as Array[Vector2i]
 
-
-## One line of player-facing text naming the requirement.
-func describe() -> String:
-	return ""

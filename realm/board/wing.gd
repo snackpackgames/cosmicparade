@@ -139,10 +139,7 @@ func _on_detached() -> void:
 
 # The ghost has no collision, so the cursor's ray never picks it.
 func _on_held(held_hexes: Array[Vector2i], verdict: CarryVerdict) -> void:
-	var tint := StandardMaterial3D.new()
-	tint.albedo_color = BoardPiece.ALLOWED_TINT if verdict.allowed else BoardPiece.REFUSED_TINT
-	tint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_ghost().draw(held_hexes, _state.zones(), tint, false)
+	_ghost().draw_ghost(held_hexes, _state.zones(), verdict.allowed)
 
 
 ## Attaches the wing and re-places what rode on it, the same nodes moved. Hexes are never lost:

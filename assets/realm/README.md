@@ -14,7 +14,7 @@ directly: each source is opened and edited by a person, and a script turns it in
 **Authoring input. The game never instances it.** It holds two independent CSG trees, `Lid`
 and `Riser`, each a hexagonal prism standing on its top face at local y = 0. Open it in Godot,
 reshape either tree, then run `bash scripts/bake-meshes.sh` — until you do, the game looks
-exactly as it did, and `test/unit/realm/test_hex_prism_assets.gd` fails to say so.
+exactly as it did, and `test/unit/realm/board/test_hex_prism_assets.gd` fails to say so.
 
 The two trees are separate rather than one tree with two materials on purpose: a boolean union
 gives the lid a vertical rim band wearing the lid material, and the lid shader's seam band

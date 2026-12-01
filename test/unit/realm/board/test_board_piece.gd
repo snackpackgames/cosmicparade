@@ -228,10 +228,10 @@ func test_a_piece_drawn_after_being_held_is_solid_on_the_furniture_layer_again()
 func test_a_held_piece_is_tinted_by_its_verdict() -> void:
 	var piece := _piece(_definition(Footprint.Shape.SINGLE))
 	piece.carriable().hold(_at(Vector2i.ZERO), CarryVerdict.new(true))
-	assert_eq(_tint_of(piece), BoardPiece.ALLOWED_TINT)
+	assert_eq(_tint_of(piece), PrismStack.ALLOWED_TINT)
 	piece.carriable().hold(_at(Vector2i.ZERO), CarryVerdict.new(false))
 	await wait_process_frames(1)
-	assert_eq(_tint_of(piece), BoardPiece.REFUSED_TINT)
+	assert_eq(_tint_of(piece), PrismStack.REFUSED_TINT)
 
 
 func test_a_held_piece_rides_the_height_its_own_zone_will_raise() -> void:
@@ -350,3 +350,20 @@ func test_a_piece_told_to_draw_nothing_drops_its_prisms() -> void:
 	await wait_process_frames(1)
 	assert_eq(_prisms(piece).prism_count(), 0)
 	assert_eq(_prisms(piece).get_child_count(), 0, "no collision shape is left behind either")
+
+
+func test_a_piece_hands_back_the_criteria_its_recipe_named() -> void:
+	var criterion := ClearanceCriterion.new()
+	var piece := _piece(_definition(Footprint.Shape.SINGLE, [criterion] as Array[PlacementCriterion]))
+	assert_eq(piece.criteria(), [criterion] as Array[PlacementCriterion])
+
+
+func test_a_piece_with_no_carriable_is_inert_rather_than_a_crash() -> void:
+	var definition := _definition(Footprint.Shape.SINGLE)
+	definition.carriable = null
+	var piece := _piece(definition)
+	assert_null(piece.carriable())
+	assert_eq(piece.criteria().size(), 0)
+	assert_eq(piece.grab_offset_at(Vector2i(3, 3)), Vector2i.ZERO)
+	var survey := PlacementRules.survey(piece, _state())
+	assert_false(survey.placeable)

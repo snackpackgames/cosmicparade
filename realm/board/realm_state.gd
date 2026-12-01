@@ -75,8 +75,9 @@ func shrines_in_stock() -> int:
 ## https://github.com/snackpackgames/cosmicparade/issues/77
 func place_altar(altar: PieceDefinition) -> BoardPiece:
 	var piece := BoardPiece.create(altar, self)
-	var spec := altar.carriable
-	piece.set_pose(0, Footprint.occupied(spec.shape, 0, Vector2i.ZERO, spec.anchor))
+	var carriable := piece.carriable()
+	carriable.grab_offset = piece.grab_offset_at(Vector2i.ZERO)
+	piece.set_pose(0, carriable.hexes_at(Vector2i.ZERO, 0))
 	place(piece)
 	return piece
 

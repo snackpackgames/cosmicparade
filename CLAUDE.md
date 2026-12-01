@@ -122,6 +122,7 @@ Screens live under `ui/` (`ui/title/`, `ui/character_creation/`); `realm/realm.t
 | `test/` | `test/unit/` mirrors, `test/hooks/`, `test/prototypes/` | n/a |
 
 Board code lives in `realm/board/` and influence code in `realm/influence/`; the carry verb is shared in `common/carry/` (`adr/0020`).
+
 The realm board is a `Core` node plus one `Wing` node per placed wing; a hex space's position is
 measured from a frame its parent supplies (`Vector2i.ZERO` for the core, the anchor for a wing), while
 `HexSpace.hex` stays the board coordinate and lookups never see the tree (`adr/0015`).
@@ -210,7 +211,7 @@ number means nothing on its own until it is named in `project.godot`.
 - Scene files (`.tscn`) are paired with scripts (`.gd`) in the same directory or a `/scenes/` subdirectory
 - Data definitions use Godot Resources (`.tres`), logic lives in scripts. Authored resources extend the `GameData` base (`common/game_data.gd`, arriving with the first `.tres`); the Resource script stays with its system and instances live at `data/<system>/<type>/<instance>.tres`. An authored resource is a recipe; a node that stands in the scene is built from it (`adr/0020`)
 - Every script declares a `class_name`, with one documented exception: **an autoload script declares no `class_name`**, since it would collide with the singleton name
-- Test the type of the object whose behaviour varies; never reach through to ask a collaborator's type — a test on `piece` or `<something>.piece` that governs a placement is the smell. Reading authored data off a piece (`piece.criteria`) is not a type test; asking whether a node has a component (`piece.vessel()`, `piece.projector()`) is the capability question. See `documentation/adr/0018-the-board-never-asks-what-is-standing-on-it.md`
+- Test the type of the object whose behaviour varies; never reach through to ask a collaborator's type — a test on `piece` or `<something>.piece` that governs a placement is the smell. Reading authored data off a piece (`piece.criteria()`) is not a type test; asking whether a node has a component (`piece.vessel()`, `piece.projector()`) is the capability question. See `documentation/adr/0018-the-board-never-asks-what-is-standing-on-it.md`
 - Nothing draws outside its own node: a parent may instance child scenes and set their state, never build meshes for them (`adr/0019`)
 - Use full `snake_case` words for variable and parameter names — avoid cryptic abbreviations like `rr`/`rv`/`sa`/`ea`/`inst`/`def`/`rs`. Prefer `roll_range`, `rolled_value`, `stat_affix`, `effect_affix`, `instance`, `definition`, `rolled_stat`. Short loop counters (`i`, `j`) and established project-wide terms (e.g. `mod` for `StatModifier`) are fine.
 

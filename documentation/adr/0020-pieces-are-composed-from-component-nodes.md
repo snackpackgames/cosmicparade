@@ -29,8 +29,8 @@ off a definition is still not a type test.
 
 A component answers questions and emits signals; it does not write to shared state. `Carriable`
 answers `hexes_at(target, orientation)` and `verdict_at(target, orientation)` for any pose
-without moving, and emits `detached`, `held`, `committed(hexes, orientation, origin)` and `restored`.
-The owner answers: `BoardPiece` removes itself from or places itself into `RealmState`'s
+without moving, and emits `detached`, `held`, `committed(hexes, orientation, origin)` and
+`restored`. The owner answers: `BoardPiece` removes itself from or places itself into `RealmState`'s
 occupancy index, and `Wing` lifts or re-attaches itself in `RealmGeometry` and carries its
 passengers along. This keeps `Carry` and `Carriable` free of `RealmState`, and keeps placement
 surveys callable on a node that is not in the tree.
@@ -48,8 +48,8 @@ A wing is composed the same way: the `Wing` node gains a `Carriable` child built
 of need, as a deliberate exception, because the parade's tile placement and `terrain/` will
 compose them and neither should depend on `realm/`. `common/` has no dependency on `realm/`: the
 realm injects the placement context into a `CarryRule`, and `HexCursor` gets its pick mask and
-collider hook as exported settings (`pick_mask`, `hex_property`). The rest of the realm's code is split into `realm/board/` and
-`realm/influence/`.
+collider hook as exported settings (`pick_mask`, `hex_property`). The rest of the realm's code is
+split into `realm/board/` and `realm/influence/`.
 
 ## Alternatives considered
 

@@ -71,7 +71,7 @@ func _judge_piece(
 	piece.carriable().grab_offset = grab_offset
 	var occupied := piece.carriable().hexes_at(target, orientation)
 	return PlacementRules.judge(
-		occupied, piece.definition.carriable.criteria, piece.zone_over(occupied), state
+		occupied, piece.criteria(), piece.zone_over(occupied), state
 	)
 
 

@@ -331,7 +331,7 @@ func test_a_held_wing_draws_its_ghost_and_has_no_collision() -> void:
 	for child in ghost.get_children():
 		assert_false(child is CollisionShape3D, "not solid")
 	var tint := (ghost.get_child(0) as MeshInstance3D).material_override as StandardMaterial3D
-	assert_eq(tint.albedo_color, BoardPiece.REFUSED_TINT)
+	assert_eq(tint.albedo_color, PrismStack.REFUSED_TINT)
 
 
 func test_a_wing_set_down_or_restored_clears_its_ghost() -> void:

@@ -8,6 +8,8 @@ extends StaticBody3D
 
 const PRISM_HEIGHT := 0.5
 const PRISM_INSET := 0.7
+const ALLOWED_TINT := Color(0.4, 1.0, 0.5, 0.5)
+const REFUSED_TINT := Color(1.0, 0.35, 0.35, 0.5)
 
 
 func _init() -> void:
@@ -38,6 +40,14 @@ func draw(
 			shape.shape = _prism_shape()
 			shape.position = offset
 			add_child(shape)
+
+
+## The stack as a ghost: translucent, tinted by whether the pose is allowed, and not solid.
+func draw_ghost(hexes: Array[Vector2i], zones: Array[InfluenceZone], allowed: bool) -> void:
+	var tint := StandardMaterial3D.new()
+	tint.albedo_color = ALLOWED_TINT if allowed else REFUSED_TINT
+	tint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	draw(hexes, zones, tint, false)
 
 
 func clear() -> void:

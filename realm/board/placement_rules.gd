@@ -42,7 +42,9 @@ static func judge(
 ## moves it: the piece need not be in the tree.
 static func survey(piece: BoardPiece, state: RealmState) -> PlacementSurvey:
 	var carriable := piece.carriable()
-	var criteria := piece.definition.carriable.criteria
+	if carriable == null:
+		return PlacementSurvey.new(false, [] as Array[PlacementCriterion])
+	var criteria := piece.criteria()
 	var passed_somewhere: Array[bool] = []
 	passed_somewhere.resize(criteria.size())
 	passed_somewhere.fill(false)

@@ -16,8 +16,6 @@ const VESSEL := &"Vessel"
 const READER := &"InfluenceReader"
 
 const FURNITURE_LAYER := 2
-const ALLOWED_TINT := Color(0.4, 1.0, 0.5, 0.5)
-const REFUSED_TINT := Color(1.0, 0.35, 0.35, 0.5)
 
 const SCENE_PATH := "res://realm/board/board_piece.tscn"
 
@@ -31,6 +29,8 @@ var hexes: Array[Vector2i] = []
 var _state: RealmState
 # The recipe's anchor, kept at construction so nothing reads the spec back afterwards.
 var _anchor := Vector2i.ZERO
+# The recipe's placement criteria, kept for the same reason.
+var _criteria: Array[PlacementCriterion] = []
 
 
 ## Not added to the tree: every answer works without it. The vessel is built before the
@@ -52,8 +52,9 @@ static func create(piece_definition: PieceDefinition, state: RealmState) -> Boar
 	var spec := piece_definition.carriable
 	if spec != null:
 		piece._anchor = spec.anchor
+		piece._criteria = spec.criteria
 		var carriable_node := Carriable.new()
-		var rules: Array[CarryRule] = [SitingRule.new(state, spec.criteria, piece)]
+		var rules: Array[CarryRule] = [SitingRule.new(state, piece._criteria, piece)]
 		carriable_node.configure(Footprint.offsets_for(spec.shape), spec.orientation_count, rules)
 		piece._add_component(carriable_node, CARRIABLE)
 		carriable_node.detached.connect(piece._on_detached)
@@ -105,12 +106,17 @@ func set_pose(new_orientation: int, new_hexes: Array[Vector2i]) -> void:
 	hexes = new_hexes
 
 
+## The gates the recipe puts on where this piece may stand; empty for a piece with no carriable.
+func criteria() -> Array[PlacementCriterion]:
+	return _criteria
+
+
 ## Where on its own footprint the piece is taken hold of: the shape offset standing on `hex`, or
-## the recipe's anchor for a piece that is not on the board.
+## the recipe's anchor for a piece that is not on the board (or has no footprint to index).
 ## https://github.com/snackpackgames/cosmicparade/issues/131
 func grab_offset_at(hex: Vector2i) -> Vector2i:
 	var index := hexes.find(hex)
-	if index == -1:
+	if index == -1 or carriable() == null:
 		return _anchor
 	return carriable().offsets[index]
 
@@ -151,15 +157,12 @@ func _on_detached() -> void:
 # The ghost has no collision, so the cursor's ray never picks it, and it stands at the height
 # the board will have with its own zone on it.
 func _on_held(held_hexes: Array[Vector2i], verdict: CarryVerdict) -> void:
-	var tint := StandardMaterial3D.new()
-	tint.albedo_color = ALLOWED_TINT if verdict.allowed else REFUSED_TINT
-	tint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	var zones := _state.zones()
 	var own := zone_over(held_hexes)
 	if own != null:
 		zones.append(own)
 	_prism_stack().collision_layer = 0
-	_prism_stack().draw(held_hexes, zones, tint, false)
+	_prism_stack().draw_ghost(held_hexes, zones, verdict.allowed)
 	var projector_node := projector()
 	if projector_node != null:
 		projector_node.show_spill(held_hexes, _state.geometry)

@@ -120,7 +120,7 @@ func lift_under_cursor() -> void:
 	if carry.is_carrying():
 		return
 	var occupant := state.occupant_at(cursor.targeted_hex)
-	if occupant == null:
+	if occupant == null or occupant.carriable() == null:
 		return
 	occupant.carriable().grab_offset = occupant.grab_offset_at(cursor.targeted_hex)
 	_inventory_piece = null
