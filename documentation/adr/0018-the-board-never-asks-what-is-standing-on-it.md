@@ -4,6 +4,10 @@ The realm board decides behaviour from the components a piece carries, not from 
 piece it is. This records the rule that keeps type tests out of the board, which the placement
 seam map settled ([#126](https://github.com/snackpackgames/cosmicparade/issues/126)).
 
+**Amended by `adr/0020`:** pieces are now component nodes, so "read the slot" becomes "ask
+whether the node has the component" (`piece.vessel()`, `piece.projector()`). The criterion is
+unchanged.
+
 [#104](https://github.com/snackpackgames/cosmicparade/issues/104) found three sites in `realm/`
 that asked what a **piece** is in order to decide something about a **placement**. All three were
 wrong for the same reason: the behaviour that varies belongs to the object that varies, and

@@ -4,7 +4,7 @@
 # Takes `assets/realm/hex_prism_source.tscn`, the scene a maintainer opens to reshape a hex,
 # and writes `assets/realm/hex_lid.res` and `assets/realm/hex_riser.res` beside it. Run this
 # after changing the shape; until you do, the game looks exactly as it did and
-# `test/unit/realm/test_hex_prism_assets.gd` fails to say so.
+# `test/unit/realm/board/test_hex_prism_assets.gd` fails to say so.
 #
 # Unlike `bake-materials.sh`, this bake records no hash. Material Maker is not in CI, so a hash
 # is the only thing that can notice a stale texture bake. Godot *is* in CI and CSG bakes

@@ -153,7 +153,7 @@ bash scripts/bake-meshes.sh
 
 Unlike the texture bakes, **this one is checked by re-baking rather than by a hash.** Material
 Maker is not in CI, so a recorded hash is all a `.ptex` can be compared against. Godot is in CI
-and CSG bakes headlessly, so `test/unit/realm/test_hex_prism_assets.gd` re-bakes the source and
+and CSG bakes headlessly, so `test/unit/realm/board/test_hex_prism_assets.gd` re-bakes the source and
 compares the vertex arrays — which also catches a hand-edited `.res` and a bake run against a
 different Godot build, not just a moved source. Nothing extra to install.
 
@@ -171,7 +171,7 @@ looks identical until the bake is re-run** — so re-run it in the same change:
 bash scripts/bake-materials.sh assets/realm/cobble.ptex
 ```
 
-`test/unit/realm/test_cobble_assets.gd` and `test_ground_assets.gd` compare each graph against
+`test/unit/realm/board/test_cobble_assets.gd` and `test_ground_assets.gd` compare each graph against
 the hash recorded beside it and fail if the two have drifted apart, which is the only moment
 anyone needs telling.
 
