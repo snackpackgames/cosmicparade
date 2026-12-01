@@ -75,7 +75,7 @@ func test_a_refused_siting_marks_the_whole_figure_and_no_requirement() -> void:
 	var carried := CarriedWing.new(_disc(), Vector2i.ZERO, -1)
 	var verdict := carried.verdict_at(Vector2i(20, 0), 0, parts[1])
 	assert_eq(verdict.failing_hexes, carried.hexes_at(Vector2i(20, 0), 0))
-	assert_eq(verdict.failing_criteria, [])
+	assert_eq(verdict.failing_requirements, [])
 
 
 func test_a_wing_carries_the_furniture_standing_wholly_on_it() -> void:

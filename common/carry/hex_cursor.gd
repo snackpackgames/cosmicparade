@@ -1,14 +1,18 @@
 class_name HexCursor
 extends Node3D
 ## The one targeted hex the carry verb reads. A mouse warps it with a raycast against
-## `realm_space`; a gamepad or keyboard steps it to the neighbour nearest the pushed direction.
+## `pick_mask`; a gamepad or keyboard steps it to the neighbour nearest the pushed direction.
 ## Nothing downstream knows which device moved it.
 ## https://github.com/snackpackgames/cosmicparade/issues/54
 
 signal targeted_hex_changed(hex: Vector2i)
 
-const REALM_SPACE_MASK := 1
 const RAY_LENGTH := 200.0
+
+## The physics layers the pointer ray looks at. The default is bit 1, `realm_space`.
+@export var pick_mask := 1
+## The collider property that holds the hex it stands for; a collider without it is no hex.
+@export var hex_property := &"hex"
 
 var targeted_hex := Vector2i.ZERO
 
@@ -45,16 +49,17 @@ static func nearest_direction(push: Vector2) -> Vector2i:
 	return best
 
 
-## The hex under a screen point, or null. The mask is `realm_space` alone, so a piece standing
-## on a hex does not shadow it; what stands there is `RealmState.occupant_at()`'s business.
+## The hex under a screen point, or null. The realm's mask is `realm_space` alone, so a piece
+## standing on a hex does not shadow it; what stands there is the realm state's
+## business.
 func hex_under_pointer(camera: Camera3D, screen_point: Vector2) -> Variant:
 	var origin := camera.project_ray_origin(screen_point)
 	var query := PhysicsRayQueryParameters3D.create(
 		origin, origin + camera.project_ray_normal(screen_point) * RAY_LENGTH
 	)
-	query.collision_mask = REALM_SPACE_MASK
+	query.collision_mask = pick_mask
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
 		return null
 	var collider: Object = hit["collider"]
-	return collider.get("hex") if collider is HexSpace else null
+	return collider.get(hex_property) if hex_property in collider else null

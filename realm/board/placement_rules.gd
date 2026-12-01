@@ -15,16 +15,16 @@ static func verdict(
 	target: Vector2i,
 	grab_offset: Vector2i,
 	state: RealmState
-) -> PlacementVerdict:
+) -> CarryVerdict:
 	var piece := placeable.piece
 	var occupied := Footprint.occupied(piece.shape, orientation, target, grab_offset)
 	var unsited := _unsited(occupied, state)
 	if not unsited.is_empty():
-		return PlacementVerdict.new(false, unsited)
+		return CarryVerdict.new(false, unsited)
 	var context := _context_for(placeable, orientation, occupied, state)
 
 	var failing_hexes: Dictionary = {}
-	var failing_criteria: Array[PlacementCriterion] = []
+	var failing_criteria: Array[CarryRequirement] = []
 	for criterion in piece.criteria:
 		var hexes := criterion.failing_hexes(context)
 		if hexes.is_empty():
@@ -34,7 +34,7 @@ static func verdict(
 			failing_hexes[hex] = true
 	var marked: Array[Vector2i] = []
 	marked.assign(failing_hexes.keys())
-	return PlacementVerdict.new(failing_criteria.is_empty(), marked, failing_criteria)
+	return CarryVerdict.new(failing_criteria.is_empty(), marked, failing_criteria)
 
 
 ## One sweep over every board hex and all six orientations, run on lift. Records which criteria

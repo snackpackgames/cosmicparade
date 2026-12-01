@@ -22,8 +22,8 @@ func own_orientation() -> int:
 	return -1
 
 
-func verdict_at(_target: Vector2i, _orientation: int, _state: RealmState) -> PlacementVerdict:
-	return PlacementVerdict.new(false)
+func verdict_at(_target: Vector2i, _orientation: int, _state: RealmState) -> CarryVerdict:
+	return CarryVerdict.new(false)
 
 
 func zone_at(_target: Vector2i, _orientation: int) -> InfluenceZone:

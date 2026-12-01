@@ -6,7 +6,7 @@ extends Node
 ## https://github.com/snackpackgames/cosmicparade/issues/54
 
 signal lifted(carried: Carried)
-signal aimed(hexes: Array[Vector2i], verdict: PlacementVerdict)
+signal aimed(hexes: Array[Vector2i], verdict: CarryVerdict)
 signal placed(hexes: Array[Vector2i])
 signal cancelled
 
@@ -15,7 +15,7 @@ var orientation := 0
 var target := Vector2i.ZERO
 
 var _state: RealmState
-var _verdict: PlacementVerdict
+var _verdict: CarryVerdict
 # Carry state, never board state: where a piece from inventory arrives.
 # https://github.com/snackpackgames/cosmicparade/issues/56
 var _last_placed_orientation := 0
@@ -29,7 +29,7 @@ func is_carrying() -> bool:
 	return carried != null
 
 
-func verdict() -> PlacementVerdict:
+func verdict() -> CarryVerdict:
 	return _verdict
 
 

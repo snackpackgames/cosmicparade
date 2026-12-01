@@ -286,10 +286,12 @@ func _announce_if_impossible(placeable: BoardPlacement, grab_offset: Vector2i) -
 func _on_lifted(carried: Carried) -> void:
 	board.mark_refused([] as Array[Vector2i])
 	spill.clear()
-	requirements.show_requirements(carried.describe_requirements())
+	var criteria: Array[CarryRequirement] = []
+	criteria.assign(carried.describe_requirements())
+	requirements.show_requirements(criteria)
 
 
-func _on_aimed(hexes: Array[Vector2i], verdict: PlacementVerdict) -> void:
+func _on_aimed(hexes: Array[Vector2i], verdict: CarryVerdict) -> void:
 	var zones := state.zones()
 	var candidate := carry.carried.zone_at(carry.target, carry.orientation)
 	if candidate == null:
@@ -306,10 +308,10 @@ func _on_aimed(hexes: Array[Vector2i], verdict: PlacementVerdict) -> void:
 	view.show_ghost(hexes, verdict.allowed, zones)
 	if verdict.allowed:
 		board.mark_refused([] as Array[Vector2i])
-		requirements.mark_failing([] as Array[PlacementCriterion])
+		requirements.mark_failing([] as Array[CarryRequirement])
 	else:
 		board.mark_refused(verdict.failing_hexes)
-		requirements.mark_failing(verdict.failing_criteria)
+		requirements.mark_failing(verdict.failing_requirements)
 	_refresh_readout()
 
 

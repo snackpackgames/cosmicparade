@@ -41,7 +41,7 @@ func own_orientation() -> int:
 	return placeable.orientation if _stands_on_the_board() else -1
 
 
-func verdict_at(target: Vector2i, orientation: int, state: RealmState) -> PlacementVerdict:
+func verdict_at(target: Vector2i, orientation: int, state: RealmState) -> CarryVerdict:
 	return PlacementRules.verdict(placeable, orientation, target, grab_offset, state)
 
 

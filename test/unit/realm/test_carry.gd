@@ -112,7 +112,7 @@ func test_a_straight_three_can_shift_one_hex_along_its_own_axis() -> void:
 	carry.aim(Vector2i(1, 0))
 	# A siting refusal carries no failing criteria, so any criterion failing here proves the
 	# footprint cleared siting: it did not collide with its own old hexes.
-	assert_false(carry.verdict().failing_criteria.is_empty(), "it must not collide with itself")
+	assert_false(carry.verdict().failing_requirements.is_empty(), "it must not collide with itself")
 
 
 func test_rotating_in_place_does_not_collide_with_itself() -> void:

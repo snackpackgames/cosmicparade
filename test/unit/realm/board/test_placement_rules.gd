@@ -60,7 +60,7 @@ func test_an_unencumbered_piece_is_allowed_on_an_empty_board() -> void:
 	)
 	assert_true(verdict.allowed)
 	assert_eq(verdict.failing_hexes, [] as Array[Vector2i])
-	assert_eq(verdict.failing_criteria, [] as Array[PlacementCriterion])
+	assert_eq(verdict.failing_requirements, [] as Array[CarryRequirement])
 
 
 # Review Focus 1: occupied hexes are board hexes by definition.
@@ -72,7 +72,7 @@ func test_a_footprint_hanging_off_the_board_is_refused() -> void:
 	assert_false(verdict.allowed)
 	assert_true(verdict.failing_hexes.has(Vector2i(4, 0)), "the hex in the void is marked")
 	assert_eq(
-		verdict.failing_criteria, [] as Array[PlacementCriterion],
+		verdict.failing_requirements, [] as Array[CarryRequirement],
 		"no criterion is named for a siting failure"
 	)
 
@@ -101,8 +101,8 @@ func test_a_failing_criterion_is_named_and_its_hexes_are_marked() -> void:
 	)
 	assert_false(verdict.allowed)
 	assert_eq(verdict.failing_hexes.size(), 3, "every hex of the footprint is short")
-	assert_eq(verdict.failing_criteria.size(), 1)
-	assert_eq(verdict.failing_criteria[0].describe(), "Forest >= 2")
+	assert_eq(verdict.failing_requirements.size(), 1)
+	assert_eq(verdict.failing_requirements[0].describe(), "Forest >= 2")
 
 
 func test_a_criterion_reads_the_board_as_it_will_be_with_the_piece_on_it() -> void:
@@ -146,7 +146,7 @@ func test_several_failing_criteria_are_all_named_at_once() -> void:
 	height.min_depth = 2
 	piece.criteria = [influence, height] as Array[PlacementCriterion]
 	var verdict := PlacementRules.verdict(_unplaced(piece), 0, Vector2i.ZERO, Vector2i.ZERO, _state())
-	assert_eq(verdict.failing_criteria.size(), 2)
+	assert_eq(verdict.failing_requirements.size(), 2)
 
 
 # Review Focus 2, the fed half.

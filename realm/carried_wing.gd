@@ -50,13 +50,13 @@ func own_orientation() -> int:
 	return -1 if origin_index < 0 else _origin_steps
 
 
-func verdict_at(target: Vector2i, orientation: int, state: RealmState) -> PlacementVerdict:
+func verdict_at(target: Vector2i, orientation: int, state: RealmState) -> CarryVerdict:
 	if state.geometry.can_attach(shape, orientation, _anchor_at(target, orientation)):
-		return PlacementVerdict.new(true)
+		return CarryVerdict.new(true)
 	# The whole figure is what is wrong with the siting, and a wing has no criteria, so the
 	# requirement list has nothing to mark.
 	# https://github.com/snackpackgames/cosmicparade/issues/62
-	return PlacementVerdict.new(false, hexes_at(target, orientation))
+	return CarryVerdict.new(false, hexes_at(target, orientation))
 
 
 ## Takes the wing off the board with everything standing wholly on it. A piece straddling the

@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://u60i0oi8y74s" path="res://realm/realm.gd" id="1_realm"]
 [ext_resource type="PackedScene" path="res://realm/board/realm_board.tscn" id="2_board"]
-[ext_resource type="Script" uid="uid://ch0f2tnen7uc0" path="res://realm/hex_cursor.gd" id="3_cursor"]
+[ext_resource type="Script" uid="uid://ch0f2tnen7uc0" path="res://common/carry/hex_cursor.gd" id="3_cursor"]
 [ext_resource type="Script" uid="uid://d0ck3kj7ayc8v" path="res://realm/carry.gd" id="4_carry"]
 [ext_resource type="Script" uid="uid://d15pt65120sls" path="res://realm/furniture_view.gd" id="5_view"]
 [ext_resource type="Script" uid="uid://dtdb2rq37xkon" path="res://realm/spill_display.gd" id="7_spill"]

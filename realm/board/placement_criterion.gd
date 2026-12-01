@@ -1,5 +1,5 @@
 class_name PlacementCriterion
-extends GameData
+extends CarryRequirement
 ## One gate a piece puts on where it may be placed. The five concrete criteria — height, level
 ## footprint, domain influence count, clearance, board position — are the whole vocabulary; a
 ## sixth is a design change, not a feature. Every criterion must pass on every hex of the

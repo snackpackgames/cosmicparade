@@ -55,6 +55,7 @@ func test_stepping_moves_one_hex_at_a_time() -> void:
 
 func test_the_pointer_ray_hits_realm_space_only() -> void:
 	var cursor: HexCursor = add_child_autofree(HexCursor.new())
+	cursor.pick_mask = 1
 	var board: RealmBoard = add_child_autofree(BOARD_SCENE.instantiate())
 	board.set_layout([Vector2i.ZERO] as Array[Vector2i], [] as Array[PlacedWing], null)
 	var camera: Camera3D = add_child_autofree(Camera3D.new())
@@ -70,6 +71,7 @@ func test_the_pointer_ray_hits_realm_space_only() -> void:
 ## wing-local coordinate leaking through the physics round-trip.
 func test_the_pointer_ray_over_a_wing_hex_returns_its_board_coordinate() -> void:
 	var cursor: HexCursor = add_child_autofree(HexCursor.new())
+	cursor.pick_mask = 1
 	var board: RealmBoard = add_child_autofree(BOARD_SCENE.instantiate())
 	var wing := PlacedWing.new(
 		preload("res://data/realm/wing_shape/triangle.tres"), 0, Vector2i(5, -1)
@@ -83,3 +85,19 @@ func test_the_pointer_ray_over_a_wing_hex_returns_its_board_coordinate() -> void
 	await wait_physics_frames(2)
 	var viewport_center := camera.get_viewport().get_visible_rect().size / 2.0
 	assert_eq(cursor.hex_under_pointer(camera, viewport_center), target)
+
+
+func test_a_collider_without_the_hex_property_is_no_hex() -> void:
+	var cursor: HexCursor = add_child_autofree(HexCursor.new())
+	cursor.pick_mask = 1
+	var body: StaticBody3D = add_child_autofree(StaticBody3D.new())
+	body.collision_layer = 1
+	var collision := CollisionShape3D.new()
+	collision.shape = BoxShape3D.new()
+	body.add_child(collision)
+	var camera: Camera3D = add_child_autofree(Camera3D.new())
+	camera.position = Vector3(0, 5, 0)
+	camera.rotation_degrees = Vector3(-90, 0, 0)
+	await wait_physics_frames(2)
+	var viewport_center := camera.get_viewport().get_visible_rect().size / 2.0
+	assert_null(cursor.hex_under_pointer(camera, viewport_center))
