@@ -101,3 +101,16 @@ func test_a_collider_without_the_hex_property_is_no_hex() -> void:
 	await wait_physics_frames(2)
 	var viewport_center := camera.get_viewport().get_visible_rect().size / 2.0
 	assert_null(cursor.hex_under_pointer(camera, viewport_center))
+
+
+func test_a_pointer_ray_masked_off_the_hexes_layer_returns_null() -> void:
+	var cursor: HexCursor = add_child_autofree(HexCursor.new())
+	cursor.pick_mask = 2
+	var board: RealmBoard = add_child_autofree(BOARD_SCENE.instantiate())
+	board.set_layout([Vector2i.ZERO] as Array[Vector2i], [] as Array[PlacedWing], null)
+	var camera: Camera3D = add_child_autofree(Camera3D.new())
+	camera.position = Vector3(0, 5, 0)
+	camera.rotation_degrees = Vector3(-90, 0, 0)
+	await wait_physics_frames(2)
+	var viewport_center := camera.get_viewport().get_visible_rect().size / 2.0
+	assert_null(cursor.hex_under_pointer(camera, viewport_center))

@@ -100,3 +100,18 @@ func test_orientation_wraps_and_six_steps_is_a_full_turn() -> void:
 		Footprint.occupied(Footprint.Shape.BEND, -1, Vector2i.ZERO, Vector2i.ZERO),
 		Footprint.occupied(Footprint.Shape.BEND, 5, Vector2i.ZERO, Vector2i.ZERO)
 	)
+
+
+## `Carriable` repeats this pivot formula in `common/`; the two must never drift apart.
+func test_a_carriable_with_the_same_shape_and_grab_agrees_at_every_orientation() -> void:
+	var shape := Footprint.Shape.BEND
+	var grab := Vector2i(1, 0)
+	var carriable: Carriable = autofree(Carriable.new())
+	carriable.configure(Footprint.offsets_for(shape), 6, [] as Array[CarryRule])
+	carriable.grab_offset = grab
+	for orientation in 6:
+		assert_eq(
+			carriable.hexes_at(Vector2i(3, -2), orientation),
+			Footprint.occupied(shape, orientation, Vector2i(3, -2), grab),
+			"orientation %d" % orientation
+		)

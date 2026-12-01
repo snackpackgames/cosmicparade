@@ -94,3 +94,12 @@ func test_lift_hold_and_restore_only_announce() -> void:
 	assert_signal_emit_count(carriable, "restored", 1)
 	assert_signal_not_emitted(carriable, "committed")
 	assert_eq(carriable.offsets, [Vector2i(0, 0), Vector2i(1, 0)] as Array[Vector2i])
+
+
+func test_the_pivot_at_a_turned_orientation_has_literal_hexes_and_origin() -> void:
+	var carriable := _carriable([Vector2i(0, 0), Vector2i(1, 0)] as Array[Vector2i])
+	carriable.grab_offset = Vector2i(1, 0)
+	assert_eq(
+		carriable.hexes_at(Vector2i(3, 0), 1), [Vector2i(2, 1), Vector2i(3, 0)] as Array[Vector2i]
+	)
+	assert_eq(carriable.origin_at(Vector2i(3, 0), 1), Vector2i(2, 1))
