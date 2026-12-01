@@ -1,7 +1,7 @@
 class_name ZoneSource
 extends GameData
 ## The component that answers what a board piece projects over the hexes it occupies. A piece
-## carries at most one, in `BoardPiece.zone_source`. Every method here is a default an override
+## carries at most one, in `PieceDefinition.zone_source`. Every method here is a default an override
 ## replaces, and each is answered by the component about itself, never type-tested from outside.
 ## https://github.com/snackpackgames/cosmicparade/issues/127
 ## https://github.com/snackpackgames/cosmicparade/issues/135

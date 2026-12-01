@@ -19,7 +19,7 @@ func _stool_at(hex: Vector2i) -> BoardPlacement:
 
 
 # A placeable awaiting a target: no hexes, because it stands nowhere yet.
-func _unplaced(piece: BoardPiece) -> BoardPlacement:
+func _unplaced(piece: PieceDefinition) -> BoardPlacement:
 	return BoardPlacement.new(piece, 0, [] as Array[Vector2i])
 
 

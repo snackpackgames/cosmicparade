@@ -13,16 +13,16 @@ func _piece(domain: Domain.Kind, radius: int) -> Furniture:
 	return piece
 
 
-func test_a_bare_board_piece_projects_nothing() -> void:
+func test_a_bare_piece_definition_projects_nothing() -> void:
 	# https://github.com/snackpackgames/cosmicparade/issues/77 — the Altar projects no
 	# domain, no radius, and nothing for #37's tally. Null, not an empty zone.
-	var piece := BoardPiece.new()
+	var piece := PieceDefinition.new()
 	assert_null(piece.zone_source)
 	assert_false(piece.reads_influence())
 
 
 func test_a_piece_reads_influence_when_it_carries_a_reading() -> void:
-	var piece := BoardPiece.new()
+	var piece := PieceDefinition.new()
 	piece.reading = InfluenceReading.new()
 	assert_true(piece.reads_influence())
 
@@ -34,5 +34,5 @@ func test_furniture_projects_its_authored_domain_at_its_authored_radius() -> voi
 	assert_eq(zone.hex_count(), 19)
 
 
-func test_furniture_is_a_board_piece() -> void:
-	assert_true(_piece(Domain.Kind.FOREST, 1) is BoardPiece)
+func test_furniture_is_a_piece_definition() -> void:
+	assert_true(_piece(Domain.Kind.FOREST, 1) is PieceDefinition)

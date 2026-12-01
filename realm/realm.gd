@@ -25,7 +25,7 @@ extends Node3D
 ## are the seams those will attach to.
 ## https://github.com/snackpackgames/cosmicparade/issues/85
 
-signal piece_returned(piece: BoardPiece)
+signal piece_returned(piece: PieceDefinition)
 ## Emitted on lifting a piece whose requirements nothing on the realm satisfies. Not a refusal:
 ## the lift still happens.
 ## https://github.com/snackpackgames/cosmicparade/issues/62
@@ -54,7 +54,7 @@ var swell := Swell.new(state, balance)
 # Every coordinate the preview has touched since the carry began, so ending it puts back
 # exactly what it disturbed.
 var _touched: Dictionary = {}
-var _inventory_piece: BoardPiece
+var _inventory_piece: PieceDefinition
 # The wing in hand, kept because it is what knows which pieces it shook loose.
 var _carried_wing: CarriedWing
 # DEBUG ONLY: which of WING_SHAPES the next wing Swell hands over.
@@ -86,7 +86,7 @@ func _ready() -> void:
 	_refresh_view()
 
 
-func lift_from_inventory(piece: BoardPiece) -> void:
+func lift_from_inventory(piece: PieceDefinition) -> void:
 	if carry.is_carrying():
 		return
 	_inventory_piece = piece
@@ -314,7 +314,7 @@ func _on_aimed(hexes: Array[Vector2i], verdict: PlacementVerdict) -> void:
 
 
 func _on_placed() -> void:
-	var returned: Array[BoardPiece] = []
+	var returned: Array[PieceDefinition] = []
 	if _carried_wing != null:
 		returned = _carried_wing.displaced
 	_on_carry_ended()

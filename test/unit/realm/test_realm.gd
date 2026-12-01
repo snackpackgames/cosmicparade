@@ -456,7 +456,7 @@ func test_a_wing_the_altar_is_standing_across_is_not_lifted() -> void:
 	# furniture back to the player, and the Altar has no destination, so this is a second
 	# named cause on the refusal a disconnecting lift already earns.
 	var realm := await _wing_on_the_board()
-	var altar: BoardPiece = Realm.ALTAR
+	var altar: PieceDefinition = Realm.ALTAR
 	realm.state.remove(realm.state.occupant_at(Vector2i.ZERO))
 	realm.state.place(BoardPlacement.new(
 		altar, 0,
@@ -474,7 +474,7 @@ func test_a_wing_the_altar_is_standing_across_is_not_lifted() -> void:
 func test_carrying_the_altar_clear_frees_the_wing_again() -> void:
 	# Nothing is permanently pinned: the recourse is always available.
 	var realm := await _wing_on_the_board()
-	var altar: BoardPiece = Realm.ALTAR
+	var altar: PieceDefinition = Realm.ALTAR
 	realm.state.remove(realm.state.occupant_at(Vector2i.ZERO))
 	realm.state.place(BoardPlacement.new(
 		altar, 0,
@@ -511,7 +511,7 @@ func test_a_wing_carrying_the_whole_altar_is_still_lifted() -> void:
 	# https://github.com/snackpackgames/cosmicparade/issues/53 relocates a wing with its
 	# contents, so an Altar wholly aboard travels rather than pinning it.
 	var realm := await _wing_on_the_board()
-	var altar: BoardPiece = Realm.ALTAR
+	var altar: PieceDefinition = Realm.ALTAR
 	realm.state.remove(realm.state.occupant_at(Vector2i.ZERO))
 	realm.state.place(BoardPlacement.new(
 		altar, 0,

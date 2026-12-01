@@ -42,7 +42,7 @@ func test_a_placement_asks_its_piece_what_to_project() -> void:
 
 
 func test_a_placement_of_a_piece_that_projects_nothing_has_no_zone() -> void:
-	var placement := BoardPlacement.new(BoardPiece.new(), 0, [Vector2i.ZERO] as Array[Vector2i])
+	var placement := BoardPlacement.new(PieceDefinition.new(), 0, [Vector2i.ZERO] as Array[Vector2i])
 	assert_null(placement.zone())
 
 
@@ -50,7 +50,7 @@ func test_the_state_omits_a_placement_that_projects_nothing() -> void:
 	# https://github.com/snackpackgames/cosmicparade/issues/75 — a null zone is absent
 	# from the tally, not a zero entry in it.
 	var state := RealmState.new(RealmGeometry.new())
-	state.place(BoardPlacement.new(BoardPiece.new(), 0, [Vector2i.ZERO] as Array[Vector2i]))
+	state.place(BoardPlacement.new(PieceDefinition.new(), 0, [Vector2i.ZERO] as Array[Vector2i]))
 	state.place(
 		BoardPlacement.new(_single(Domain.Kind.GALE, 1), 0, [Vector2i(2, 0)] as Array[Vector2i])
 	)
@@ -59,7 +59,7 @@ func test_the_state_omits_a_placement_that_projects_nothing() -> void:
 
 func test_a_placement_whose_piece_has_no_zone_source_projects_null() -> void:
 	# https://github.com/snackpackgames/cosmicparade/issues/37 — null, never an empty zone.
-	var placement := BoardPlacement.new(BoardPiece.new(), 0, [Vector2i.ZERO] as Array[Vector2i])
+	var placement := BoardPlacement.new(PieceDefinition.new(), 0, [Vector2i.ZERO] as Array[Vector2i])
 	assert_null(placement.zone())
 
 
@@ -99,7 +99,7 @@ func test_relocating_carries_the_vessel_and_its_contents() -> void:
 
 func test_a_placement_whose_piece_has_no_zone_source_holds_no_vessel() -> void:
 	var placement := BoardPlacement.new(
-		BoardPiece.new(), 0, [Vector2i.ZERO] as Array[Vector2i]
+		PieceDefinition.new(), 0, [Vector2i.ZERO] as Array[Vector2i]
 	)
 	assert_false(placement.can_hold_offering())
 	assert_false(placement.holds_offering())

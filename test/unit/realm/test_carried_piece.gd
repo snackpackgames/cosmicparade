@@ -11,7 +11,7 @@ func _bench() -> Furniture:
 
 
 # A placeable built for an inventory lift: no hexes, because it stands nowhere yet.
-func _unplaced(piece: BoardPiece) -> BoardPlacement:
+func _unplaced(piece: PieceDefinition) -> BoardPlacement:
 	return BoardPlacement.new(piece, 0, [] as Array[Vector2i])
 
 
@@ -104,13 +104,13 @@ func test_a_piece_that_projects_nothing_is_judged_without_a_zone() -> void:
 	# nothing, so there is no candidate zone to judge it against. Not a refusal.
 	var state := RealmState.new(RealmGeometry.new())
 	var verdict := PlacementRules.verdict(
-		_unplaced(BoardPiece.new()), 0, Vector2i.ZERO, Vector2i.ZERO, state
+		_unplaced(PieceDefinition.new()), 0, Vector2i.ZERO, Vector2i.ZERO, state
 	)
 	assert_true(verdict.allowed)
 
 
 func test_carrying_a_piece_that_projects_nothing_aims_a_null_zone() -> void:
-	var carried := CarriedPiece.new(_unplaced(BoardPiece.new()), Vector2i.ZERO)
+	var carried := CarriedPiece.new(_unplaced(PieceDefinition.new()), Vector2i.ZERO)
 	assert_null(carried.zone_at(Vector2i.ZERO, 0))
 
 

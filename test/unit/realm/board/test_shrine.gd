@@ -16,7 +16,7 @@ func test_a_shrine_is_one_hex_with_no_criteria() -> void:
 	assert_eq((shrine.zone_source as OfferingVessel).reach, 2)
 
 
-func test_a_shrine_is_a_board_piece() -> void:
+func test_a_shrine_is_a_piece_definition() -> void:
 	# One piece supertype over furniture, shrines and the Altar alike.
 	# https://github.com/snackpackgames/cosmicparade/issues/74
-	assert_true(_authored() is BoardPiece)
+	assert_true(_authored() is PieceDefinition)

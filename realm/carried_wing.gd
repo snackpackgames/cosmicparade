@@ -16,7 +16,7 @@ var grab_offset: Vector2i
 var origin_index: int
 ## The pieces lifted off because they straddled the seam, in the order they were found. Returning
 ## them costs nothing: https://github.com/snackpackgames/cosmicparade/issues/53
-var displaced: Array[BoardPiece] = []
+var displaced: Array[PieceDefinition] = []
 
 var _origin_anchor := Vector2i.ZERO
 var _origin_steps := 0

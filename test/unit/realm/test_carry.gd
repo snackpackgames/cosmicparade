@@ -19,7 +19,7 @@ func _altar() -> Altar:
 
 
 # A placeable built for an inventory lift: no hexes, because it stands nowhere yet.
-func _unplaced(piece: BoardPiece) -> BoardPlacement:
+func _unplaced(piece: PieceDefinition) -> BoardPlacement:
 	return BoardPlacement.new(piece, 0, [] as Array[Vector2i])
 
 

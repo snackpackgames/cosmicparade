@@ -7,7 +7,7 @@ extends RefCounted
 ## https://github.com/snackpackgames/cosmicparade/issues/56
 ## https://github.com/snackpackgames/cosmicparade/issues/74
 
-var piece: BoardPiece
+var piece: PieceDefinition
 var orientation: int
 var hexes: Array[Vector2i]
 
@@ -17,7 +17,7 @@ var _source: ZoneSource
 
 
 func _init(
-	board_piece: BoardPiece,
+	board_piece: PieceDefinition,
 	piece_orientation: int,
 	occupied: Array[Vector2i],
 	source: ZoneSource = null

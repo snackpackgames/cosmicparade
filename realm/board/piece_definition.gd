@@ -1,4 +1,4 @@
-class_name BoardPiece
+class_name PieceDefinition
 extends GameData
 ## One authored thing that stands on the realm board: the footprint it occupies, the hex it
 ## arrives under, and the gates on where it may be placed. Furniture, shrines and the Altar are
