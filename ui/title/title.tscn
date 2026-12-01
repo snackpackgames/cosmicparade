@@ -1,6 +1,11 @@
-[gd_scene load_steps=2 format=3 uid="uid://cr5ojxk2thwgi"]
+[gd_scene load_steps=5 format=3 uid="uid://cr5ojxk2thwgi"]
 
 [ext_resource type="Script" uid="uid://05a857vgpidt" path="res://ui/title/title.gd" id="1_title"]
+[ext_resource type="FontFile" uid="uid://b12vbipcfmqfo" path="res://assets/ui/fonts/modak.ttf" id="2_modak"]
+[ext_resource type="Shader" uid="uid://c4sx7dajlph7y" path="res://ui/title/title_lava.gdshader" id="3_lava"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_lava"]
+shader = ExtResource("3_lava")
 
 [node name="Title" type="Control"]
 layout_mode = 3
@@ -21,8 +26,17 @@ grow_vertical = 2
 alignment = 1
 
 [node name="GameName" type="Label" parent="Layout"]
+material = SubResource("ShaderMaterial_lava")
 layout_mode = 2
-theme_override_font_sizes/font_size = 64
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_colors/font_shadow_color = Color(1, 0.35, 0.96, 1)
+theme_override_constants/outline_size = 10
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 0
+theme_override_constants/shadow_outline_size = 36
+theme_override_fonts/font = ExtResource("2_modak")
+theme_override_font_sizes/font_size = 112
 text = "Cosmic Parade"
 horizontal_alignment = 1
 
