@@ -304,3 +304,18 @@ func test_the_frame_does_not_move_a_space_vertically() -> void:
 			Vector2i(5, -1))
 	space.set_depth(3)
 	assert_almost_eq(space.position.y, Elevation.height_for_depth(3), 0.0001)
+
+
+func test_a_fresh_space_shows_no_refusal() -> void:
+	var space := _space(Vector2i.ZERO, 0)
+	assert_false(space.is_refused())
+	assert_false((space.get_node("RefusalMark") as Node3D).visible)
+
+
+func test_a_refusal_mark_is_never_written_to_a_save_but_returns_after() -> void:
+	var space := _space(Vector2i.ZERO, 1)
+	space.show_refusal(true)
+	space._clear_generated_state()
+	assert_false(space.is_refused(), "a showing mark must not reach disk")
+	space._restore_generated_state()
+	assert_true(space.is_refused(), "and the viewport looks the same after the save")

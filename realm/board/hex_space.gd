@@ -37,10 +37,12 @@ var _top_height := 0.0
 var _depth := 0
 var _lid_material: Material
 var _riser_material: Material
+var _refused_before_save := false
 
 @onready var _lid: MeshInstance3D = %Lid
 @onready var _riser: MeshInstance3D = %Riser
 @onready var _collision_shape: CollisionShape3D = %CollisionShape3D
+@onready var _refusal_mark: MeshInstance3D = %RefusalMark
 
 
 ## Draws a flat hex, in the board's materials, when `hex_space.tscn` is itself the scene being
@@ -109,6 +111,18 @@ func top_height() -> float:
 	return _top_height
 
 
+## PLACEHOLDER GEOMETRY. A flat slab on this hex's own top face, shown while a refused target
+## fails on this hex. The hex draws its own mark, so no other node reaches over it. The mark
+## carries no collision, so it never shadows the cursor's ray. How a refusal looks is art
+## direction. https://github.com/snackpackgames/cosmicparade/issues/62
+func show_refusal(refused: bool) -> void:
+	_refusal_mark.visible = refused
+
+
+func is_refused() -> bool:
+	return _refusal_mark.visible
+
+
 ## Drops everything this node generates, so a scene save writes the empty body the `.tscn`
 ## declares rather than a snapshot of one depth.
 ##
@@ -120,6 +134,9 @@ func _clear_generated_state() -> void:
 	_collision_shape.shape = null
 	position.y = 0.0
 	_riser.scale.y = 1.0
+	# Runtime state: a save must not write a refusal that happened to be showing.
+	_refused_before_save = _refusal_mark.visible
+	_refusal_mark.visible = false
 
 
 ## Puts back what `_clear_generated_state` dropped, at the depth this space already had, so the
@@ -128,3 +145,4 @@ func _restore_generated_state() -> void:
 	_lid.material_override = _lid_material
 	_riser.material_override = _riser_material
 	set_depth(_depth)
+	_refusal_mark.visible = _refused_before_save

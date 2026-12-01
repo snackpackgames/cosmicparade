@@ -111,6 +111,21 @@ func rebuild(changed_hexes: Array[Vector2i]) -> void:
 			space.set_depth(Elevation.depth_at(hex, zones))
 
 
+## Shows the refusal mark on exactly these hexes and hides it everywhere else. Hexes with no
+## space are skipped. https://github.com/snackpackgames/cosmicparade/issues/62
+func mark_refused(hexes: Array[Vector2i]) -> void:
+	for hex: Vector2i in _spaces:
+		_spaces[hex].show_refusal(hexes.has(hex))
+
+
+func refused_hexes() -> Array[Vector2i]:
+	var hexes: Array[Vector2i] = []
+	for hex: Vector2i in _spaces:
+		if _spaces[hex].is_refused():
+			hexes.append(hex)
+	return hexes
+
+
 func hex_space(hex: Vector2i) -> HexSpace:
 	return _spaces.get(hex)
 

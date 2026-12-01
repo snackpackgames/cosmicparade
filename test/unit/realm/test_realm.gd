@@ -193,7 +193,7 @@ func test_the_realm_scene_is_still_not_the_main_scene() -> void:
 func test_the_board_says_nothing_until_a_target_fails() -> void:
 	var realm := await _bare_realm()
 	realm.lift_from_inventory(_stool())
-	assert_eq(realm.refusal.marked_hexes(), [] as Array[Vector2i])
+	assert_eq(realm.board.refused_hexes(), [] as Array[Vector2i])
 	assert_eq(realm.requirements.lines(), [])
 
 
@@ -201,7 +201,7 @@ func test_a_refusal_marks_the_hexes_and_the_requirements_at_once() -> void:
 	var realm := await _bare_realm()
 	realm.lift_from_inventory(_bench())
 	realm.carry.aim(Vector2i.ZERO)
-	assert_eq(realm.refusal.marked_hexes().size(), 3)
+	assert_eq(realm.board.refused_hexes().size(), 3)
 	assert_eq(realm.requirements.failing_lines(), ["Forest >= 2"])
 
 
@@ -210,7 +210,7 @@ func test_both_channels_clear_when_the_carry_ends() -> void:
 	realm.lift_from_inventory(_bench())
 	realm.carry.aim(Vector2i.ZERO)
 	realm.carry.cancel()
-	assert_eq(realm.refusal.marked_hexes(), [] as Array[Vector2i])
+	assert_eq(realm.board.refused_hexes(), [] as Array[Vector2i])
 	assert_eq(realm.requirements.lines(), [])
 
 
@@ -221,7 +221,7 @@ func test_carrying_over_the_rim_draws_the_spill_without_refusing_the_placement()
 	realm.carry.aim(Vector2i(3, -1))
 	assert_true(realm.carry.verdict().allowed)
 	assert_eq(realm.spill.spilled_hexes().size(), 2)
-	assert_eq(realm.refusal.marked_hexes(), [] as Array[Vector2i])
+	assert_eq(realm.board.refused_hexes(), [] as Array[Vector2i])
 
 
 func test_lifting_an_unplaceable_piece_announces_the_requirement_nothing_satisfies() -> void:

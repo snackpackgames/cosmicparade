@@ -5,7 +5,6 @@
 [ext_resource type="Script" uid="uid://ch0f2tnen7uc0" path="res://realm/hex_cursor.gd" id="3_cursor"]
 [ext_resource type="Script" uid="uid://d0ck3kj7ayc8v" path="res://realm/carry.gd" id="4_carry"]
 [ext_resource type="Script" uid="uid://d15pt65120sls" path="res://realm/furniture_view.gd" id="5_view"]
-[ext_resource type="Script" uid="uid://h7n233dv71hx" path="res://realm/refusal_display.gd" id="6_refusal"]
 [ext_resource type="Script" uid="uid://dtdb2rq37xkon" path="res://realm/spill_display.gd" id="7_spill"]
 [ext_resource type="Script" uid="uid://cushggibhvyjb" path="res://realm/requirement_list.gd" id="8_list"]
 [ext_resource type="Script" uid="uid://bb2j64h1fep07" path="res://realm/debug_readout.gd" id="9_readout"]
@@ -35,9 +34,6 @@ script = ExtResource("4_carry")
 
 [node name="FurnitureView" type="Node3D" parent="." unique_id=1063481449]
 script = ExtResource("5_view")
-
-[node name="RefusalDisplay" type="Node3D" parent="." unique_id=645352438]
-script = ExtResource("6_refusal")
 
 [node name="SpillDisplay" type="Node3D" parent="." unique_id=1532602176]
 script = ExtResource("7_spill")

@@ -65,7 +65,6 @@ var _wing_figure := 0
 @onready var carry: Carry = $Carry
 @onready var view: FurnitureView = $FurnitureView
 @onready var camera: Camera3D = $Camera3D
-@onready var refusal: RefusalDisplay = $RefusalDisplay
 @onready var spill: SpillDisplay = $SpillDisplay
 @onready var requirements: RequirementList = %RequirementList
 @onready var readout: DebugReadout = $DebugReadout
@@ -285,7 +284,7 @@ func _announce_if_impossible(placeable: BoardPlacement, grab_offset: Vector2i) -
 
 
 func _on_lifted(carried: Carried) -> void:
-	refusal.clear()
+	board.mark_refused([] as Array[Vector2i])
 	spill.clear()
 	requirements.show_requirements(carried.describe_requirements())
 
@@ -306,10 +305,10 @@ func _on_aimed(hexes: Array[Vector2i], verdict: PlacementVerdict) -> void:
 	view.show_placements(state.placements, zones)
 	view.show_ghost(hexes, verdict.allowed, zones)
 	if verdict.allowed:
-		refusal.clear()
+		board.mark_refused([] as Array[Vector2i])
 		requirements.mark_failing([] as Array[PlacementCriterion])
 	else:
-		refusal.mark(verdict.failing_hexes, zones)
+		board.mark_refused(verdict.failing_hexes)
 		requirements.mark_failing(verdict.failing_criteria)
 	_refresh_readout()
 
@@ -336,7 +335,7 @@ func _on_carry_ended() -> void:
 	_rebuild_touched()
 	_touched.clear()
 	view.clear_ghost()
-	refusal.clear()
+	board.mark_refused([] as Array[Vector2i])
 	spill.clear()
 	requirements.hide_requirements()
 	_refresh_view()

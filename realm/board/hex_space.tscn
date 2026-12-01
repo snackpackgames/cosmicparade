@@ -1,8 +1,20 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://realm/board/hex_space.gd" id="1_hex"]
 [ext_resource type="ArrayMesh" path="res://assets/realm/hex_lid.res" id="2_lid"]
 [ext_resource type="ArrayMesh" path="res://assets/realm/hex_riser.res" id="3_riser"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_mark"]
+top_radius = 0.8
+bottom_radius = 0.8
+height = 0.04
+radial_segments = 6
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mark"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.25, 0.25, 0.6)
 
 [node name="HexSpace" type="StaticBody3D"]
 collision_layer = 1
@@ -19,3 +31,10 @@ mesh = ExtResource("3_riser")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 unique_name_in_owner = true
+
+[node name="RefusalMark" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+visible = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+mesh = SubResource("CylinderMesh_mark")
+material_override = SubResource("StandardMaterial3D_mark")

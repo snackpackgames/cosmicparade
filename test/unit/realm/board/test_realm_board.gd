@@ -466,3 +466,43 @@ func test_a_lone_hex_is_built_no_differently_from_one_with_six_neighbours() -> v
 
 func _mesh_of(board: RealmBoard, hex: Vector2i, face: String) -> Mesh:
 	return (board.hex_space(hex).get_node(face) as MeshInstance3D).mesh
+
+
+func test_a_fresh_board_marks_nothing() -> void:
+	var board := _board([] as Array[InfluenceZone])
+	assert_eq(board.refused_hexes(), [] as Array[Vector2i])
+
+
+func test_marking_shows_exactly_the_hexes_it_was_given() -> void:
+	var board := _board([] as Array[InfluenceZone])
+	board.mark_refused([Vector2i.ZERO, Vector2i(1, 0)] as Array[Vector2i])
+	var marked := board.refused_hexes()
+	marked.sort()
+	assert_eq(marked, [Vector2i.ZERO, Vector2i(1, 0)] as Array[Vector2i])
+
+
+func test_marking_again_replaces_the_previous_marks() -> void:
+	var board := _board([] as Array[InfluenceZone])
+	board.mark_refused([Vector2i.ZERO] as Array[Vector2i])
+	board.mark_refused([Vector2i(1, 0)] as Array[Vector2i])
+	assert_eq(board.refused_hexes(), [Vector2i(1, 0)] as Array[Vector2i])
+
+
+func test_marking_nothing_removes_every_mark() -> void:
+	var board := _board([] as Array[InfluenceZone])
+	board.mark_refused([Vector2i.ZERO] as Array[Vector2i])
+	board.mark_refused([] as Array[Vector2i])
+	assert_eq(board.refused_hexes(), [] as Array[Vector2i])
+
+
+func test_a_mark_is_not_solid_so_it_never_shadows_the_cursor_ray() -> void:
+	var board := _board([] as Array[InfluenceZone])
+	var mark := board.hex_space(Vector2i.ZERO).get_node("RefusalMark")
+	assert_true(mark is MeshInstance3D)
+	assert_eq(mark.find_children("*", "CollisionShape3D", true, false).size(), 0)
+
+
+func test_refusing_an_off_board_hex_marks_nothing_and_does_not_fail() -> void:
+	var board := _board([] as Array[InfluenceZone])
+	board.mark_refused([Vector2i(0, 0), Vector2i(9, 9)] as Array[Vector2i])
+	assert_eq(board.refused_hexes(), [Vector2i(0, 0)] as Array[Vector2i])
