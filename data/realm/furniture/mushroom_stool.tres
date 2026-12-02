@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="Furniture" format=3 uid="uid://dn5cmslp0saoh"]
 
 [ext_resource type="Script" uid="uid://desvi7d7hew3l" path="res://realm/board/furniture.gd" id="1_furniture"]
+[ext_resource type="Script" uid="uid://cucffmrh2ds5w" path="res://realm/board/placement_criterion.gd" id="1_owi5p"]
 [ext_resource type="Script" uid="uid://cupi7roidvn7y" path="res://realm/board/carriable_spec.gd" id="5_carry"]
 [ext_resource type="Script" uid="uid://d16du5xv2335n" path="res://realm/influence/influence_projection_spec.gd" id="9_proj"]
 

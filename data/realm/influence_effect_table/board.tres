@@ -2,14 +2,14 @@
 
 [ext_resource type="Script" uid="uid://vt58kugd5ui5" path="res://realm/influence/influence_effect_table.gd" id="1_table"]
 [ext_resource type="Script" uid="uid://densptul4bl6o" path="res://realm/influence/influence_effect_entry.gd" id="2_entry"]
-[ext_resource type="Resource" path="res://data/realm/influence_effect/fused_placeholder.tres" id="3_fused"]
-[ext_resource type="Resource" path="res://data/realm/influence_effect/forest.tres" id="4_forest"]
-[ext_resource type="Resource" path="res://data/realm/influence_effect/grassland.tres" id="5_grassland"]
-[ext_resource type="Resource" path="res://data/realm/influence_effect/wetland.tres" id="6_wetland"]
-[ext_resource type="Resource" path="res://data/realm/influence_effect/stone.tres" id="7_stone"]
-[ext_resource type="Resource" path="res://data/realm/influence_effect/flame.tres" id="8_flame"]
-[ext_resource type="Resource" path="res://data/realm/influence_effect/gale.tres" id="9_gale"]
-[ext_resource type="Resource" path="res://data/realm/influence_effect/ceiling.tres" id="10_ceiling"]
+[ext_resource type="Resource" uid="uid://6r35ugcvm4q5" path="res://data/realm/influence_effect/fused_placeholder.tres" id="3_fused"]
+[ext_resource type="Resource" uid="uid://ddrsbtpsm7qdy" path="res://data/realm/influence_effect/forest.tres" id="4_forest"]
+[ext_resource type="Resource" uid="uid://cptay2clonkrb" path="res://data/realm/influence_effect/grassland.tres" id="5_grassland"]
+[ext_resource type="Resource" uid="uid://c8v0jnevbfvq6" path="res://data/realm/influence_effect/wetland.tres" id="6_wetland"]
+[ext_resource type="Resource" uid="uid://csl4m5s3oywfk" path="res://data/realm/influence_effect/stone.tres" id="7_stone"]
+[ext_resource type="Resource" uid="uid://c6psi16mvxvn5" path="res://data/realm/influence_effect/flame.tres" id="8_flame"]
+[ext_resource type="Resource" uid="uid://c8i6v171j2ngk" path="res://data/realm/influence_effect/gale.tres" id="9_gale"]
+[ext_resource type="Resource" uid="uid://bapynqdbvg0cr" path="res://data/realm/influence_effect/ceiling.tres" id="10_ceiling"]
 
 [sub_resource type="Resource" id="Entry_fused"]
 script = ExtResource("2_entry")
