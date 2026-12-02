@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="WingShape" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="WingShape" format=3 uid="uid://c31bq6f5p8cgl"]
 
 [ext_resource type="Script" uid="uid://cyxrqpfpfenf6" path="res://realm/board/wing_shape.gd" id="1_shape"]
 
