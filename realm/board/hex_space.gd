@@ -1,0 +1,148 @@
+@tool
+class_name HexSpace
+extends StaticBody3D
+## A single hex space: two authored faces standing from its own top face down to the board base.
+##
+## Authored as `hex_space.tscn`, so the three children and the `realm_space` layer are in the
+## scene tree where the inspector can show them, rather than assembled in `configure`.
+## https://github.com/snackpackgames/cosmicparade/issues/148
+##
+## **The geometry is art, not code.** `Lid` and `Riser` carry meshes baked from
+## `assets/realm/hex_prism_source.tscn` by `scripts/bake-meshes.sh`. A hex used to write its own
+## 54 vertices through two `SurfaceTool`s, which meant reshaping it took GDScript and getting
+## the winding right by hand -- and it was wrong for months without a test noticing (#150).
+## https://github.com/snackpackgames/cosmicparade/issues/165
+##
+## **A hex's height is a transform.** Both faces sit at this body's origin, so one move on the
+## body carries the lid, the riser and the collision prism together, and `Riser.scale.y` is the
+## only other thing the runtime touches. Nothing authored encodes a height, so the rule that a
+## hex's height follows the influence on it (`adr/0014`) is untouched by the art.
+##
+## `@tool` so `RealmBoard`'s editor preview can build these
+## (https://github.com/snackpackgames/cosmicparade/issues/146). It is load-bearing: the three
+## `@onready` references below are only assigned if the editor runs `_ready`.
+##
+## Opening this scene on its own draws a flat hex, so there is something to look at.
+
+const BASE_Y := -2.0
+## How tall the authored riser is, so its scale is a ratio and not a bare length. A nominal unit
+## on purpose: making it 2.0 to give depth 0 a scale of exactly 1 would put the board's base
+## thickness into a committed mesh, which is the same kind of silent second source of truth that
+## `HexCoordinates.CIRCUMRADIUS` exists to avoid for hex size.
+const RISER_HEIGHT := 1.0
+
+var hex: Vector2i
+
+var _top_height := 0.0
+var _depth := 0
+var _lid_material: Material
+var _riser_material: Material
+var _refused_before_save := false
+
+@onready var _lid: MeshInstance3D = %Lid
+@onready var _riser: MeshInstance3D = %Riser
+@onready var _collision_shape: CollisionShape3D = %CollisionShape3D
+@onready var _refusal_mark: MeshInstance3D = %RefusalMark
+
+
+## Draws a flat hex, in the board's materials, when `hex_space.tscn` is itself the scene being
+## edited. A hex on a board is never the edited scene -- `realm.tscn` is -- so the board stays
+## the only thing that configures its own spaces.
+## https://github.com/snackpackgames/cosmicparade/issues/148
+func _ready() -> void:
+	if Engine.is_editor_hint() and get_tree().edited_scene_root == self:
+		configure(Vector2i.ZERO, BoardMaterial.create_lid(), BoardMaterial.create_riser(),
+				Vector2i.ZERO)
+		set_depth(0)
+
+
+## Keeps generated state out of any scene file that holds this node. Godot sends these two
+## notifications around an editor save for this purpose.
+func _notification(what: int) -> void:
+	if not Engine.is_editor_hint():
+		return
+	if what == NOTIFICATION_EDITOR_PRE_SAVE:
+		_clear_generated_state()
+	elif what == NOTIFICATION_EDITOR_POST_SAVE:
+		_restore_generated_state()
+
+
+## Dressed per node rather than with a `material_override` on one mesh: a weathered lid and a
+## cut riser are two different materials, and two nodes say so in the scene tree where a single
+## mesh's surface indices could only say it in code.
+## https://github.com/snackpackgames/cosmicparade/issues/165
+##
+## **x and z are measured from `frame`, y is not.** A wing groups its spaces under one node, so a
+## space sits at its offset from the wing's anchor and the wing carries it the rest of the way;
+## `Vector2i.ZERO` is the identity, a space with no frame. Height follows the influence on a hex
+## (`adr/0014`), not its wing, so `set_depth` stays absolute. `hex` stays the board coordinate
+## whatever the frame: `HexCursor` reads it off the collider, and a wing-local offset there would
+## be the second coordinate space `adr/0015` forbids.
+func configure(space_hex: Vector2i, lid: Material, riser: Material, frame: Vector2i) -> void:
+	hex = space_hex
+	var offset := HexCoordinates.center_of(space_hex) - HexCoordinates.center_of(frame)
+	position.x = offset.x
+	position.z = offset.z
+	_lid_material = lid
+	_riser_material = riser
+	_lid.material_override = lid
+	_riser.material_override = riser
+
+
+## Both of the two numbers a depth decides. The body rises to the hex's top face, carrying both
+## faces and the prism with it, and the wall stretches to reach `BASE_Y` from there.
+func set_depth(depth: int) -> void:
+	_depth = depth
+	_top_height = Elevation.height_for_depth(depth)
+	position.y = _top_height
+	_riser.scale.y = (_top_height - BASE_Y) / RISER_HEIGHT
+	var shape := ConvexPolygonShape3D.new()
+	var points := PackedVector3Array()
+	# Built in the body's own space, and the body stands at the hex's top face, so the top ring
+	# is at local zero and the base is however far `BASE_Y` is from there.
+	for offset in HexCoordinates.corner_offsets():
+		points.append(offset)
+		points.append(offset + Vector3(0.0, BASE_Y - _top_height, 0.0))
+	shape.points = points
+	_collision_shape.shape = shape
+
+
+func top_height() -> float:
+	return _top_height
+
+
+## PLACEHOLDER GEOMETRY. A flat slab on this hex's own top face, shown while a refused target
+## fails on this hex. The hex draws its own mark, so no other node reaches over it. The mark
+## carries no collision, so it never shadows the cursor's ray. How a refusal looks is art
+## direction. https://github.com/snackpackgames/cosmicparade/issues/62
+func show_refusal(refused: bool) -> void:
+	_refusal_mark.visible = refused
+
+
+func is_refused() -> bool:
+	return _refusal_mark.visible
+
+
+## Drops everything this node generates, so a scene save writes the empty body the `.tscn`
+## declares rather than a snapshot of one depth.
+##
+## The two meshes are deliberately left alone. They are authored resources now, and wiping them
+## would write an empty body over the art -- the opposite of the bug this guards against.
+func _clear_generated_state() -> void:
+	_lid.material_override = null
+	_riser.material_override = null
+	_collision_shape.shape = null
+	position.y = 0.0
+	_riser.scale.y = 1.0
+	# Runtime state: a save must not write a refusal that happened to be showing.
+	_refused_before_save = _refusal_mark.visible
+	_refusal_mark.visible = false
+
+
+## Puts back what `_clear_generated_state` dropped, at the depth this space already had, so the
+## viewport looks the same after a save as before it.
+func _restore_generated_state() -> void:
+	_lid.material_override = _lid_material
+	_riser.material_override = _riser_material
+	set_depth(_depth)
+	_refusal_mark.visible = _refused_before_save

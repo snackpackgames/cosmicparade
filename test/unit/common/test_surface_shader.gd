@@ -18,9 +18,9 @@ extends GutTest
 const SAMPLER_INCLUDE := "res://common/surface_sampler.gdshaderinc"
 const MAPS_INCLUDE := "res://common/surface_maps.gdshaderinc"
 const EMISSION_INCLUDE := "res://common/surface_emission.gdshaderinc"
-const SEAM_INCLUDE := "res://realm/hex_seam.gdshaderinc"
-const LID := "res://realm/lid_surface.gdshader"
-const RISER := "res://realm/riser_surface.gdshader"
+const SEAM_INCLUDE := "res://realm/board/hex_seam.gdshaderinc"
+const LID := "res://realm/board/lid_surface.gdshader"
+const RISER := "res://realm/board/riser_surface.gdshader"
 ## Which include declares which uniforms, and which shaders are allowed to include it.
 const INCLUDES := {
 	SAMPLER_INCLUDE:

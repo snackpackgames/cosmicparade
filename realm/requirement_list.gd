@@ -9,8 +9,8 @@ extends Control
 const FAILING_COLOR := Color(1.0, 0.4, 0.4)
 const FAILING_PREFIX := "! "
 
-var _criteria: Array[PlacementCriterion] = []
-var _failing: Array[PlacementCriterion] = []
+var _criteria: Array[CarryRequirement] = []
+var _failing: Array[CarryRequirement] = []
 var _box: VBoxContainer
 
 
@@ -18,13 +18,13 @@ func _ready() -> void:
 	_ensure_box()
 
 
-func show_requirements(criteria: Array[PlacementCriterion]) -> void:
+func show_requirements(criteria: Array[CarryRequirement]) -> void:
 	_criteria = criteria.duplicate()
 	_failing = []
 	_rebuild()
 
 
-func mark_failing(criteria: Array[PlacementCriterion]) -> void:
+func mark_failing(criteria: Array[CarryRequirement]) -> void:
 	_failing = criteria.duplicate()
 	_rebuild()
 

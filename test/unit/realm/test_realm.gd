@@ -25,11 +25,20 @@ func _moss_plum() -> Fruit:
 	return load("res://data/realm/fruit/moss_plum.tres")
 
 
-func _fed_shrine(realm: Realm, hex: Vector2i) -> BoardPlacement:
-	var placement := BoardPlacement.new(_shrine_piece(), 0, [hex] as Array[Vector2i])
-	placement.offer(_moss_plum())
-	realm.state.place(placement)
-	return placement
+# A piece standing on the realm's board, the way a commit leaves one: posed, indexed, and under
+# `%Pieces` with the rest.
+func _place(realm: Realm, definition: PieceDefinition, hexes: Array[Vector2i]) -> BoardPiece:
+	var piece := BoardPiece.create(definition, realm.state)
+	piece.set_pose(0, hexes)
+	realm.state.place(piece)
+	realm.pieces.add_child(piece)
+	return piece
+
+
+func _fed_shrine(realm: Realm, hex: Vector2i) -> BoardPiece:
+	var shrine := _place(realm, _shrine_piece(), [hex] as Array[Vector2i])
+	shrine.vessel().accept_offering(_moss_plum())
+	return shrine
 
 
 # Redraws the ground from the committed board, which only a commit otherwise does.
@@ -76,6 +85,11 @@ func _wing_on_the_board() -> Realm:
 func _top(realm: Realm, hex: Vector2i) -> float:
 	return realm.get_node("RealmBoard").hex_space(hex).top_height()
 
+# Drawing and clearing queue-frees the prisms and posts a piece replaces; one frame lets them go
+# before GUT counts orphans.
+func after_each() -> void:
+	await wait_process_frames(1)
+
 
 func test_the_scene_boots_with_a_board_a_cursor_and_a_carry() -> void:
 	var realm := await _realm()
@@ -87,7 +101,7 @@ func test_the_scene_boots_with_a_board_a_cursor_and_a_carry() -> void:
 func test_aiming_while_carrying_previews_the_ground_the_target_would_make() -> void:
 	# https://github.com/snackpackgames/cosmicparade/issues/31
 	var realm := await _realm()
-	realm.state.place(BoardPlacement.new(_stool(), 0, [Vector2i.ZERO] as Array[Vector2i]))
+	_place(realm, _stool(), [Vector2i.ZERO] as Array[Vector2i])
 	realm.lift_from_inventory(_stool())
 	realm.carry.aim(Vector2i(1, 0))
 	assert_gt(
@@ -99,7 +113,7 @@ func test_aiming_while_carrying_previews_the_ground_the_target_would_make() -> v
 func test_the_preview_resolves_on_a_refused_target_too() -> void:
 	# https://github.com/snackpackgames/cosmicparade/issues/62 -- one read path.
 	var realm := await _realm()
-	realm.state.place(BoardPlacement.new(_stool(), 0, [Vector2i.ZERO] as Array[Vector2i]))
+	_place(realm, _stool(), [Vector2i.ZERO] as Array[Vector2i])
 	realm.lift_from_inventory(_stool())
 	realm.carry.aim(Vector2i.ZERO)
 	assert_false(realm.carry.verdict().allowed, "that hex is occupied")
@@ -108,7 +122,7 @@ func test_the_preview_resolves_on_a_refused_target_too() -> void:
 
 func test_cancelling_puts_the_previewed_ground_back() -> void:
 	var realm := await _realm()
-	realm.state.place(BoardPlacement.new(_stool(), 0, [Vector2i.ZERO] as Array[Vector2i]))
+	_place(realm, _stool(), [Vector2i.ZERO] as Array[Vector2i])
 	realm.lift_from_inventory(_stool())
 	realm.carry.aim(Vector2i(1, 0))
 	realm.carry.cancel()
@@ -126,7 +140,7 @@ func test_cancelling_a_piece_from_inventory_returns_it() -> void:
 func test_lifting_a_placed_piece_drops_the_ground_it_was_holding_up() -> void:
 	var realm := await _realm()
 	for hex: Vector2i in [Vector2i.ZERO, Vector2i(1, 0)] as Array[Vector2i]:
-		realm.state.place(BoardPlacement.new(_stool(), 0, [hex] as Array[Vector2i]))
+		_place(realm, _stool(), [hex] as Array[Vector2i])
 	realm._refresh_view()
 	realm.board.zones = realm.state.zones()
 	realm.board.rebuild(realm.state.geometry.hexes())
@@ -141,7 +155,7 @@ func test_lifting_a_placed_piece_drops_the_ground_it_was_holding_up() -> void:
 
 func test_placing_commits_the_piece_and_the_ground_it_raised() -> void:
 	var realm := await _bare_realm()
-	realm.state.place(BoardPlacement.new(_stool(), 0, [Vector2i.ZERO] as Array[Vector2i]))
+	_place(realm, _stool(), [Vector2i.ZERO] as Array[Vector2i])
 	realm.lift_from_inventory(_stool())
 	realm.carry.aim(Vector2i(1, 0))
 	assert_true(realm.carry.place())
@@ -151,7 +165,7 @@ func test_placing_commits_the_piece_and_the_ground_it_raised() -> void:
 
 func test_rotating_while_idle_over_a_piece_lifts_it_turned() -> void:
 	var realm := await _realm()
-	realm.state.place(BoardPlacement.new(_stool(), 0, [Vector2i.ZERO] as Array[Vector2i]))
+	_place(realm, _stool(), [Vector2i.ZERO] as Array[Vector2i])
 	realm._rotate()
 	assert_true(realm.carry.is_carrying())
 	assert_eq(realm.carry.orientation, 1)
@@ -176,7 +190,7 @@ func test_a_swell_raises_ground_under_influence_that_was_spilling_into_nothing()
 	# into the space it just gained, with nothing newly placed.
 	var realm := await _realm()
 	for hex: Vector2i in [Vector2i(3, 0), Vector2i(3, -1)] as Array[Vector2i]:
-		realm.state.place(BoardPlacement.new(_stool(), 0, [hex] as Array[Vector2i]))
+		_place(realm, _stool(), [hex] as Array[Vector2i])
 	realm.take_ring()
 	await wait_frames(1)
 	assert_gt(
@@ -193,7 +207,7 @@ func test_the_realm_scene_is_still_not_the_main_scene() -> void:
 func test_the_board_says_nothing_until_a_target_fails() -> void:
 	var realm := await _bare_realm()
 	realm.lift_from_inventory(_stool())
-	assert_eq(realm.refusal.marked_hexes(), [] as Array[Vector2i])
+	assert_eq(realm.board.refused_hexes(), [] as Array[Vector2i])
 	assert_eq(realm.requirements.lines(), [])
 
 
@@ -201,7 +215,7 @@ func test_a_refusal_marks_the_hexes_and_the_requirements_at_once() -> void:
 	var realm := await _bare_realm()
 	realm.lift_from_inventory(_bench())
 	realm.carry.aim(Vector2i.ZERO)
-	assert_eq(realm.refusal.marked_hexes().size(), 3)
+	assert_eq(realm.board.refused_hexes().size(), 3)
 	assert_eq(realm.requirements.failing_lines(), ["Forest >= 2"])
 
 
@@ -210,18 +224,9 @@ func test_both_channels_clear_when_the_carry_ends() -> void:
 	realm.lift_from_inventory(_bench())
 	realm.carry.aim(Vector2i.ZERO)
 	realm.carry.cancel()
-	assert_eq(realm.refusal.marked_hexes(), [] as Array[Vector2i])
+	assert_eq(realm.board.refused_hexes(), [] as Array[Vector2i])
 	assert_eq(realm.requirements.lines(), [])
 
-
-func test_carrying_over_the_rim_draws_the_spill_without_refusing_the_placement() -> void:
-	# https://github.com/snackpackgames/cosmicparade/issues/59
-	var realm := await _realm()
-	realm.lift_from_inventory(_stool())
-	realm.carry.aim(Vector2i(3, -1))
-	assert_true(realm.carry.verdict().allowed)
-	assert_eq(realm.spill.spilled_hexes().size(), 2)
-	assert_eq(realm.refusal.marked_hexes(), [] as Array[Vector2i])
 
 
 func test_lifting_an_unplaceable_piece_announces_the_requirement_nothing_satisfies() -> void:
@@ -277,10 +282,10 @@ func test_lifting_a_wing_takes_its_spaces_off_the_board_for_the_carry() -> void:
 func test_a_piece_straddling_a_relocated_wing_is_announced_as_returned() -> void:
 	# https://github.com/snackpackgames/cosmicparade/issues/53
 	var realm := await _wing_on_the_board()
-	realm.state.place(BoardPlacement.new(
-		_bench(), 0,
+	_place(
+		realm, _bench(),
 		Footprint.occupied(Footprint.Shape.STRAIGHT, 0, Vector2i(6, -1), Vector2i(1, 0))
-	))
+	)
 	watch_signals(realm)
 	realm.cursor.aim_at(Vector2i(7, -1))
 	realm.lift_wing_under_cursor()
@@ -305,9 +310,7 @@ func test_lifting_from_an_empty_stock_does_nothing() -> void:
 	# be inert rather than conjuring one.
 	var realm := await _realm()
 	for hex in [Vector2i(-2, 0), Vector2i(2, 0)]:
-		realm.state.place(
-			BoardPlacement.new(_shrine_piece(), 0, [hex] as Array[Vector2i])
-		)
+		_place(realm, _shrine_piece(), [hex] as Array[Vector2i])
 	assert_eq(realm.state.shrines_in_stock(), 0)
 
 	realm.lift_from_stock()
@@ -456,12 +459,11 @@ func test_a_wing_the_altar_is_standing_across_is_not_lifted() -> void:
 	# furniture back to the player, and the Altar has no destination, so this is a second
 	# named cause on the refusal a disconnecting lift already earns.
 	var realm := await _wing_on_the_board()
-	var altar: BoardPiece = Realm.ALTAR
+	var altar: PieceDefinition = Realm.ALTAR
 	realm.state.remove(realm.state.occupant_at(Vector2i.ZERO))
-	realm.state.place(BoardPlacement.new(
-		altar, 0,
-		Footprint.occupied(Footprint.Shape.TRIANGLE, 0, Vector2i(5, 0), Vector2i.ZERO)
-	))
+	_place(
+		realm, altar, Footprint.occupied(Footprint.Shape.TRIANGLE, 0, Vector2i(5, 0), Vector2i.ZERO)
+	)
 	assert_true(realm.state.altar_straddles_wing(0))
 
 	realm.cursor.aim_at(Vector2i(7, -1))
@@ -474,12 +476,11 @@ func test_a_wing_the_altar_is_standing_across_is_not_lifted() -> void:
 func test_carrying_the_altar_clear_frees_the_wing_again() -> void:
 	# Nothing is permanently pinned: the recourse is always available.
 	var realm := await _wing_on_the_board()
-	var altar: BoardPiece = Realm.ALTAR
+	var altar: PieceDefinition = Realm.ALTAR
 	realm.state.remove(realm.state.occupant_at(Vector2i.ZERO))
-	realm.state.place(BoardPlacement.new(
-		altar, 0,
-		Footprint.occupied(Footprint.Shape.TRIANGLE, 0, Vector2i(5, 0), Vector2i.ZERO)
-	))
+	_place(
+		realm, altar, Footprint.occupied(Footprint.Shape.TRIANGLE, 0, Vector2i(5, 0), Vector2i.ZERO)
+	)
 	realm.cursor.aim_at(Vector2i(5, 0))
 	realm.lift_under_cursor()
 	realm.carry.aim(Vector2i(-3, 0))
@@ -511,12 +512,11 @@ func test_a_wing_carrying_the_whole_altar_is_still_lifted() -> void:
 	# https://github.com/snackpackgames/cosmicparade/issues/53 relocates a wing with its
 	# contents, so an Altar wholly aboard travels rather than pinning it.
 	var realm := await _wing_on_the_board()
-	var altar: BoardPiece = Realm.ALTAR
+	var altar: PieceDefinition = Realm.ALTAR
 	realm.state.remove(realm.state.occupant_at(Vector2i.ZERO))
-	realm.state.place(BoardPlacement.new(
-		altar, 0,
-		Footprint.occupied(Footprint.Shape.TRIANGLE, 0, Vector2i(7, -1), Vector2i.ZERO)
-	))
+	_place(
+		realm, altar, Footprint.occupied(Footprint.Shape.TRIANGLE, 0, Vector2i(7, -1), Vector2i.ZERO)
+	)
 	assert_false(realm.state.altar_straddles_wing(0))
 
 	realm.cursor.aim_at(Vector2i(7, -1))

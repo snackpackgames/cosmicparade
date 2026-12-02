@@ -11,18 +11,23 @@ func _fruit(domain: Domain.Kind) -> Fruit:
 func _shrine() -> Shrine:
 	var shrine := Shrine.new()
 	shrine.piece_name = "test shrine"
-	shrine.zone_source = OfferingVessel.new()
+	shrine.carriable = CarriableSpec.new()
+	var projection := InfluenceProjectionSpec.new()
+	projection.from_vessel = true
+	projection.reach = 2
+	shrine.projection = projection
+	shrine.vessel = VesselSpec.new()
 	return shrine
 
 
 func _piece(domain: Domain.Kind, radius: int) -> Furniture:
 	var piece := Furniture.new()
 	piece.piece_name = "test piece"
-	var projection := DomainProjection.new()
+	piece.carriable = CarriableSpec.new()
+	var projection := InfluenceProjectionSpec.new()
 	projection.domain = domain
 	projection.reach = radius
-	piece.zone_source = projection
-	piece.shape = Footprint.Shape.SINGLE
+	piece.projection = projection
 	return piece
 
 
@@ -30,11 +35,20 @@ func _state() -> RealmState:
 	return RealmState.new(RealmGeometry.new())
 
 
-func _place_shrine(state: RealmState, hex: Vector2i, domain: Domain.Kind) -> BoardPlacement:
-	var placement := BoardPlacement.new(_shrine(), 0, [hex] as Array[Vector2i])
-	placement.offer(_fruit(domain))
-	state.place(placement)
-	return placement
+# A piece posed on `hexes` and placed; the state indexes it, the test frees it.
+func _place(
+	state: RealmState, definition: PieceDefinition, hexes: Array[Vector2i]
+) -> BoardPiece:
+	var piece: BoardPiece = autofree(BoardPiece.create(definition, state))
+	piece.set_pose(0, hexes)
+	state.place(piece)
+	return piece
+
+
+func _place_shrine(state: RealmState, hex: Vector2i, domain: Domain.Kind) -> BoardPiece:
+	var shrine := _place(state, _shrine(), [hex] as Array[Vector2i])
+	shrine.vessel().accept_offering(_fruit(domain))
+	return shrine
 
 
 func _swell(adherents: int) -> Array:
@@ -124,7 +138,7 @@ func test_four_shrines_reach_depth_three_and_furniture_takes_it_to_four() -> voi
 	assert_eq(Elevation.depth_at(Vector2i.ZERO, state.zones()), 3)
 
 	var hexes: Array[Vector2i] = [Vector2i(0, 1)]
-	state.place(BoardPlacement.new(_piece(Domain.Kind.FOREST, 1), 0, hexes))
+	_place(state, _piece(Domain.Kind.FOREST, 1), hexes)
 
 	assert_eq(Elevation.depth_at(Vector2i.ZERO, state.zones()), 4)
 
