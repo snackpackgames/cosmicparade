@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://terrain/feature_body.gd" id="1_body"]
+
+[sub_resource type="BoxMesh" id="Mesh_1"]
+size = Vector3(0.7, 1, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="Material_1"]
+albedo_color = Color(0.25, 0.5, 0.95, 1)
+
+[sub_resource type="BoxShape3D" id="Shape_1"]
+size = Vector3(0.7, 1, 0.1)
+
+[node name="FallPlaceholder" type="StaticBody3D"]
+collision_layer = 512
+collision_mask = 0
+script = ExtResource("1_body")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+mesh = SubResource("Mesh_1")
+surface_material_override/0 = SubResource("Material_1")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+shape = SubResource("Shape_1")

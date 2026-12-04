@@ -37,6 +37,7 @@ const EXPECTED_DEBUG_ACTIONS := {
 	"debug_lift_shrine": KEY_6,
 	"debug_grant_adherents": KEY_7,
 	"debug_empty_vessel": KEY_8,
+	"debug_lift_stone": KEY_9,
 }
 
 ## The whole function row is off limits to a debug affordance, so a future remap cannot walk back

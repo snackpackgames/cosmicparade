@@ -8,6 +8,8 @@
 [ext_resource type="Script" uid="uid://bb2j64h1fep07" path="res://realm/debug_readout.gd" id="9_readout"]
 [ext_resource type="Script" uid="uid://chvff5kpvlm1y" path="res://realm/meld_readout.gd" id="10_meld"]
 
+[ext_resource type="Script" path="res://terrain/terrain.gd" id="11_terrain"]
+
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
 background_color = Color(0.05, 0.04, 0.12, 1)
@@ -23,6 +25,10 @@ glow_hdr_threshold = 0.85
 script = ExtResource("1_realm")
 
 [node name="RealmBoard" parent="." instance=ExtResource("2_board") unique_id=959078457]
+
+[node name="Terrain" type="Node" parent="." node_paths=PackedStringArray("board")]
+script = ExtResource("11_terrain")
+board = NodePath("../RealmBoard")
 
 [node name="Pieces" type="Node3D" parent="." unique_id=1748203517]
 unique_name_in_owner = true

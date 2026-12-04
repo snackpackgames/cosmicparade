@@ -10,7 +10,8 @@ extends Node3D
 ## DEBUG ONLY, and only in a debug build: `1` buys a wing Swell and hands the player the wing to
 ## site, `2` lifts the wing under the cursor, `3` cycles which figure a wing Swell will hand over,
 ## `4` lifts a placeholder stool from "inventory", `5` buys a ring Swell, `6` lifts a shrine from
-## stock, `7` grants adherents and `8` empties the vessel of the shrine under the cursor.
+## stock, `7` grants adherents, `8` empties the vessel of the shrine under the cursor and `9` lifts
+## a Standing Stone, so Stone influence can exist.
 ##
 ## They are on digits and not function keys because **F5 to F8 are the Godot editor's own run
 ## controls** — Play, Play Scene, Pause and Stop. This scene is reached with F6, so the editor is
@@ -32,6 +33,7 @@ signal piece_returned(piece: PieceDefinition)
 signal nothing_satisfies(criteria: Array[PlacementCriterion])
 
 const DEBUG_PIECE := preload("res://data/realm/furniture/mushroom_stool.tres")
+const STANDING_STONE := preload("res://data/realm/furniture/standing_stone.tres")
 const STOCK_SHRINE := preload("res://data/realm/shrine/plain_shrine.tres")
 const ALTAR := preload("res://data/realm/altar/altar.tres")
 const INFLUENCE_EFFECTS := preload("res://data/realm/influence_effect_table/board.tres")
@@ -291,6 +293,8 @@ func _debug_input(event: InputEvent) -> void:
 		_refresh_readout()
 	elif event.is_action_pressed("debug_empty_vessel"):
 		empty_vessel_under_cursor()
+	elif event.is_action_pressed("debug_lift_stone"):
+		lift_from_inventory(STANDING_STONE)
 
 
 # Rotating while idle over a piece lifts it, turned one step. Furniture only, never a wing:
