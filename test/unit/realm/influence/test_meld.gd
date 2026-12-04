@@ -327,3 +327,23 @@ func test_resolution_and_regions_answer_for_coordinates_in_the_void() -> void:
 		["FLAME"] as Array[String])
 	assert_eq(Meld.regions(zones, table).size(), 1)
 	assert_eq(Meld.region_at(Vector2i(40, 0), zones, table).size(), 2)
+
+
+func test_regions_on_drops_off_board_hexes_so_the_rim_is_boundary() -> void:
+	var board := HexCoordinates.disc(Vector2i.ZERO, 3)
+	var zones: Array[InfluenceZone] = [
+		InfluenceZone.project(Domain.Kind.FOREST, [Vector2i(3, 0)] as Array[Vector2i], 1)
+	]
+	var regions := Meld.regions_on(board, zones, _table())
+	assert_eq(regions.size(), 1)
+	for hex in regions[0].hexes:
+		assert_true(board.has(hex))
+	assert_true(regions[0].boundary().has(Vector2i(3, 0)))
+
+
+func test_regions_do_not_join_through_the_void() -> void:
+	var board: Array[Vector2i] = [Vector2i(0, 0), Vector2i(2, 0)]
+	var zones: Array[InfluenceZone] = [
+		InfluenceZone.project(Domain.Kind.FOREST, [Vector2i(1, 0)] as Array[Vector2i], 1)
+	]
+	assert_eq(Meld.regions_on(board, zones, _table()).size(), 2)
