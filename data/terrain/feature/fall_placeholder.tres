@@ -1,22 +1,16 @@
-[gd_resource type="Resource" script_class="TerrainFeature" format=3]
+[gd_resource type="Resource" script_class="TerrainFeature" format=3 uid="uid://d3x8ftuqb75f0"]
 
-[ext_resource type="PackedScene" path="res://terrain/fall_placeholder.tscn" id="7_scene"]
-[ext_resource type="Script" path="res://terrain/terrain_feature.gd" id="1_feature"]
-[ext_resource type="Script" path="res://terrain/spawn_condition.gd" id="2_cond"]
-[ext_resource type="Script" path="res://terrain/domain_count_condition.gd" id="3_domain"]
-[ext_resource type="Script" path="res://terrain/drop_condition.gd" id="4_drop"]
-[ext_resource type="Script" path="res://terrain/void_condition.gd" id="5_void"]
-[ext_resource type="Script" path="res://terrain/region_size_condition.gd" id="6_size"]
+[ext_resource type="Script" uid="uid://cvco6dvbcb4f7" path="res://terrain/terrain_feature.gd" id="1_feature"]
+[ext_resource type="Script" uid="uid://crmy0xenpithr" path="res://terrain/spawn_condition.gd" id="2_cond"]
+[ext_resource type="Script" uid="uid://bky2jwwcgvkmb" path="res://terrain/domain_count_condition.gd" id="3_domain"]
+[ext_resource type="Script" uid="uid://bbwciugo5bdx5" path="res://terrain/drop_condition.gd" id="4_drop"]
+[ext_resource type="PackedScene" uid="uid://bmeh71ivbog6" path="res://terrain/fall_placeholder.tscn" id="7_scene"]
 
 [sub_resource type="Resource" id="Cond_forest"]
 script = ExtResource("3_domain")
-side = 0
-domain = 0
-minimum = 1
 
 [sub_resource type="Resource" id="Cond_drop"]
 script = ExtResource("4_drop")
-minimum = 1
 
 [resource]
 script = ExtResource("1_feature")

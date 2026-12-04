@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="Fruit" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="Fruit" format=3 uid="uid://xmj1ctldf0na"]
 
-[ext_resource type="Script" path="res://realm/fruit.gd" id="1_fruit"]
+[ext_resource type="Script" uid="uid://dj4qq8iw6aeet" path="res://realm/fruit.gd" id="1_fruit"]
 
 [resource]
 script = ExtResource("1_fruit")
