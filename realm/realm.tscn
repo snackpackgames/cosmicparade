@@ -9,6 +9,7 @@
 [ext_resource type="Script" uid="uid://chvff5kpvlm1y" path="res://realm/meld_readout.gd" id="10_meld"]
 
 [ext_resource type="Script" path="res://terrain/terrain.gd" id="11_terrain"]
+[ext_resource type="Script" path="res://terrain/terrain_readout.gd" id="12_terrain_readout"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
@@ -57,6 +58,11 @@ script = ExtResource("9_readout")
 
 [node name="MeldReadout" type="CanvasLayer" parent="." unique_id=1126764010]
 script = ExtResource("10_meld")
+
+[node name="TerrainReadout" type="CanvasLayer" parent="." node_paths=PackedStringArray("board", "cursor")]
+script = ExtResource("12_terrain_readout")
+board = NodePath("../RealmBoard")
+cursor = NodePath("../HexCursor")
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=1123218589]
 transform = Transform3D(0.819152, -0.3687, 0.43944, 0, 0.766044, 0.642788, -0.573576, -0.52654, 0.627507, 4.4, 8, 7.5)
