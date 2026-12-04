@@ -14,3 +14,7 @@ extends GameData
 ## riser, and the hex seam. Never blended (`adr/0004`) -- a fused effect authors its own.
 ## https://github.com/snackpackgames/cosmicparade/issues/186
 @export var color: Color = Color.WHITE
+## The two colours of the ground cover an interior hex of this effect wears over its lid, or empty
+## for an effect that grows no cover. Placeholder art.
+## https://github.com/snackpackgames/cosmicparade/issues/182
+@export var cover_colors: PackedColorArray = PackedColorArray()

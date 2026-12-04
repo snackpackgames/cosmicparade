@@ -31,15 +31,26 @@ const BASE_Y := -2.0
 ## `HexCoordinates.CIRCUMRADIUS` exists to avoid for hex size.
 const RISER_HEIGHT := 1.0
 
+## How long a ground cover takes to grow in or fade out, interruptibly.
+## https://github.com/snackpackgames/cosmicparade/issues/191
+const COVER_TRANSITION := 0.2
+## `biome_ground`, layer 9: an interior hex adds it to its own body, so there is no second body
+## (`adr/0008`). https://github.com/snackpackgames/cosmicparade/issues/187
+const BIOME_GROUND_LAYER := 256
+
 var hex: Vector2i
 
 var _top_height := 0.0
 var _depth := 0
 var _lid_material: Material
 var _riser_material: Material
+var _cover_material: Material
 var _refused_before_save := false
+var _cover_effect: InfluenceEffect
+var _cover_tween: Tween
 
 @onready var _lid: MeshInstance3D = %Lid
+@onready var _ground_cover: MeshInstance3D = %GroundCover
 @onready var _riser: MeshInstance3D = %Riser
 @onready var _collision_shape: CollisionShape3D = %CollisionShape3D
 @onready var _refusal_mark: MeshInstance3D = %RefusalMark
@@ -78,7 +89,8 @@ func _notification(what: int) -> void:
 ## (`adr/0014`), not its wing, so `set_depth` stays absolute. `hex` stays the board coordinate
 ## whatever the frame: `HexCursor` reads it off the collider, and a wing-local offset there would
 ## be the second coordinate space `adr/0015` forbids.
-func configure(space_hex: Vector2i, lid: Material, riser: Material, frame: Vector2i) -> void:
+func configure(space_hex: Vector2i, lid: Material, riser: Material, frame: Vector2i,
+		cover: Material = null) -> void:
 	hex = space_hex
 	var offset := HexCoordinates.center_of(space_hex) - HexCoordinates.center_of(frame)
 	position.x = offset.x
@@ -87,6 +99,8 @@ func configure(space_hex: Vector2i, lid: Material, riser: Material, frame: Vecto
 	_riser_material = riser
 	_lid.material_override = lid
 	_riser.material_override = riser
+	_cover_material = cover
+	_ground_cover.material_override = cover
 
 
 ## Both of the two numbers a depth decides. The body rises to the hex's top face, carrying both
@@ -112,10 +126,55 @@ func set_depth(depth: int) -> void:
 ## Instance uniforms rather than a material per hex, so the board still shares one lid material
 ## and one riser material. https://github.com/snackpackgames/cosmicparade/issues/184
 func show_influence(color: Color, strength: float, at_ceiling: bool) -> void:
-	for face: MeshInstance3D in [_lid, _riser]:
+	for face: MeshInstance3D in [_lid, _riser, _ground_cover]:
 		face.set_instance_shader_parameter("influence_color", color)
 		face.set_instance_shader_parameter("influence_strength", strength)
 		face.set_instance_shader_parameter("at_ceiling", 1.0 if at_ceiling else 0.0)
+
+
+## Grows the ground cover of `effect` over this hex's lid, or fades it out for null or an effect
+## with no cover colours. The `biome_ground` bit follows at once, so physics never lags the
+## look. A change mid-transition reverses from the scale it has reached. Always shown, whatever
+## the reading layers (#186). https://github.com/snackpackgames/cosmicparade/issues/191
+func set_cover(effect: InfluenceEffect) -> void:
+	var wanted := effect if effect != null and effect.cover_colors.size() >= 2 else null
+	if wanted == _cover_effect:
+		return
+	_cover_effect = wanted
+	if _cover_tween != null:
+		_cover_tween.kill()
+	if wanted == null:
+		collision_layer &= ~BIOME_GROUND_LAYER
+		_tween_cover_to(0.0)
+		_cover_tween.finished.connect(_hide_cover_if_cleared)
+		return
+	_ground_cover.set_instance_shader_parameter("cover_a", wanted.cover_colors[0])
+	_ground_cover.set_instance_shader_parameter("cover_b", wanted.cover_colors[1])
+	collision_layer |= BIOME_GROUND_LAYER
+	_ground_cover.visible = true
+	_tween_cover_to(1.0)
+
+
+## True from the moment a cover is set until it is cleared, mid-transition included.
+func has_cover() -> bool:
+	return _cover_effect != null
+
+
+## Parents a node under this space, so it rides the hex's frame and height.
+func attach(node: Node3D) -> void:
+	add_child(node)
+
+
+func _tween_cover_to(target: float) -> void:
+	var span := absf(target - _ground_cover.scale.x)
+	_cover_tween = create_tween()
+	_cover_tween.tween_property(_ground_cover, "scale", Vector3(target, 1.0, target),
+			COVER_TRANSITION * span)
+
+
+func _hide_cover_if_cleared() -> void:
+	if _cover_effect == null:
+		_ground_cover.visible = false
 
 
 func top_height() -> float:
@@ -142,6 +201,7 @@ func is_refused() -> bool:
 func _clear_generated_state() -> void:
 	_lid.material_override = null
 	_riser.material_override = null
+	_ground_cover.material_override = null
 	_collision_shape.shape = null
 	position.y = 0.0
 	_riser.scale.y = 1.0
@@ -155,5 +215,6 @@ func _clear_generated_state() -> void:
 func _restore_generated_state() -> void:
 	_lid.material_override = _lid_material
 	_riser.material_override = _riser_material
+	_ground_cover.material_override = _cover_material
 	set_depth(_depth)
 	_refusal_mark.visible = _refused_before_save

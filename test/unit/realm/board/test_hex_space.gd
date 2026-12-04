@@ -336,3 +336,61 @@ func test_a_bare_hex_shows_no_influence() -> void:
 	space.show_influence(Color.BLACK, 0.0, false)
 	var lid := space.get_node("Lid") as MeshInstance3D
 	assert_almost_eq(lid.get_instance_shader_parameter("influence_strength"), 0.0, 0.0001)
+
+
+func _effect_with_cover() -> InfluenceEffect:
+	var effect := InfluenceEffect.new()
+	effect.cover_colors = PackedColorArray([Color.RED, Color.BLUE])
+	return effect
+
+
+func test_set_cover_shows_the_cover_and_joins_biome_ground() -> void:
+	var space := _space(Vector2i.ZERO, 1)
+	var effect := InfluenceEffect.new()
+	effect.cover_colors = PackedColorArray([Color.RED, Color.BLUE])
+	space.set_cover(effect)
+	var cover := space.get_node("GroundCover") as MeshInstance3D
+	assert_true(cover.visible)
+	assert_true(space.has_cover())
+	assert_eq(cover.get_instance_shader_parameter("cover_a"), Color.RED)
+	assert_eq(cover.get_instance_shader_parameter("cover_b"), Color.BLUE)
+	assert_eq(space.collision_layer, 1 | HexSpace.BIOME_GROUND_LAYER)
+
+
+func test_clearing_the_cover_leaves_biome_ground_and_hides_it_after_the_transition() -> void:
+	var space := _space(Vector2i.ZERO, 1)
+	space.set_cover(_effect_with_cover())
+	space.set_cover(null)
+	assert_false(space.has_cover())
+	assert_eq(space.collision_layer, 1)
+	await wait_seconds(HexSpace.COVER_TRANSITION + 0.1)
+	assert_false((space.get_node("GroundCover") as MeshInstance3D).visible)
+
+
+func test_a_cover_cleared_mid_grow_shrinks_from_where_it_was() -> void:
+	var space := _space(Vector2i.ZERO, 1)
+	space.set_cover(_effect_with_cover())
+	await wait_seconds(HexSpace.COVER_TRANSITION * 0.5)
+	var cover := space.get_node("GroundCover") as MeshInstance3D
+	var mid := cover.scale.x
+	space.set_cover(null)
+	await wait_process_frames(1)
+	assert_lt(cover.scale.x, mid + 0.0001, "reverses rather than restarting from full size")
+
+
+func test_a_cover_set_again_mid_shrink_stays_visible() -> void:
+	var space := _space(Vector2i.ZERO, 1)
+	space.set_cover(_effect_with_cover())
+	await wait_seconds(HexSpace.COVER_TRANSITION + 0.1)
+	space.set_cover(null)
+	space.set_cover(_effect_with_cover())
+	await wait_seconds(HexSpace.COVER_TRANSITION + 0.1)
+	assert_true((space.get_node("GroundCover") as MeshInstance3D).visible)
+	assert_almost_eq((space.get_node("GroundCover") as MeshInstance3D).scale.x, 1.0, 0.0001)
+
+
+func test_attach_parents_a_node_under_the_space() -> void:
+	var space := _space(Vector2i(2, -1), 0)
+	var node := Node3D.new()
+	space.attach(node)
+	assert_eq(node.get_parent(), space)

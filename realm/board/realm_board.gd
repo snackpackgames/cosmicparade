@@ -15,6 +15,10 @@ extends Node3D
 ## the carry and connects six signals -- none of which belongs in the editor.
 ## https://github.com/snackpackgames/cosmicparade/issues/146
 
+## Emitted once at the end of every `rebuild()` and every `set_layout()`, so whatever draws on the
+## board can re-derive from the zones. https://github.com/snackpackgames/cosmicparade/issues/191
+signal rebuilt
+
 const HEX_SPACE := preload("res://realm/board/hex_space.tscn")
 const WING := preload("res://realm/board/wing.tscn")
 
@@ -48,6 +52,7 @@ var _spaces: Dictionary[Vector2i, HexSpace] = {}
 var _wing_nodes: Dictionary[PlacedWing, Wing] = {}
 var _lid_material: ShaderMaterial
 var _riser_material: ShaderMaterial
+var _cover_material: ShaderMaterial
 var _influence_layers := BoardMaterial.LAYERS_ALL
 
 @onready var _core: Node3D = %Core
@@ -92,11 +97,18 @@ func set_layout(core: Array[Vector2i], wings: Array[PlacedWing], carried: Placed
 			_spaces[hex].queue_free()
 			_spaces.erase(hex)
 	_retire_wings_other_than(wings, carried)
+	rebuilt.emit()
 
 
 ## How many hex spaces are on the board. Grouping makes `get_child_count()` one-plus-a-wing-count
 ## rather than a count of hexes, so the assertions that prove a Swell or a lift moved ground on
 ## the board -- and not only in the geometry -- ask this instead.
+func hexes() -> Array[Vector2i]:
+	var held: Array[Vector2i] = []
+	held.assign(_spaces.keys())
+	return held
+
+
 func space_count() -> int:
 	return _spaces.size()
 
@@ -126,6 +138,7 @@ func rebuild(changed_hexes: Array[Vector2i]) -> void:
 		if space != null:
 			space.set_depth(Elevation.depth_at(hex, zones))
 			_apply_influence(space, hex)
+	rebuilt.emit()
 
 
 ## Which reading layers are drawn, set on both shared materials at once.
@@ -135,6 +148,7 @@ func set_influence_layers(mask: int) -> void:
 		_build_materials()
 	_lid_material.set_shader_parameter("influence_layers", mask)
 	_riser_material.set_shader_parameter("influence_layers", mask)
+	_cover_material.set_shader_parameter("influence_layers", mask)
 
 
 func influence_layers() -> int:
@@ -188,8 +202,9 @@ func _preview_hexes() -> Array[Vector2i]:
 func _build_materials() -> void:
 	_lid_material = BoardMaterial.create_lid()
 	_riser_material = BoardMaterial.create_riser()
-	_lid_material.set_shader_parameter("influence_layers", _influence_layers)
-	_riser_material.set_shader_parameter("influence_layers", _influence_layers)
+	_cover_material = BoardMaterial.create_cover()
+	for material: ShaderMaterial in [_lid_material, _riser_material, _cover_material]:
+		material.set_shader_parameter("influence_layers", _influence_layers)
 
 
 ## The node a wing is drawn as: made on first sight, matched by identity after that. A wing that
@@ -212,7 +227,8 @@ func _wing_node_for(placed: PlacedWing) -> Wing:
 		for child in node.get_children():
 			var space := child as HexSpace
 			if space != null:
-				space.configure(space.hex, _lid_material, _riser_material, placed.anchor)
+				space.configure(space.hex, _lid_material, _riser_material, placed.anchor,
+						_cover_material)
 	return node
 
 
@@ -233,7 +249,7 @@ func _place_space(hex: Vector2i, group: Node3D, frame: Vector2i) -> void:
 		# thing that must not move is the only thing that does not.
 		space.get_parent().remove_child(space)
 	group.add_child(space)
-	space.configure(hex, _lid_material, _riser_material, frame)
+	space.configure(hex, _lid_material, _riser_material, frame, _cover_material)
 	_spaces[hex] = space
 	space.set_depth(Elevation.depth_at(hex, zones))
 	_apply_influence(space, hex)

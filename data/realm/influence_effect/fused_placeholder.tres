@@ -6,3 +6,4 @@
 script = ExtResource("1_effect")
 effect_name = "fused placeholder"
 color = Color(0.95, 0.3, 0.8, 1)
+cover_colors = PackedColorArray(0.18, 0.4, 0.2, 1, 0.8, 0.38, 0.12, 1)
