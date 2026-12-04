@@ -107,3 +107,36 @@ static func regions(
 				assigned[member] = true
 			result.append(region)
 	return result
+
+
+## `regions()` confined to `board`: it neither seeds from nor walks into a hex outside it, so a
+## region never joins through the void and a rim hex is always boundary.
+## https://github.com/snackpackgames/cosmicparade/issues/182
+static func regions_on(
+	board: Array[Vector2i], zones: Array[InfluenceZone], table: InfluenceEffectTable
+) -> Array[MeldRegion]:
+	var on_board: Dictionary = {}
+	for hex in board:
+		on_board[hex] = true
+	var result: Array[MeldRegion] = []
+	var assigned: Dictionary = {}
+	for hex in board:
+		if assigned.has(hex):
+			continue
+		var seed_resolution := resolve(hex, zones, table)
+		if seed_resolution.is_empty():
+			continue
+		var members: Array[Vector2i] = [hex]
+		assigned[hex] = true
+		var frontier: Array[Vector2i] = [hex]
+		while not frontier.is_empty():
+			var current: Vector2i = frontier.pop_back()
+			for neighbor in HexCoordinates.neighbors(current):
+				if assigned.has(neighbor) or not on_board.has(neighbor):
+					continue
+				if resolve(neighbor, zones, table).agrees_with(seed_resolution):
+					assigned[neighbor] = true
+					members.append(neighbor)
+					frontier.append(neighbor)
+		result.append(MeldRegion.new(seed_resolution.effects(), members))
+	return result
