@@ -506,3 +506,4 @@ func test_refusing_an_off_board_hex_marks_nothing_and_does_not_fail() -> void:
 	var board := _board([] as Array[InfluenceZone])
 	board.mark_refused([Vector2i(0, 0), Vector2i(9, 9)] as Array[Vector2i])
 	assert_eq(board.refused_hexes(), [Vector2i(0, 0)] as Array[Vector2i])
+

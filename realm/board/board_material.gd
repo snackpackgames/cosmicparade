@@ -103,6 +103,20 @@ static func lid_inradius() -> float:
 	return lid.get_aabb().size.x * 0.5 * sqrt(3.0) / 2.0
 
 
+## The ground cover an interior hex wears over its lid. One material for the whole board, like the
+## lid's: each hex's two colours ride along as instance uniforms.
+## https://github.com/snackpackgames/cosmicparade/issues/182
+static func create_cover() -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = load("res://realm/board/ground_cover.gdshader")
+	material.set_shader_parameter("grout_width", GROUT_WIDTH)
+	material.set_shader_parameter("hex_inradius", lid_inradius())
+	material.set_shader_parameter("seam_color", SEAM_COLOR)
+	material.set_shader_parameter("seam_floor", LID_SEAM_FLOOR)
+	material.set_shader_parameter("seam_darkening", SEAM_DARKENING)
+	return material
+
+
 ## A hex's walls: the cobble, its web of divine light, and the corner and lip bands.
 static func create_riser() -> ShaderMaterial:
 	var material := _board_material(

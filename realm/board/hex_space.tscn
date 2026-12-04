@@ -25,6 +25,12 @@ script = ExtResource("1_hex")
 unique_name_in_owner = true
 mesh = ExtResource("2_lid")
 
+[node name="GroundCover" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+visible = false
+transform = Transform3D(0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0.004, 0)
+mesh = ExtResource("2_lid")
+
 [node name="Riser" type="MeshInstance3D" parent="."]
 unique_name_in_owner = true
 mesh = ExtResource("3_riser")
