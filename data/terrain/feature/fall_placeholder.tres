@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="TerrainFeature" format=3]
 
+[ext_resource type="PackedScene" path="res://terrain/fall_placeholder.tscn" id="7_scene"]
 [ext_resource type="Script" path="res://terrain/terrain_feature.gd" id="1_feature"]
 [ext_resource type="Script" path="res://terrain/spawn_condition.gd" id="2_cond"]
 [ext_resource type="Script" path="res://terrain/domain_count_condition.gd" id="3_domain"]
@@ -21,4 +22,5 @@ minimum = 1
 script = ExtResource("1_feature")
 feature_name = "fall_placeholder"
 conditions = Array[ExtResource("2_cond")]([SubResource("Cond_forest"), SubResource("Cond_drop")])
+scene = ExtResource("7_scene")
 spans_drop = true

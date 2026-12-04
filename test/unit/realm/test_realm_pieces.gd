@@ -214,3 +214,15 @@ func test_lifting_a_wing_keeps_its_own_steps_over_the_sticky_orientation() -> vo
 	assert_true(realm.carry.is_carrying())
 	assert_eq(realm.carry.orientation, realm.state.geometry.carried.steps, "the wing's own steps")
 	assert_eq(realm.carry.orientation, 0, "not the last placed 2")
+
+
+
+func test_debug_lift_stone_lifts_a_standing_stone() -> void:
+	var realm := await _realm()
+	var event := InputEventAction.new()
+	event.action = "debug_lift_stone"
+	event.pressed = true
+	realm._debug_input(event)
+	assert_true(realm.carry.is_carrying())
+	assert_eq(realm.carry.carriable.get_parent().definition.resource_path,
+			"res://data/realm/furniture/standing_stone.tres")
