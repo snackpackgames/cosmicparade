@@ -1,5 +1,6 @@
 extends GutTest
 ## https://github.com/snackpackgames/cosmicparade/issues/197
+## https://github.com/snackpackgames/cosmicparade/issues/208
 
 
 func test_a_full_board_derives_well_inside_a_frame() -> void:
@@ -21,8 +22,5 @@ func test_a_full_board_derives_well_inside_a_frame() -> void:
 		timings.append(Time.get_ticks_usec() - start)
 	timings.sort()
 	gut.p("terrain derivation median: %d us" % timings[2])
-	if timings[2] >= 16000:
-		pending("26770 us median, headless debug build; see the 'Cache terrain derivation' issue")
-		return
-	assert_lt(timings[2], 16000, "one 60 fps frame; if this fails, file the caching follow-up (#197)")
+	assert_lt(timings[2], 16000, "one 60 fps frame; per-call memoisation landed in #208")
 

@@ -8,11 +8,14 @@ extends RefCounted
 
 var effects: Array[InfluenceEffect] = []
 var hexes: Array[Vector2i] = []
+var _members: Dictionary[Vector2i, bool] = {}
 
 
 func _init(region_effects: Array[InfluenceEffect], region_hexes: Array[Vector2i]) -> void:
 	effects = region_effects
 	hexes = region_hexes
+	for hex in hexes:
+		_members[hex] = true
 
 
 func size() -> int:
@@ -20,7 +23,7 @@ func size() -> int:
 
 
 func contains(hex: Vector2i) -> bool:
-	return hexes.has(hex)
+	return _members.has(hex)
 
 
 ## The hexes whose six neighbours are all in this region — `adr/0008`'s biome fill.
@@ -43,6 +46,6 @@ func boundary() -> Array[Vector2i]:
 
 func _is_surrounded(hex: Vector2i) -> bool:
 	for neighbor in HexCoordinates.neighbors(hex):
-		if not hexes.has(neighbor):
+		if not _members.has(neighbor):
 			return false
 	return true

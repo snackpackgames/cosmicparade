@@ -4,6 +4,7 @@ extends RefCounted
 ## Regions are clipped to the board first; an off-board neighbour is the void. Occupancy is ignored.
 ## https://github.com/snackpackgames/cosmicparade/issues/182
 ## https://github.com/snackpackgames/cosmicparade/issues/185
+## https://github.com/snackpackgames/cosmicparade/issues/208
 
 
 ## Each interior hex of every clipped region, mapped to its region's first effect.
@@ -27,7 +28,8 @@ static func seams_from(
 		return result
 	for region in Meld.regions_on(board, zones, table):
 		if region.contains(hex):
-			return _seams(hex, region, board, zones)
+			var counts_by_hex := Elevation.zone_counts_by_hex(zones)
+			return _seams(hex, region, region.interior().size(), _membership(board), counts_by_hex)
 	return result
 
 
@@ -38,9 +40,12 @@ static func sites(
 	features: TerrainFeatureTable
 ) -> Array[FeatureSite]:
 	var grouped: Dictionary = {}
+	var on_board := _membership(board)
+	var counts_by_hex := Elevation.zone_counts_by_hex(zones)
 	for region in Meld.regions_on(board, zones, table):
+		var interior_size := region.interior().size()
 		for hex in region.boundary():
-			for seam in _seams(hex, region, board, zones):
+			for seam in _seams(hex, region, interior_size, on_board, counts_by_hex):
 				var key := _key(seam.inside, seam.outside)
 				if not grouped.has(key):
 					grouped[key] = [] as Array[SeamContext]
@@ -61,26 +66,39 @@ static func sites(
 	return result
 
 
+## `interior_size` and `counts_by_hex` are taken once per region and once per call: a region has
+## many boundary hexes and a hex sits in up to six seams, so reading either here repeats the work
+## (#208). Seams of one call share a hex's tally by reference; it is read, never written.
 static func _seams(
-	hex: Vector2i, region: MeldRegion, board: Array[Vector2i], zones: Array[InfluenceZone]
+	hex: Vector2i,
+	region: MeldRegion,
+	interior_size: int,
+	on_board: Dictionary,
+	counts_by_hex: Dictionary,
 ) -> Array[SeamContext]:
 	var result: Array[SeamContext] = []
-	var interior_size := region.interior().size()
 	for neighbor in HexCoordinates.neighbors(hex):
 		if region.contains(neighbor):
 			continue
 		var seam := SeamContext.new()
 		seam.inside = hex
 		seam.outside = neighbor
-		seam.outside_on_board = board.has(neighbor)
-		seam.inside_counts = Elevation.zone_counts(hex, zones)
-		seam.inside_depth = Elevation.depth_at(hex, zones)
+		seam.outside_on_board = on_board.has(neighbor)
+		seam.inside_counts = counts_by_hex.get(hex, {})
+		seam.inside_depth = Elevation.depth_for_counts(seam.inside_counts)
 		if seam.outside_on_board:
-			seam.outside_counts = Elevation.zone_counts(neighbor, zones)
-			seam.outside_depth = Elevation.depth_at(neighbor, zones)
+			seam.outside_counts = counts_by_hex.get(neighbor, {})
+			seam.outside_depth = Elevation.depth_for_counts(seam.outside_counts)
 		seam.region_interior_size = interior_size
 		result.append(seam)
 	return result
+
+
+static func _membership(board: Array[Vector2i]) -> Dictionary:
+	var on_board: Dictionary = {}
+	for hex in board:
+		on_board[hex] = true
+	return on_board
 
 
 static func _facing_context(qualifying: Array[SeamContext]) -> SeamContext:
