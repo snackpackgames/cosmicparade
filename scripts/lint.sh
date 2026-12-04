@@ -37,4 +37,5 @@ echo "Linting ${#GD_FILES[@]} GDScript files..."
 for ((i = 0; i < ${#GD_FILES[@]}; i += 200)); do
   $GDLINT "${GD_FILES[@]:i:200}"
 done
+bash "$SCRIPT_DIR/check-uids.sh"
 echo "Lint passed."

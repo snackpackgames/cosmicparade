@@ -83,7 +83,8 @@ Your task:
    comments unless the WHY is non-obvious).
 
 6. If you add a new class_name script, run `bash scripts/import.sh` to rebuild the
-   class cache.
+   class cache. If you add a .tscn or .tres, run `bash scripts/assign-uids.sh` and
+   commit the uid it writes into the file's header.
 
 7. Write or update GUT tests under test/unit/ mirroring the source tree, and run
    `bash scripts/test.sh` (or a scoped subset) to confirm they pass.

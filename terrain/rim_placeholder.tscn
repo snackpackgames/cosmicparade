@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cvpld3uky3ytg"]
 
-[ext_resource type="Script" path="res://terrain/feature_body.gd" id="1_body"]
+[ext_resource type="Script" uid="uid://cg4qa4agjgbvn" path="res://terrain/feature_body.gd" id="1_body"]
 
 [sub_resource type="BoxMesh" id="Mesh_1"]
 size = Vector3(0.15, 0.7, 0.15)
@@ -11,16 +11,16 @@ albedo_color = Color(0.65, 0.3, 0.9, 1)
 [sub_resource type="BoxShape3D" id="Shape_1"]
 size = Vector3(0.15, 0.7, 0.15)
 
-[node name="RimPlaceholder" type="StaticBody3D"]
+[node name="RimPlaceholder" type="StaticBody3D" unique_id=730962519]
 collision_layer = 512
 collision_mask = 0
 script = ExtResource("1_body")
 
-[node name="Mesh" type="MeshInstance3D" parent="."]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=299832282]
 transform = Transform3D(1, 0, 0, 0, 0.9, 0.436, 0, -0.436, 0.9, 0, 0.3, 0.1)
 mesh = SubResource("Mesh_1")
 surface_material_override/0 = SubResource("Material_1")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=422913395]
 transform = Transform3D(1, 0, 0, 0, 0.9, 0.436, 0, -0.436, 0.9, 0, 0.3, 0.1)
 shape = SubResource("Shape_1")

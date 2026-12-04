@@ -1,10 +1,11 @@
-[gd_resource type="Resource" script_class="TerrainFeatureTable" format=3]
+[gd_resource type="Resource" script_class="TerrainFeatureTable" format=3 uid="uid://djyua0iahv26s"]
 
-[ext_resource type="Script" path="res://terrain/terrain_feature_table.gd" id="1_table"]
-[ext_resource type="Resource" path="res://data/terrain/feature/grove_placeholder.tres" id="2_grove"]
-[ext_resource type="Resource" path="res://data/terrain/feature/fall_placeholder.tres" id="3_fall"]
-[ext_resource type="Resource" path="res://data/terrain/feature/rim_placeholder.tres" id="4_rim"]
+[ext_resource type="Script" uid="uid://cvco6dvbcb4f7" path="res://terrain/terrain_feature.gd" id="1_7vsjh"]
+[ext_resource type="Script" uid="uid://cjwhw8fla2cew" path="res://terrain/terrain_feature_table.gd" id="1_table"]
+[ext_resource type="Resource" uid="uid://bc4uvquj5dol0" path="res://data/terrain/feature/grove_placeholder.tres" id="2_grove"]
+[ext_resource type="Resource" uid="uid://d3x8ftuqb75f0" path="res://data/terrain/feature/fall_placeholder.tres" id="3_fall"]
+[ext_resource type="Resource" uid="uid://8rkbawfs5hqp" path="res://data/terrain/feature/rim_placeholder.tres" id="4_rim"]
 
 [resource]
 script = ExtResource("1_table")
-features = Array[Resource]([ExtResource("2_grove"), ExtResource("3_fall"), ExtResource("4_rim")])
+features = Array[ExtResource("1_7vsjh")]([ExtResource("2_grove"), ExtResource("3_fall"), ExtResource("4_rim")])

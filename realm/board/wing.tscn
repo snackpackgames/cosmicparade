@@ -1,16 +1,16 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene format=3 uid="uid://dmg7aa8g0646n"]
 
 [ext_resource type="Script" uid="uid://b7ofc1qynd50w" path="res://realm/board/wing.gd" id="1_wing"]
 [ext_resource type="Script" uid="uid://d3cmjhlqhfwtt" path="res://common/carry/carriable.gd" id="2_carriable"]
 [ext_resource type="Script" uid="uid://b80mcabeqnf8v" path="res://realm/board/prism_stack.gd" id="3_prisms"]
 
-[node name="Wing" type="Node3D"]
+[node name="Wing" type="Node3D" unique_id=2004689656]
 script = ExtResource("1_wing")
 
-[node name="Carriable" type="Node" parent="."]
+[node name="Carriable" type="Node" parent="." unique_id=1230054615]
 script = ExtResource("2_carriable")
 
-[node name="Ghost" type="StaticBody3D" parent="."]
+[node name="Ghost" type="StaticBody3D" parent="." unique_id=180820467]
 collision_layer = 0
 collision_mask = 0
 script = ExtResource("3_prisms")

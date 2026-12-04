@@ -1,9 +1,9 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://bpimtukdk88bs"]
 
-[ext_resource type="Script" path="res://realm/board/realm_board.gd" id="1_board"]
+[ext_resource type="Script" uid="uid://bjk7ytky15587" path="res://realm/board/realm_board.gd" id="1_board"]
 
-[node name="RealmBoard" type="Node3D"]
+[node name="RealmBoard" type="Node3D" unique_id=1967925776]
 script = ExtResource("1_board")
 
-[node name="Core" type="Node3D" parent="."]
+[node name="Core" type="Node3D" parent="." unique_id=442717175]
 unique_name_in_owner = true

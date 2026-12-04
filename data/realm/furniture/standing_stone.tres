@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="Furniture" load_steps=8 format=3]
+[gd_resource type="Resource" script_class="Furniture" format=3 uid="uid://df3nhg2utwtr"]
 
 [ext_resource type="Script" uid="uid://desvi7d7hew3l" path="res://realm/board/furniture.gd" id="1_furniture"]
 [ext_resource type="Script" uid="uid://cucffmrh2ds5w" path="res://realm/board/placement_criterion.gd" id="2_crit"]
@@ -8,12 +8,9 @@
 
 [sub_resource type="Resource" id="2_pos_inst"]
 script = ExtResource("2_pos")
-require_edge = true
 
 [sub_resource type="Resource" id="5_carry_inst"]
 script = ExtResource("5_carry")
-shape = 0
-anchor = Vector2i(0, 0)
 criteria = Array[ExtResource("2_crit")]([SubResource("2_pos_inst")])
 
 [sub_resource type="Resource" id="9_proj_inst"]
