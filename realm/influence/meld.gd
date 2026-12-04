@@ -14,7 +14,7 @@ static func resolve(
 ) -> MeldResolution:
 	var resolution := MeldResolution.new()
 	resolution.zone_counts = Elevation.zone_counts(hex, zones)
-	var depths := Elevation.depths_by_domain(hex, zones)
+	var depths := Elevation.depths_for_counts(resolution.zone_counts)
 
 	var depth_domains: Array = depths.keys()
 	depth_domains.sort()
@@ -112,6 +112,7 @@ static func regions(
 ## `regions()` confined to `board`: it neither seeds from nor walks into a hex outside it, so a
 ## region never joins through the void and a rim hex is always boundary.
 ## https://github.com/snackpackgames/cosmicparade/issues/182
+## https://github.com/snackpackgames/cosmicparade/issues/208
 static func regions_on(
 	board: Array[Vector2i], zones: Array[InfluenceZone], table: InfluenceEffectTable
 ) -> Array[MeldRegion]:
@@ -120,10 +121,15 @@ static func regions_on(
 		on_board[hex] = true
 	var result: Array[MeldRegion] = []
 	var assigned: Dictionary = {}
+	# Each board hex resolved once per call: a flood fill otherwise re-resolves a hex from every
+	# neighbour that reaches it. Held for this call only, so nothing outlives the zones (#208).
+	var resolved: Dictionary = {}
+	for hex in board:
+		resolved[hex] = resolve(hex, zones, table)
 	for hex in board:
 		if assigned.has(hex):
 			continue
-		var seed_resolution := resolve(hex, zones, table)
+		var seed_resolution: MeldResolution = resolved[hex]
 		if seed_resolution.is_empty():
 			continue
 		var members: Array[Vector2i] = [hex]
@@ -134,7 +140,7 @@ static func regions_on(
 			for neighbor in HexCoordinates.neighbors(current):
 				if assigned.has(neighbor) or not on_board.has(neighbor):
 					continue
-				if resolve(neighbor, zones, table).agrees_with(seed_resolution):
+				if (resolved[neighbor] as MeldResolution).agrees_with(seed_resolution):
 					assigned[neighbor] = true
 					members.append(neighbor)
 					frontier.append(neighbor)

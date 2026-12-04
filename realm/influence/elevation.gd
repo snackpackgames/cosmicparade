@@ -29,17 +29,29 @@ static func depth_for_count(count: int) -> int:
 ## depth of its own domains.
 ## https://github.com/snackpackgames/cosmicparade/issues/113
 static func depths_by_domain(hex: Vector2i, zones: Array[InfluenceZone]) -> Dictionary:
+	return depths_for_counts(zone_counts(hex, zones))
+
+
+## `depths_by_domain` from a tally already taken.
+## https://github.com/snackpackgames/cosmicparade/issues/208
+static func depths_for_counts(counts: Dictionary) -> Dictionary:
 	var depths: Dictionary = {}
-	var counts := zone_counts(hex, zones)
 	for domain: int in counts:
 		depths[domain] = depth_for_count(counts[domain] as int)
 	return depths
 
 
 static func depth_at(hex: Vector2i, zones: Array[InfluenceZone]) -> int:
+	return depth_for_counts(zone_counts(hex, zones))
+
+
+## `depth_at` from a tally already taken, so a caller reading both counts and depth for a hex
+## scans the zones once.
+## https://github.com/snackpackgames/cosmicparade/issues/208
+static func depth_for_counts(counts: Dictionary) -> int:
 	var depth := 0
-	for domain_depth: int in depths_by_domain(hex, zones).values():
-		depth = maxi(depth, domain_depth)
+	for count: int in counts.values():
+		depth = maxi(depth, depth_for_count(count))
 	return depth
 
 

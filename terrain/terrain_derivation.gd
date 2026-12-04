@@ -4,6 +4,7 @@ extends RefCounted
 ## Regions are clipped to the board first; an off-board neighbour is the void. Occupancy is ignored.
 ## https://github.com/snackpackgames/cosmicparade/issues/182
 ## https://github.com/snackpackgames/cosmicparade/issues/185
+## https://github.com/snackpackgames/cosmicparade/issues/208
 
 
 ## Each interior hex of every clipped region, mapped to its region's first effect.
@@ -27,7 +28,7 @@ static func seams_from(
 		return result
 	for region in Meld.regions_on(board, zones, table):
 		if region.contains(hex):
-			return _seams(hex, region, board, zones)
+			return _seams(hex, region, _membership(board), zones, {})
 	return result
 
 
@@ -38,9 +39,11 @@ static func sites(
 	features: TerrainFeatureTable
 ) -> Array[FeatureSite]:
 	var grouped: Dictionary = {}
+	var on_board := _membership(board)
+	var counts_by_hex: Dictionary = {}
 	for region in Meld.regions_on(board, zones, table):
 		for hex in region.boundary():
-			for seam in _seams(hex, region, board, zones):
+			for seam in _seams(hex, region, on_board, zones, counts_by_hex):
 				var key := _key(seam.inside, seam.outside)
 				if not grouped.has(key):
 					grouped[key] = [] as Array[SeamContext]
@@ -61,8 +64,14 @@ static func sites(
 	return result
 
 
+## `counts_by_hex` is a per-call memo of each hex's zone tally: a boundary hex sits in up to six
+## seams, and each side of each seam would otherwise scan every zone again (#208).
 static func _seams(
-	hex: Vector2i, region: MeldRegion, board: Array[Vector2i], zones: Array[InfluenceZone]
+	hex: Vector2i,
+	region: MeldRegion,
+	on_board: Dictionary,
+	zones: Array[InfluenceZone],
+	counts_by_hex: Dictionary,
 ) -> Array[SeamContext]:
 	var result: Array[SeamContext] = []
 	var interior_size := region.interior().size()
@@ -72,15 +81,31 @@ static func _seams(
 		var seam := SeamContext.new()
 		seam.inside = hex
 		seam.outside = neighbor
-		seam.outside_on_board = board.has(neighbor)
-		seam.inside_counts = Elevation.zone_counts(hex, zones)
-		seam.inside_depth = Elevation.depth_at(hex, zones)
+		seam.outside_on_board = on_board.has(neighbor)
+		seam.inside_counts = _counts(hex, zones, counts_by_hex)
+		seam.inside_depth = Elevation.depth_for_counts(seam.inside_counts)
 		if seam.outside_on_board:
-			seam.outside_counts = Elevation.zone_counts(neighbor, zones)
-			seam.outside_depth = Elevation.depth_at(neighbor, zones)
+			seam.outside_counts = _counts(neighbor, zones, counts_by_hex)
+			seam.outside_depth = Elevation.depth_for_counts(seam.outside_counts)
 		seam.region_interior_size = interior_size
 		result.append(seam)
 	return result
+
+
+## Seams of one call share a hex's tally by reference; it is read, never written.
+static func _counts(
+	hex: Vector2i, zones: Array[InfluenceZone], counts_by_hex: Dictionary
+) -> Dictionary:
+	if not counts_by_hex.has(hex):
+		counts_by_hex[hex] = Elevation.zone_counts(hex, zones)
+	return counts_by_hex[hex]
+
+
+static func _membership(board: Array[Vector2i]) -> Dictionary:
+	var on_board: Dictionary = {}
+	for hex in board:
+		on_board[hex] = true
+	return on_board
 
 
 static func _facing_context(qualifying: Array[SeamContext]) -> SeamContext:
