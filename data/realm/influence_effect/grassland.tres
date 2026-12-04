@@ -5,3 +5,4 @@
 [resource]
 script = ExtResource("1_effect")
 effect_name = "Grassland"
+color = Color(0.7, 0.9, 0.25, 1)

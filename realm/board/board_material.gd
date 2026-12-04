@@ -65,6 +65,13 @@ const SEAM_DARKENING := 0.22
 ## baked it; the relief it gives is most of what makes the board read as a pile of stones
 ## rather than as a picture of one.
 const RELIEF := 1.0
+## The influence reading layers, as the bits `influence_layers` carries in both board shaders: a
+## glaze on the lid's tiles, the effect's colour in the riser's web, and coloured hex seams. Each
+## is toggled on its own. https://github.com/snackpackgames/cosmicparade/issues/186
+const LAYER_GLAZE := 1
+const LAYER_WALLS := 2
+const LAYER_SEAMS := 4
+const LAYERS_ALL := LAYER_GLAZE | LAYER_WALLS | LAYER_SEAMS
 
 
 ## The plain surface, for every mesh that is not the board's ground.

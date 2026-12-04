@@ -5,3 +5,4 @@
 [resource]
 script = ExtResource("1_effect")
 effect_name = "fused placeholder"
+color = Color(0.95, 0.3, 0.8, 1)

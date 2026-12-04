@@ -5,3 +5,4 @@
 [resource]
 script = ExtResource("1_effect")
 effect_name = "Flame"
+color = Color(1.0, 0.45, 0.15, 1)

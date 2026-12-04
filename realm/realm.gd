@@ -50,6 +50,9 @@ var state := RealmState.new(RealmGeometry.new())
 ## https://github.com/snackpackgames/cosmicparade/issues/76
 var balance := AdherentBalance.new()
 var swell := Swell.new(state, balance)
+## Which influence reading layers are showing: session state only, and carrying never changes it.
+## https://github.com/snackpackgames/cosmicparade/issues/195
+var influence_layers := BoardMaterial.LAYERS_ALL
 
 # Every coordinate the preview has touched since the carry began, so ending it puts back
 # exactly what it disturbed.
@@ -78,6 +81,8 @@ func _ready() -> void:
 	readout.visible = OS.is_debug_build()
 	meld.visible = OS.is_debug_build()
 	pieces.add_child(state.place_altar(ALTAR))
+	board.effect_table = INFLUENCE_EFFECTS
+	board.set_influence_layers(influence_layers)
 	_lay_out_board()
 	carry.lifted.connect(_on_lifted)
 	carry.aimed.connect(_on_aimed)
@@ -225,6 +230,9 @@ func empty_vessel_under_cursor() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# First, so a layer toggles mid-carry without the carry eating the key.
+	if _toggle_influence_layer(event):
+		return
 	if event is InputEventMouseMotion:
 		var hex: Variant = cursor.hex_under_pointer(camera, event.position)
 		if hex != null:
@@ -244,6 +252,21 @@ func _unhandled_input(event: InputEvent) -> void:
 		_rotate()
 	elif OS.is_debug_build():
 		_debug_input(event)
+
+
+func _toggle_influence_layer(event: InputEvent) -> bool:
+	var bit := 0
+	if event.is_action_pressed("realm_toggle_glaze"):
+		bit = BoardMaterial.LAYER_GLAZE
+	elif event.is_action_pressed("realm_toggle_walls"):
+		bit = BoardMaterial.LAYER_WALLS
+	elif event.is_action_pressed("realm_toggle_seams"):
+		bit = BoardMaterial.LAYER_SEAMS
+	if bit == 0:
+		return false
+	influence_layers ^= bit
+	board.set_influence_layers(influence_layers)
+	return true
 
 
 # DEBUG ONLY, in key order, `1` to `8`. Every affordance is a declared InputMap action, which is
