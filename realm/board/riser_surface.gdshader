@@ -23,6 +23,7 @@ shader_type spatial;
 #include "res://common/surface_maps.gdshaderinc"
 #include "res://common/surface_emission.gdshaderinc"
 #include "res://realm/board/hex_seam.gdshaderinc"
+#include "res://realm/board/influence_glaze.gdshaderinc"
 
 // Distance from a hex's centre to a corner, set from CIRCUMRADIUS and never here. A wall's
 // two vertical corner edges are what bound it: on the boundary, how far a point reaches from
@@ -99,9 +100,20 @@ void fragment() {
 	vec3 binormal = vec3(0.0, 1.0, 0.0);
 
 	vec3 albedo = texture(albedo_texture, uv).rgb;
+	vec3 web = texture(emission_texture, uv).rgb;
+	vec3 line = seam_color;
+	float lip_boost = 1.0;
+	if (layer_on(2) && influence_strength > 0.001) {
+		// Walls layer: the web keeps its brightness pattern but takes the effect's colour, and
+		// burns harder with depth. The ceiling turns the lip band white-gold.
+		float web_strength = dot(web, vec3(0.3, 0.59, 0.11)) * 1.6;
+		web = influence_color * web_strength * (0.6 + 0.8 * influence_strength);
+		line = mix(influence_color, vec3(1.0, 0.9, 0.6), at_ceiling * lip);
+		lip_boost = 1.0 + 4.0 * at_ceiling * lip;
+	}
 	ALBEDO = mix(albedo, albedo * seam_darkening, seam);
-	EMISSION = texture(emission_texture, uv).rgb * divine_energy * (1.0 + seam * seam_energy)
-			+ seam_color * seam * seam_floor;
+	EMISSION = web * divine_energy * (1.0 + seam * seam_energy)
+			+ line * seam * seam_floor * lip_boost;
 	// Only the roughness channel of the ORM map is read. Its AO would mostly duplicate what
 	// the normal map already supplies between the stones, and nothing here is metal.
 	ROUGHNESS = texture(orm_texture, uv).g;

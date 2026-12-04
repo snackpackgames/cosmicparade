@@ -25,6 +25,7 @@ shader_type spatial;
 #include "res://common/surface_sampler.gdshaderinc"
 #include "res://common/surface_maps.gdshaderinc"
 #include "res://realm/board/hex_seam.gdshaderinc"
+#include "res://realm/board/influence_glaze.gdshaderinc"
 
 // Distance from a hex's centre to the middle of an edge, set from CIRCUMRADIUS and never
 // here. The band is measured against it.
@@ -66,7 +67,10 @@ void fragment() {
 			abs(dot(point, vec2(0.866025404, 0.5))),
 			max(abs(point.y), abs(dot(point, vec2(0.866025404, -0.5)))));
 	// `step`, not `smoothstep`: a soft band would blur against the nearest-filtered tesserae.
-	float seam = step(hex_inradius - grout_width, reach);
+	float on = step(0.001, influence_strength);
+	// Seams layer: a hex at its ceiling reads as a heavier line.
+	float width = grout_width * (layer_on(4) ? 1.0 + at_ceiling : 1.0);
+	float seam = step(hex_inradius - width, reach);
 
 	// World xz, so the ground runs across the board, with the texture's two axes lying along
 	// world +X and +Z. Its tile spans four world units where a riser's spans two, which is
@@ -88,8 +92,26 @@ void fragment() {
 	// at a chunk's base read as the loam banking up against it. The riser deliberately does
 	// not and ignores its AO channel: the two faces differ here on purpose.
 	vec3 albedo = texture(albedo_texture, uv).rgb * orm.r;
+	vec3 line = seam_color;
+	float line_energy = seam_floor;
+	vec3 glow = vec3(0.0);
+	if (layer_on(1)) {
+		// Glaze layer: the effect lives on the tesserae, tinted by its colour with a moving
+		// glaze that never touches the seam.
+		float grey = dot(albedo, vec3(0.3, 0.59, 0.11));
+		albedo = mix(albedo, influence_color * grey * 2.2, on * 0.55 * influence_strength);
+		glow += influence_color * glaze_swirl(world_vertex.xz) * influence_strength * 0.32 * on
+				* (1.0 - seam);
+		glow += vec3(1.0, 0.85, 0.55) * sparkle(world_vertex.xz) * at_ceiling * 0.8 * (1.0 - seam);
+	}
+	if (layer_on(4)) {
+		// Seams layer: the effect lives in the seam, and the tesserae stay bare stone.
+		line = mix(seam_color, influence_color, on);
+		line = mix(line, vec3(1.0, 0.9, 0.6), at_ceiling);
+		line_energy = mix(seam_floor, 0.6 + 0.25 * influence_strength, on);
+	}
 	ALBEDO = mix(albedo, albedo * seam_darkening, seam);
-	EMISSION = seam_color * seam * seam_floor * (1.0 - seam_rock_occlusion * orm.b);
+	EMISSION = glow + line * seam * line_energy * (1.0 - seam_rock_occlusion * orm.b);
 	// Roughness is baked, ordered moss above loam above rock, which is how the cobble
 	// already works.
 	ROUGHNESS = orm.g;

@@ -319,3 +319,20 @@ func test_a_refusal_mark_is_never_written_to_a_save_but_returns_after() -> void:
 	assert_false(space.is_refused(), "a showing mark must not reach disk")
 	space._restore_generated_state()
 	assert_true(space.is_refused(), "and the viewport looks the same after the save")
+
+
+func test_show_influence_sets_both_faces_instance_uniforms() -> void:
+	var space := _space(Vector2i.ZERO, 2)
+	space.show_influence(Color(0.2, 0.6, 0.95), 0.775, true)
+	for face in ["Lid", "Riser"]:
+		var mesh := space.get_node(face) as MeshInstance3D
+		assert_eq(mesh.get_instance_shader_parameter("influence_color"), Color(0.2, 0.6, 0.95))
+		assert_almost_eq(mesh.get_instance_shader_parameter("influence_strength"), 0.775, 0.0001)
+		assert_almost_eq(mesh.get_instance_shader_parameter("at_ceiling"), 1.0, 0.0001)
+
+
+func test_a_bare_hex_shows_no_influence() -> void:
+	var space := _space(Vector2i.ZERO, 0)
+	space.show_influence(Color.BLACK, 0.0, false)
+	var lid := space.get_node("Lid") as MeshInstance3D
+	assert_almost_eq(lid.get_instance_shader_parameter("influence_strength"), 0.0, 0.0001)

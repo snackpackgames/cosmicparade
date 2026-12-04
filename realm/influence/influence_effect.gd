@@ -10,3 +10,7 @@ extends GameData
 ## Printed by the debug probe. Authored rather than taken from `Resource.resource_name`, which the
 ## engine never requires, or derived from the `.tres` path, which a rename breaks.
 @export var effect_name: String = ""
+## The colour this effect reads in on the realm's terrain: the glaze on a lid, the divine web in a
+## riser, and the hex seam. Never blended (`adr/0004`) -- a fused effect authors its own.
+## https://github.com/snackpackgames/cosmicparade/issues/186
+@export var color: Color = Color.WHITE

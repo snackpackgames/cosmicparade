@@ -37,6 +37,9 @@ var preview_radius: int = RealmGeometry.CORE_START_RADIUS:
 			_refresh_preview()
 
 var zones: Array[InfluenceZone] = []
+## What colours each hex's lid and riser. Null draws no influence at all, so a board nobody handed
+## a table to is plain stone. https://github.com/snackpackgames/cosmicparade/issues/186
+var effect_table: InfluenceEffectTable
 
 var _spaces: Dictionary[Vector2i, HexSpace] = {}
 ## Which node draws which wing, keyed by `PlacedWing` **object identity** and never by index:
@@ -45,6 +48,7 @@ var _spaces: Dictionary[Vector2i, HexSpace] = {}
 var _wing_nodes: Dictionary[PlacedWing, Wing] = {}
 var _lid_material: ShaderMaterial
 var _riser_material: ShaderMaterial
+var _influence_layers := BoardMaterial.LAYERS_ALL
 
 @onready var _core: Node3D = %Core
 
@@ -121,6 +125,20 @@ func rebuild(changed_hexes: Array[Vector2i]) -> void:
 		var space: HexSpace = _spaces.get(hex)
 		if space != null:
 			space.set_depth(Elevation.depth_at(hex, zones))
+			_apply_influence(space, hex)
+
+
+## Which reading layers are drawn, set on both shared materials at once.
+func set_influence_layers(mask: int) -> void:
+	_influence_layers = mask
+	if _lid_material == null:
+		_build_materials()
+	_lid_material.set_shader_parameter("influence_layers", mask)
+	_riser_material.set_shader_parameter("influence_layers", mask)
+
+
+func influence_layers() -> int:
+	return _influence_layers
 
 
 ## Shows the refusal mark on exactly these hexes and hides it everywhere else. Hexes with no
@@ -170,6 +188,8 @@ func _preview_hexes() -> Array[Vector2i]:
 func _build_materials() -> void:
 	_lid_material = BoardMaterial.create_lid()
 	_riser_material = BoardMaterial.create_riser()
+	_lid_material.set_shader_parameter("influence_layers", _influence_layers)
+	_riser_material.set_shader_parameter("influence_layers", _influence_layers)
 
 
 ## The node a wing is drawn as: made on first sight, matched by identity after that. A wing that
@@ -216,6 +236,22 @@ func _place_space(hex: Vector2i, group: Node3D, frame: Vector2i) -> void:
 	space.configure(hex, _lid_material, _riser_material, frame)
 	_spaces[hex] = space
 	space.set_depth(Elevation.depth_at(hex, zones))
+	_apply_influence(space, hex)
+
+
+## Colours a hex by its first matched effect, at a strength that rises with depth. A bare hex, or
+## a board with no table, shows none. https://github.com/snackpackgames/cosmicparade/issues/186
+func _apply_influence(space: HexSpace, hex: Vector2i) -> void:
+	if effect_table == null:
+		space.show_influence(Color.BLACK, 0.0, false)
+		return
+	var resolution := Meld.resolve(hex, zones, effect_table)
+	if resolution.matches.is_empty():
+		space.show_influence(Color.BLACK, 0.0, false)
+		return
+	var first := resolution.matches[0]
+	space.show_influence(
+			first.effect.color, 0.55 + 0.1125 * first.intensity, resolution.at_ceiling)
 
 
 ## Frees the node of every wing the layout no longer names, and its spaces with it. The carried

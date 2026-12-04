@@ -107,6 +107,17 @@ func set_depth(depth: int) -> void:
 	_collision_shape.shape = shape
 
 
+## What this hex's influence looks like, as per-hex values on the board's shared materials: the
+## effect's colour, how strongly it reads (`0.0` is none), and whether the hex is at its ceiling.
+## Instance uniforms rather than a material per hex, so the board still shares one lid material
+## and one riser material. https://github.com/snackpackgames/cosmicparade/issues/184
+func show_influence(color: Color, strength: float, at_ceiling: bool) -> void:
+	for face: MeshInstance3D in [_lid, _riser]:
+		face.set_instance_shader_parameter("influence_color", color)
+		face.set_instance_shader_parameter("influence_strength", strength)
+		face.set_instance_shader_parameter("at_ceiling", 1.0 if at_ceiling else 0.0)
+
+
 func top_height() -> float:
 	return _top_height
 
