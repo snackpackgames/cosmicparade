@@ -1,5 +1,8 @@
 # Tiles are assembled from slots, not from recipes
 
+*Amended by `adr/0022` and `adr/0023`. The slots are now clay, glaze (minerals), fuel (the kiln
+atmosphere) and an optional lustre. Dye is no longer a slot.*
+
 A fired tile *is* its components: **clay** sets the domain, **dye** sets the effect, an
 optional **glaze** adds a bonded entity's ability and presence, and **fuel** sets
 quality. There is no authored recipe table and nothing is looked up.

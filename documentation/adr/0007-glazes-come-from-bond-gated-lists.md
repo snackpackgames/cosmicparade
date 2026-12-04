@@ -1,5 +1,8 @@
 # Glazes come from bond-gated per-entity ability lists
 
+*Amended by `adr/0022`. The entity's ability described here is now called **lustre**. "Glaze" names a
+tile's mineral layer instead. The bond-gated per-entity list is unchanged.*
+
 Each entity owns a tiered list of glazes. Giving divine gifts raises bond and unlocks
 higher tiers, and the player chooses which unlocked glaze to apply when firing a tile.
 This follows the design's own framing that gifts "grow their power and your bond,

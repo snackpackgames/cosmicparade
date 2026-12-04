@@ -14,8 +14,8 @@ played against other gods.
 **Core loop:** arrange furniture → furniture projects domain influence → overlapping
 influence melds or burgeons into fused biomes and terrain → grow fruit and flowers →
 offer fruit at shrines → entities arrive, wander and bond → at the Altar, summon
-entities and fire tiles they glaze → tiles fill bags and decks → parade out to play a
-pageant → win adherents and materials → Swell the realm, unlock new clays and dyes,
+entities and fire tiles they lustre → tiles fill bags and decks → parade out to play a
+pageant → win adherents and materials → Swell the realm, unlock new clays and glazes,
 attract stronger entities. Progression pressure comes from the top end: stronger
 entities want better offerings, which want more specific fused domains, which want more
 furniture and a bigger realm.
@@ -149,7 +149,7 @@ more than one system, and it arrives with its first real signal or field, never 
 When warranted, cross-system events go on one project-wide `SignalBus` — not one bus per
 area. Events internal to a system stay node-to-node and never appear on the bus.
 
-**`GameData`.** Influence effect table (`adr/0004`, `adr/0017`), tile slots (`adr/0006`) and glaze lists
+**`GameData`.** Influence effect table (`adr/0004`, `adr/0017`), tile slots (`adr/0006`, `adr/0022`) and lustre lists
 (`adr/0007`) are all `.tres` data with no per-instance authoring, built on the
 `GameData` base.
 
