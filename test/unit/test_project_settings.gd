@@ -47,6 +47,14 @@ const FUNCTION_KEYS := [
 	KEY_F7, KEY_F8, KEY_F9, KEY_F10, KEY_F11, KEY_F12,
 ]
 
+## Keyboard only: a layer toggle is a reading aid, not the carry verb, so it has no gamepad binding.
+## https://github.com/snackpackgames/cosmicparade/issues/195
+const EXPECTED_LAYER_TOGGLE_ACTIONS := {
+	"realm_toggle_glaze": KEY_Z,
+	"realm_toggle_walls": KEY_X,
+	"realm_toggle_seams": KEY_C,
+}
+
 const EXPECTED_REALM_ACTIONS := [
 	"realm_lift_or_place", "realm_cancel", "realm_rotate",
 	"realm_target_left", "realm_target_right", "realm_target_forward", "realm_target_back",
@@ -151,3 +159,13 @@ func test_no_debug_affordance_sits_on_a_function_key() -> void:
 					action, OS.get_keycode_string(keycode)
 				]
 			)
+
+
+func test_each_layer_toggle_is_a_declared_action_on_its_key() -> void:
+	for action: String in EXPECTED_LAYER_TOGGLE_ACTIONS:
+		assert_true(
+			ProjectSettings.has_setting("input/%s" % action), "%s should be declared" % action
+		)
+		var event := InputEventKey.new()
+		event.physical_keycode = EXPECTED_LAYER_TOGGLE_ACTIONS[action]
+		assert_true(InputMap.event_is_action(event, action), "%s should be on its key" % action)
