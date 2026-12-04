@@ -109,7 +109,7 @@ pinned here.
 | **Adherents** | The currency. The audience a pageant wins you, spent on Swell. |
 | **Entity** | A spirit you attract, feed, bond with, summon, and who glazes your tiles. |
 | **Glaze** | An ability an entity imparts into a tile when fired, drawn from its bond-gated list. Carries the entity's presence as well as its effect. |
-| **Biome** | Fused terrain filling the *interior* of a domain-influence overlap. An area. |
+| **Biome** | The interior of any domain-influence region, clipped to the board. An area. |
 | **Feature** | A distinct terrain object — waterfall, arch, geyser — spawning on a domain *boundary* where its conditions are met. An event, not an area. |
 | **Viewer demand** | A structure a pageant's audience rewards (a meld, a chain, a burgeon stack). Domain-agnostic. The source of all points. |
 | **Blight** | In solo play, a board condition that spreads each round and is pushed back by placing tiles. Not an opponent. |
@@ -516,6 +516,7 @@ Does satisfying a demand consume it, or does it keep paying?
 The sketch: colours, with fused domains mixing into new colours, plus swirling effects
 — moving glaze emulating space dust or the domain's attributes. In 3D this question
 also covers how influence reads on terrain that has height and may occlude itself.
+The realm half is answered by `adr/0021`; the parade-tile half stays open.
 
 **Glaze economy.** The ability list is settled; its supply is not. How many tiles can
 an entity glaze per summoned visit? Does glazing spend the visit, or can one entity
@@ -596,5 +597,6 @@ with. That points at retiring the Meld starting tile rather than defining it.
   | 0015 | The realm grows by rings, then wings |
   | 0016 | Furniture is carried onto gated spaces |
   | 0017 | Influence effects are matched greedily from a sparse table |
+  | 0021 | Terrain grows from clipped regions |
 - `documentation/plans/` — implementation plans for features in progress.
 - `notes/` — working material. Not authoritative.

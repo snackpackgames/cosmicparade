@@ -1,5 +1,7 @@
 # Biomes fill interiors; features spawn on boundaries
 
+*Amended by `adr/0021`.*
+
 Terrain generation separates **area** from **event**. Where domain influences overlap,
 the *interior* of the overlap becomes fused biome ground — walkable, plantable, a new
 terrain type. Distinct **features** — a waterfall, an arch, a geyser — spawn only
