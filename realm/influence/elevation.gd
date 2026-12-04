@@ -18,6 +18,21 @@ static func zone_counts(hex: Vector2i, zones: Array[InfluenceZone]) -> Dictionar
 	return counts
 
 
+## `zone_counts` for every hex any zone covers, built by walking each zone's own coordinates once
+## rather than asking every zone about every hex. A hex absent from the result is uncovered, whose
+## tally is empty. Built per call and held by nobody, so nothing outlives the zones.
+## https://github.com/snackpackgames/cosmicparade/issues/208
+static func zone_counts_by_hex(zones: Array[InfluenceZone]) -> Dictionary:
+	var by_hex: Dictionary = {}
+	for zone in zones:
+		for hex in zone.coordinates():
+			if not by_hex.has(hex):
+				by_hex[hex] = {}
+			var counts: Dictionary = by_hex[hex]
+			counts[zone.domain] = counts.get(zone.domain, 0) + 1
+	return by_hex
+
+
 ## The one place the `count - 1` rule lives: burgeon is a domain overlapping itself, so a lone zone
 ## raises nothing.
 ## https://github.com/snackpackgames/cosmicparade/issues/113

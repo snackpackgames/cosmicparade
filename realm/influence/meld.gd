@@ -12,8 +12,13 @@ extends RefCounted
 static func resolve(
 	hex: Vector2i, zones: Array[InfluenceZone], table: InfluenceEffectTable
 ) -> MeldResolution:
+	return _resolve_counts(Elevation.zone_counts(hex, zones), table)
+
+
+## `resolve` from a hex's tally already taken.
+static func _resolve_counts(counts: Dictionary, table: InfluenceEffectTable) -> MeldResolution:
 	var resolution := MeldResolution.new()
-	resolution.zone_counts = Elevation.zone_counts(hex, zones)
+	resolution.zone_counts = counts
 	var depths := Elevation.depths_for_counts(resolution.zone_counts)
 
 	var depth_domains: Array = depths.keys()
@@ -124,8 +129,9 @@ static func regions_on(
 	# Each board hex resolved once per call: a flood fill otherwise re-resolves a hex from every
 	# neighbour that reaches it. Held for this call only, so nothing outlives the zones (#208).
 	var resolved: Dictionary = {}
+	var counts_by_hex := Elevation.zone_counts_by_hex(zones)
 	for hex in board:
-		resolved[hex] = resolve(hex, zones, table)
+		resolved[hex] = _resolve_counts(counts_by_hex.get(hex, {}), table)
 	for hex in board:
 		if assigned.has(hex):
 			continue
