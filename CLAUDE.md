@@ -123,6 +123,7 @@ Screens live under `ui/` (`ui/title/`, `ui/character_creation/`); `realm/realm.t
 | `test/` | `test/unit/` mirrors, `test/hooks/`, `test/prototypes/` | n/a |
 
 Board code lives in `realm/board/` and influence code in `realm/influence/`; the carry verb is shared in `common/carry/` (`adr/0020`).
+Terrain code lives in `terrain/`; it reads realm types and realm never reads terrain (`adr/0021`).
 
 The realm board is a `Core` node plus one `Wing` node per placed wing; a hex space's position is
 measured from a frame its parent supplies (`Vector2i.ZERO` for the core, the anchor for a wing), while
@@ -174,8 +175,8 @@ unclaimed.
 | 1 | `realm_space` | realm | Each hex space of the realm board | — (passive target) |
 | 2 | `furniture` | realm | Furniture volumes (`adr/0001`) | `realm_space`, `furniture`, `fixture` |
 | 3 | `fixture` | realm | Shrines and the Altar | `realm_space`, `fixture` |
-| 9 | `biome_ground` | terrain | Walkable fused-biome ground, overlap interiors (`adr/0008`) | — (passive target) |
-| 10 | `terrain_feature` | terrain | Blocking features spawned on boundaries (`adr/0008`) | — (passive target) |
+| 9 | `biome_ground` | terrain | An interior hex's own `HexSpace` body, beside `realm_space` (`adr/0021`) | — (passive target) |
+| 10 | `terrain_feature` | terrain | Each feature scene's `StaticBody3D` (authored shape) (`adr/0021`) | — (passive target) |
 | 17 | `entity` | entities | Roaming entity avatars | `biome_ground`, `terrain_feature` |
 | 25 | `parade_space` | parade | Each space of a parade ground | — (passive target) |
 | 26 | `tile` | tiles | Tiles placed on a parade ground (`adr/0002`) | `parade_space` |
