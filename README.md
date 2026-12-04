@@ -49,7 +49,7 @@ sprites on a plane.
    arrange furniture ──► domain influence zones ──► fused biomes & terrain
           │                         │                             │
           │                         ▼                             ▼
-          │                    fruit & flowers ──► offerings,  clay dyes
+          │                    fruit & flowers ──► offerings,  gifts
           │                         │              cooking
           │                         ▼
           │                  shrines (offer fruit)
@@ -59,7 +59,7 @@ sprites on a plane.
           │                         │
           │                         ▼
           │              Altar: SUMMON entities / FIRE tiles
-          │                         │   (entities GLAZE tiles,
+          │                         │   (entities LUSTRE tiles,
           │                         │    lending their effect + presence)
           │                         ▼
           │                  tiles ──► bags ──► decks
@@ -107,8 +107,11 @@ pinned here.
 | **Burgeon** | What happens when the *same* domain influence overlaps itself — it intensifies. The counterpart to Meld. |
 | **Swell** | Spending adherents to enlarge your realm and raise its shrine capacity. |
 | **Adherents** | The currency. The audience a pageant wins you, spent on Swell. |
-| **Entity** | A spirit you attract, feed, bond with, summon, and who glazes your tiles. |
-| **Glaze** | An ability an entity imparts into a tile when fired, drawn from its bond-gated list. Carries the entity's presence as well as its effect. |
+| **Entity** | A spirit you attract, feed, bond with, summon, and who lustres your tiles. |
+| **Clay** | A tile's body. Sets its domain (one or two) and, on the bare back face, its intrinsic effect and trigger. |
+| **Glaze** | A tile's mineral coating. Sets the front face's effect and trigger. Carries no domain. Not to be confused with the realm's lid-glaze influence layer, which is purely visual. |
+| **Atmosphere** | Oxidation or reduction: what a firing's fuel produces, and which of a glaze's two variants comes out. |
+| **Lustre** | An ability a bonded entity imparts into a tile when fired, drawn from its bond-gated list: an iridescent sheen over the glaze. It carries the entity's presence as well as its effect, and acts only while the glazed face is up. |
 | **Biome** | The interior of any domain-influence region, clipped to the board. An area. |
 | **Feature** | A distinct terrain object — waterfall, arch, geyser — spawning on a domain *boundary* where its conditions are met. An event, not an area. |
 | **Viewer demand** | A structure a pageant's audience rewards (a meld, a chain, a burgeon stack). Domain-agnostic. The source of all points. |
@@ -218,7 +221,7 @@ here. Two actions:
 - **Summon** — burn offerings to summon the avatar of a lesser entity. It wanders
   your garden for a set number of parades, then returns.
 - **Fire** — load unfired tiles and fuel into the great grail to create new tiles.
-  Summoned entities can **glaze** a tile, imparting both an effect and their own
+  Summoned entities can **lustre** a tile, imparting both an effect and their own
   presence into it — consenting to a future summoning in exchange for a place in the
   pageantry.
 
@@ -321,15 +324,27 @@ through shrines.
 - More advanced entities are attracted by **combinations** of fruit — a fruit salad.
   **Cooking** may be the system that turns ingredients into the specific food an
   entity prefers.
-- **Flowers** grow too, as a material for **dyeing the earth used in tile firing**.
-  Dye either grants a tile an intrinsic effect or fuses with glaze to determine which
-  domain the tile represents.
+- **Flowers** grow too, on biome ground, and are picked. They are a realm-only material
+  and never go into a tile. Their expected role is **divine gifts** that raise bond,
+  with **flower arranging** as the way to make a better gift (`adr/0022`).
 
 ### Clay and Tile Firing
 
-Tiles are fired from materials gathered in your realm and won as pageant rewards.
-**Different clays represent different domains and carry their effects**, and clays can
-be combined for combined effects.
+Tiles are fired from materials gathered in your realm and won as pageant rewards. A
+tile is **clay + glaze + fuel**, with an optional **lustre** (`adr/0022`):
+
+- **Clay** sets the tile's domain. It is dug from domain terrain, and the rare
+  two-domain clays come only from melded biomes.
+- **Glaze** is made from minerals deposited by terrain features (cobalt silt below a
+  waterfall, for example) and sets the tile's effect.
+- **Fuel** is consumed. It sets the kiln's atmosphere, oxidation or reduction, which
+  decides which of the glaze's two variants comes out. It never makes a tile stronger.
+- **Lustre** is a bonded entity's ability, fired over the glaze as a sheen.
+
+Like a real tile, the front is glazed and the back is bare clay (`adr/0023`). Each face
+has its own effect and its own flip trigger: the glaze's on the front, the clay's on the
+back. Lustre acts only while the front is up, and only a lustre can keep a tile on the
+board after its second flip.
 
 ### Entities and Bonds
 
@@ -384,22 +399,30 @@ Decided; the document above reflects them. These are ADR candidates.
   and consuming (largest authored subset first, ties on file order), a one-domain
   entry is the fallback, and depth amplifies an effect rather than selecting one
   (`adr/0004`, `adr/0017`).
-- **A glaze's effect comes from a bond-gated ability list per entity.** Each entity
-  owns a tiered list of glazes; giving gifts raises bond and unlocks the higher tiers,
-  and the player chooses which unlocked glaze to apply when firing. This follows the
+- **A lustre comes from a bond-gated ability list per entity.** Each entity owns a
+  tiered list of lustres; giving gifts raises bond and unlocks the higher tiers, and
+  the player chooses which unlocked lustre to apply when firing (`adr/0007`, renamed by
+  `adr/0022`). This follows the
   design's own line that gifts "grow their power and your bond, unlocking new
   abilities" — plural and bond-tied — and it keeps entities characterful individuals
   rather than interchangeable reagents, which the pet-raising pillar needs. The cost
   is content: an ability list per entity.
 - **Tiles are assembled from slots, not from a recipe list.** A tile *is* its
-  components: **clay** sets the domain, **dye** sets the effect, an optional **glaze**
-  adds the bonded entity's ability and presence, and **fuel** sets quality. There is
-  no authored recipe table, a tile's parts are readable as its rules, and this is what
-  the design means by dye "fusing with glaze to determine what domain the tile
-  represents". Progression unlocks **new clays and dyes**, not recipes — so the word
+  components: **clay** sets the domain, a mineral **glaze** sets the effect, **fuel**
+  sets the atmosphere that picks the glaze's variant, and an optional **lustre** adds
+  the bonded entity's ability and presence. There is no authored recipe table, and a
+  tile's parts are readable as its rules. Progression unlocks **new clays and glazes**,
+  not recipes — so the word
   *recipe* should be retired from the design, since nothing looks one up. Discovery
   lives in the realm, where growing new biomes yields new materials; the kiln is where
   plans are executed, not where surprises happen.
+- **A tile is glazed on the front and bare clay on the back**, as real tiles are. Each
+  face carries its own effect and its own flip trigger: the glaze's on the front, the
+  clay's intrinsic one on the back. So the face that is showing always states what it
+  does and what flips it. A lustre acts only while the front is up and never changes a
+  trigger. Only a lustre can keep a tile on the board after its second flip, letting it
+  manifest its entity as a zone of influence, and it is never spent doing so. The tile
+  counts as its clay's domain on both faces (`adr/0023`).
 - **Furniture: pageants teach, the realm builds.** Pageant rewards drop *designs* for
   new furniture; the pieces themselves are built from realm materials — wood from the
   fruit trees you grow, clay, dye. Once a design is known it can be built again
@@ -518,19 +541,11 @@ The sketch: colours, with fused domains mixing into new colours, plus swirling e
 also covers how influence reads on terrain that has height and may occlude itself.
 The realm half is answered by `adr/0021`; the parade-tile half stays open.
 
-**Glaze economy.** The ability list is settled; its supply is not. How many tiles can
-an entity glaze per summoned visit? Does glazing spend the visit, or can one entity
-glaze several tiles before returning? Can a single tile carry two glazes? How long is
-the bond ladder, and how many glazes sit on it? These decide whether a glazed tile is
+**Lustre economy.** The ability list is settled; its supply is not. How many tiles can
+an entity lustre per summoned visit? Does lustring spend the visit, or can one entity
+lustre several tiles before returning? Can a single tile carry two lustres? How long is
+the bond ladder, and how many lustres sit on it? These decide whether a lustred tile is
 commonplace or precious, and the whole firing economy keys off that.
-
-**The second face.** Slot assembly produces one set of tile properties, but every
-tile is two-faced with a flip trigger, and the pageant rules lean on it — a tile that
-flips twice returns to its owner's bag. Nothing yet says what is on the reverse or
-which component decides the trigger. Candidates: the dye carries both faces as a
-paired effect; the clay sets the trigger condition while the dye sets both effects;
-or the reverse face is derived from the front by a fixed rule (inverted, spent,
-exhausted). This needs answering before a tile can be built at all.
 
 **"Avatar" is overloaded.** It now formally means the player's cosmetic look, but the
 Summon action also describes burning offerings to call "the **avatar** of a lesser
@@ -562,7 +577,7 @@ an opponent may have placed the neighbour you need. Scoring settles part of this
 viewer demands reward melds and burgeon stacks on the parade ground, so overlap
 mechanics **do** fire there, and a tile that forces one has something to do.
 
-Glazing then largely settles the rest. Bond-gated glazes can include effects like
+Lustring then largely settles the rest. Bond-gated lustres can include effects like
 *meld without adjacency* — forcing a meld becomes something a player **earns by
 bonding with an entity**, which is a better home for it than a tile everyone starts
 with. That points at retiring the Meld starting tile rather than defining it.
@@ -586,7 +601,7 @@ with. That points at retiring the Meld starting tile rather than defining it.
   | 0004 | Fusion looks are authored, not computed |
   | 0005 | Six domains |
   | 0006 | Tiles are assembled from slots, not from recipes |
-  | 0007 | Glazes come from bond-gated per-entity ability lists |
+  | 0007 | Glazes come from bond-gated per-entity ability lists (renamed lustre by 0022) |
   | 0008 | Biomes fill interiors; features spawn on boundaries |
   | 0009 | The parade is the only unit of time |
   | 0010 | The blight is a board condition, not an AI opponent |
@@ -598,5 +613,7 @@ with. That points at retiring the Meld starting tile rather than defining it.
   | 0016 | Furniture is carried onto gated spaces |
   | 0017 | Influence effects are matched greedily from a sparse table |
   | 0021 | Terrain grows from clipped regions |
+  | 0022 | Tiles are clay, glaze and lustre, fired in an atmosphere |
+  | 0023 | A tile is glazed on the front and bare clay on the back |
 - `documentation/plans/` — implementation plans for features in progress.
 - `notes/` — working material. Not authoritative.
