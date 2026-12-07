@@ -1,5 +1,6 @@
 extends GutTest
-## The four authored wing figures.
+## The four authored wing figures, and the Shipyard Mooring's pier beside them. The pier is not
+## one of Swell's four wings (#225), but it is the same kind of figure and passes the same checks.
 ## https://github.com/snackpackgames/cosmicparade/issues/61
 
 const SHAPES := {
@@ -7,6 +8,7 @@ const SHAPES := {
 	"trapezoid": [7, 6],
 	"triangle": [6, 2],
 	"rhombus": [6, 3],
+	"mooring_pier": [5, 6],
 }
 
 
@@ -28,8 +30,11 @@ func _canonical(offsets: Array[Vector2i]) -> Array:
 	return best
 
 
-func test_the_roster_is_exactly_four_entries() -> void:
-	assert_eq(DirAccess.get_files_at("res://data/realm/wing_shape").size(), 4)
+func test_the_roster_is_the_four_wings_and_the_pier() -> void:
+	var files := Array(DirAccess.get_files_at("res://data/realm/wing_shape"))
+	files.sort()
+	assert_eq(files, ["disc.tres", "mooring_pier.tres", "rhombus.tres", "trapezoid.tres",
+			"triangle.tres"])
 
 
 func test_every_entry_has_its_decided_size_and_orientation_count() -> void:

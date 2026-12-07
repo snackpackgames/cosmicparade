@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="WingShape" format=3 uid="uid://vkaxaj422kwy"]
+
+[ext_resource type="Script" uid="uid://cyxrqpfpfenf6" path="res://realm/board/wing_shape.gd" id="1_shape"]
+
+[resource]
+script = ExtResource("1_shape")
+shape_name = "mooring_pier"
+offsets = Array[Vector2i]([Vector2i(0, 0), Vector2i(0, 1), Vector2i(0, 2), Vector2i(1, 2), Vector2i(-1, 3)])
+distinct_orientations = 6
