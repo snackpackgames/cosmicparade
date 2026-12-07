@@ -1,7 +1,7 @@
 extends GutTest
 ## What a piece offers on its action ring: the verbs its recipe lists, or none.
 
-const ALTAR := preALTAR
+const ALTAR := preload("res://data/realm/altar/altar.tres")
 
 
 func test_a_definition_without_actions_offers_none() -> void:
