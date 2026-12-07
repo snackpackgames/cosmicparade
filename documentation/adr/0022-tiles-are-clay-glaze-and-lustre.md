@@ -42,6 +42,10 @@ A fired tile records its clay, its glaze, its atmosphere and, if it has one, its
 used up and is not referenced. The glaze variant is derived from glaze and atmosphere when needed.
 Two tiles that play identically are therefore identical. There is still no per-tile authoring.
 
+- **A glaze's variants differ in look and effect, and the trigger belongs to the glaze**
+  ([#227](https://github.com/snackpackgames/cosmicparade/issues/227)). Oxidation or reduction never
+  changes what flips the tile's front.
+
 ## Considered options
 
 - **Fuel as quality, meaning strength.** Rejected because it brings back the power ladder that

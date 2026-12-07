@@ -14,7 +14,7 @@ played against other gods.
 **Core loop:** arrange furniture → furniture projects domain influence → overlapping
 influence melds or burgeons into fused biomes and terrain → grow fruit and flowers →
 offer fruit at shrines → entities arrive, wander and bond → at the Altar, summon
-entities and fire tiles they lustre → tiles fill bags and decks → parade out to play a
+entities, fire tiles and lustre them → tiles fill the cabinet and bags → parade out to play a
 pageant → win adherents and materials → Swell the realm, unlock new clays and glazes,
 attract stronger entities. Progression pressure comes from the top end: stronger
 entities want better offerings, which want more specific fused domains, which want more
@@ -123,6 +123,7 @@ Screens live under `ui/` (`ui/title/`, `ui/character_creation/`); `realm/realm.t
 | `test/` | `test/unit/` mirrors, `test/hooks/`, `test/prototypes/` | n/a |
 
 Board code lives in `realm/board/` and influence code in `realm/influence/`; the carry verb is shared in `common/carry/` (`adr/0020`).
+Tile data and rules live in `tiles/`; it reads realm types and realm reads tiles only from the scene layer.
 Terrain code lives in `terrain/`; it reads realm types and realm never reads terrain (`adr/0021`).
 
 The realm board is a `Core` node plus one `Wing` node per placed wing; a hex space's position is

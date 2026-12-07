@@ -17,7 +17,7 @@ Mosaic deckbuilding · pet management · cozy sandbox room decorator · crafting
 
 Two halves that feed each other: a **cozy realm-tending half** where you decorate,
 grow, cook, and befriend, and a **competitive tile-laying half** where the things you
-made become a deck you play against other gods for influence and loot.
+made become a bag you play against other gods for influence and loot.
 
 ## Influences
 
@@ -58,11 +58,12 @@ sprites on a plane.
           │                  entities arrive, wander, bond
           │                         │
           │                         ▼
-          │              Altar: SUMMON entities / FIRE tiles
-          │                         │   (entities LUSTRE tiles,
+          │              Altar: SUMMON entities / FIRE tiles /
+          │              LUSTRE a tile
+          │                         │   (a bonded entity lustres a tile,
           │                         │    lending their effect + presence)
           │                         ▼
-          │                  tiles ──► bags ──► decks
+          │                  tiles ──► cabinet ──► bags
           │                         │
           └─────────────────────────┼───────────────────────────────┘
                                     ▼
@@ -95,9 +96,9 @@ pinned here.
 | **Cosmic Parade** | The scene you arrive in after parading. |
 | **Pageant** | A single match played on a parade ground. 1 player (vs. the blight) or 2–4 players. |
 | **Parade ground** | The board a pageant is played on. Its space layout varies by player count. |
-| **Tile** | The single playable unit, and the only one. Crafted in the realm, kept in bags, played in pageants. Two-faced. Tiles fill the role cards play in a deckbuilder — there is no separate card object. |
-| **Bag** | Everything you own. Tiles are drawn from a bag during a pageant. |
-| **Deck** | A chosen loadout assembled from your bag, picked before a pageant. |
+| **Tile** | The single playable unit, and the only one. Crafted in the realm, kept in the cabinet, listed in bags, played in pageants. Two-faced. Tiles fill the role cards play in a deckbuilder — there is no separate card object. |
+| **Cabinet** | Everything you own: every fired tile, kept as counts per tile, with no capacity (`adr/0026`). |
+| **Bag** | A named loadout that lists tiles from the cabinet, picked before a pageant. Tiles are drawn from a bag during a pageant. |
 | **Domain** | One of six themed influence types: Forest, Grassland, Wetland, Stone, Flame, Gale. Projected as an area. |
 | **Avatar** | The player's chosen look and skybox palette. Purely cosmetic. *Also used in the design for a summoned entity's manifested form — see open questions.* |
 | **Kit** | A starting loadout, one per domain: typed furniture and designs, fruit, seeds, early reward weighting. Chosen separately from the avatar. |
@@ -111,7 +112,7 @@ pinned here.
 | **Clay** | A tile's body. Sets its domain (one or two) and, on the bare back face, its intrinsic effect and trigger. |
 | **Glaze** | A tile's mineral coating. Sets the front face's effect and trigger. Carries no domain. Not to be confused with the realm's lid-glaze influence layer, which is purely visual. |
 | **Atmosphere** | Oxidation or reduction: what a firing's fuel produces, and which of a glaze's two variants comes out. |
-| **Lustre** | An ability a bonded entity imparts into a tile when fired, drawn from its bond-gated list: an iridescent sheen over the glaze. It carries the entity's presence as well as its effect, and acts only while the glazed face is up. |
+| **Lustre** | An ability a bonded entity imparts into a finished tile in a separate lustring at the Altar, drawn from its bond-gated list: an iridescent sheen over the glaze. It carries the entity's presence as well as its effect, and acts only while the glazed face is up. |
 | **Biome** | The interior of any domain-influence region, clipped to the board. An area. |
 | **Feature** | A distinct terrain object — waterfall, arch, geyser — spawning on a domain *boundary* where its conditions are met. An event, not an area. |
 | **Viewer demand** | A structure a pageant's audience rewards (a meld, a chain, a burgeon stack). Domain-agnostic. The source of all points. |
@@ -216,21 +217,24 @@ ground** under every space of that footprint, and it projects **no influence of 
 own**. It is moved by the same **carry** verb furniture uses, and nothing else — there
 is no second verb and nowhere to stow it. Unlike furniture, the Altar is affected by
 the influence of **shrines**, which further shapes the outcome of everything done
-here. Two actions:
+here. Selecting it raises an **action ring** of its verbs, with **Carry** among them, so
+opening it and lifting it never collide. Three actions:
 
 - **Summon** — burn offerings to summon the avatar of a lesser entity. It wanders
   your garden for a set number of parades, then returns.
-- **Fire** — load unfired tiles and fuel into the great grail to create new tiles.
-  Summoned entities can **lustre** a tile, imparting both an effect and their own
-  presence into it — consenting to a future summoning in exchange for a place in the
-  pageantry.
+- **Fire** — load a clay, a glaze and a fuel into the great grail to create a new tile,
+  immediately. Shrines reaching the Altar gate which clays can be fired (`adr/0025`).
+- **Lustre** — a bonded entity imparts both an effect and its own presence into a
+  finished tile, consenting to a future summoning in exchange for a place in the
+  pageantry (`adr/0025`).
 
-**Shipyard Mooring** — where you build and customise your Spelljammer-style ship and
-manage deck loadouts.
+**Shipyard Mooring** — a five-hex pier wing every realm has from the start, where you
+build and customise your Spelljammer-style ship and manage bag loadouts. It is the one
+wing a rule knows about (`adr/0027`).
 
 - **Parade** → transition animation of your ship leaving the realm for the expanse,
   then the Cosmic Parade scene.
-- **Decks** → manage which loadouts are available to choose from on arrival.
+- **Bags** → manage which loadouts are available to choose from on arrival.
 
 ### Cosmic Parade
 
@@ -259,7 +263,7 @@ tile influence, and any effects granted by tiles.
 - Every tile states plainly what effect it has on the board and the **trigger state
   that flips it**.
 - Tiles are two-faced. **After a tile flips twice** — back to its starting face — it
-  is removed from the board and returned to its owner's bag, unless the tile says
+  is removed from the board and returned to the **bag** in play, unless the tile says
   otherwise.
 - **Player interaction happens through tiles, never through combat.** Entities do not
   fight each other. Choose a tile to advance your own goal, to create interactions
@@ -339,7 +343,13 @@ tile is **clay + glaze + fuel**, with an optional **lustre** (`adr/0022`):
   waterfall, for example) and sets the tile's effect.
 - **Fuel** is consumed. It sets the kiln's atmosphere, oxidation or reduction, which
   decides which of the glaze's two variants comes out. It never makes a tile stronger.
-- **Lustre** is a bonded entity's ability, fired over the glaze as a sheen.
+- **Lustre** is a bonded entity's ability, imparted in a separate lustring at the Altar
+  as a sheen over the glaze. A tile carries at most one, permanently (`adr/0025`).
+
+Firing is **deterministic and immediate**: one clay, glaze and fuel make one tile and are
+all consumed. **Shrines gate clays** — a clay needs at least one shrine of each of its
+domains reaching the Altar — and never change the tile (`adr/0025`). Tile rules come from
+a closed vocabulary that describes itself (`adr/0024`).
 
 Like a real tile, the front is glazed and the back is bare clay (`adr/0023`). Each face
 has its own effect and its own flip trigger: the glaze's on the front, the clay's on the
@@ -369,8 +379,8 @@ Decided; the document above reflects them. These are ADR candidates.
 - **Tiles are the only playable object.** There is no separate card class. Tiles
   *occupy the role* cards play in the deckbuilding genre — drafted, drawn, acquired,
   combined — but everything is a tile. The four starting items are tiles. "Card" is
-  retired as a noun in this project, and "deck" survives only as the name for a
-  loadout drawn from a bag.
+  retired as a noun in this project, and so is "deck": you own tiles in
+  the **cabinet** and list them in **bags** (`adr/0026`).
 - **"Influence" means domain projection, not currency.** The area a furniture piece,
   shrine, or tile projects over is *domain influence*, and keeps the name.
 - **The currency is Adherents** — the audience a pageant wins you. It is what Swell
@@ -416,6 +426,18 @@ Decided; the document above reflects them. These are ADR candidates.
   *recipe* should be retired from the design, since nothing looks one up. Discovery
   lives in the realm, where growing new biomes yields new materials; the kiln is where
   plans are executed, not where surprises happen.
+- **Tile rules are a closed vocabulary that describes itself.** Where, whose, event and
+  action, with an optional *for each* tally. `describe()` is the only rule text, places are
+  adjacency-graph places never directions, no action grants points, and there is no target
+  count or choice (`adr/0024`).
+- **Firing and lustring are two Altar actions.** Firing is deterministic, immediate and
+  one tile at a time; shrines gate clays by domain. Lustring is separate, free in M3,
+  permanent, one per tile, and bond-gated (`adr/0025`).
+- **The cabinet holds tiles and bags are loadouts.** The cabinet counts tiles with no
+  capacity; a bag is a named list of 12 to 20 of them, at most 3 copies of a base tile,
+  and is never edited automatically (`adr/0026`).
+- **The Mooring is the one wing a rule knows.** A five-hex pier every realm starts with,
+  outside Swell's four wings (`adr/0027`).
 - **A tile is glazed on the front and bare clay on the back**, as real tiles are. Each
   face carries its own effect and its own flip trigger: the glaze's on the front, the
   clay's intrinsic one on the back. So the face that is showing always states what it
@@ -531,7 +553,7 @@ spaces. It costs a second grid system: two sets of neighbour math, two
 placement-validity systems, terrain generation twice.
 
 **Viewer demand tuning.** The shape of scoring is settled, the numbers are not. How
-many demands are active per pageant? Are they revealed on landing, before deck
+many demands are active per pageant? Are they revealed on landing, before bag
 selection? Are they shared by the table or one per player? Do they refresh mid-match?
 Does satisfying a demand consume it, or does it keep paying?
 
@@ -543,7 +565,7 @@ The realm half is answered by `adr/0021`; the parade-tile half stays open.
 
 **Lustre economy.** The ability list is settled; its supply is not. How many tiles can
 an entity lustre per summoned visit? Does lustring spend the visit, or can one entity
-lustre several tiles before returning? Can a single tile carry two lustres? How long is
+lustre several tiles before returning? How long is
 the bond ladder, and how many lustres sit on it? These decide whether a lustred tile is
 commonplace or precious, and the whole firing economy keys off that.
 
@@ -615,5 +637,9 @@ with. That points at retiring the Meld starting tile rather than defining it.
   | 0021 | Terrain grows from clipped regions |
   | 0022 | Tiles are clay, glaze and lustre, fired in an atmosphere |
   | 0023 | A tile is glazed on the front and bare clay on the back |
+  | 0024 | Tile rules are a closed vocabulary that describes itself |
+  | 0025 | Firing and lustring are two actions at the Altar |
+  | 0026 | The cabinet holds tiles, and bags are loadouts |
+  | 0027 | The Mooring is the one wing a rule knows |
 - `documentation/plans/` — implementation plans for features in progress.
 - `notes/` — working material. Not authoritative.

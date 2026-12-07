@@ -123,3 +123,6 @@ legally hold states it cannot produce.
 shrine capacity each grants are economy, and belong to M1's third map
 ([#73](https://github.com/snackpackgames/cosmicparade/issues/73)). The near-equal wing sizes
 were chosen precisely so this decision does not pre-empt it.
+
+**One wing is not a Swell wing.** The Shipyard Mooring is a five-hex pier every realm has from the
+start, and it is the one wing a rule knows about (`adr/0027`).
