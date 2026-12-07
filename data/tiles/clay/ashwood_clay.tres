@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="Clay" format=3 uid="uid://c0do0kw0x5s42"]
+
+[ext_resource type="Script" uid="uid://hbhxo288xyxl" path="res://tiles/clay.gd" id="1_x"]
+[ext_resource type="Script" uid="uid://bdraj7b2wmvwo" path="res://tiles/rules/tile_where.gd" id="2_x"]
+[ext_resource type="Script" uid="uid://dgvixyc1vnksg" path="res://tiles/rules/tile_whose.gd" id="3_x"]
+[ext_resource type="Script" uid="uid://ddcmpe1ubpqkl" path="res://tiles/rules/actions/flip_action.gd" id="4_x"]
+[ext_resource type="Script" uid="uid://d2suy25dau0ar" path="res://tiles/rules/events/present_trigger.gd" id="5_x"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("2_x")
+reach = 1
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("3_x")
+owner = 2
+kinship = 2
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("4_x")
+where = SubResource("s1")
+whose = SubResource("s2")
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("2_x")
+reach = 3
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("3_x")
+kinship = 1
+
+[sub_resource type="Resource" id="s6"]
+script = ExtResource("5_x")
+where = SubResource("s4")
+whose = SubResource("s5")
+threshold = 3
+
+[resource]
+script = ExtResource("1_x")
+clay_name = "Ashwood clay"
+domains = Array[int]([0, 4])
+body_colour = Color(0.5, 0.46, 0.4, 1)
+marble_colour = Color(0.28, 0.24, 0.24, 1)
+effect = SubResource("s3")
+trigger = SubResource("s6")

@@ -1,0 +1,83 @@
+[gd_resource type="Resource" script_class="Glaze" format=3 uid="uid://wg8kk5i222tb"]
+
+[ext_resource type="Script" uid="uid://c40ns6js4e8rr" path="res://tiles/glaze.gd" id="1_x"]
+[ext_resource type="Script" uid="uid://bdraj7b2wmvwo" path="res://tiles/rules/tile_where.gd" id="2_x"]
+[ext_resource type="Script" uid="uid://dgvixyc1vnksg" path="res://tiles/rules/tile_whose.gd" id="3_x"]
+[ext_resource type="Script" uid="uid://b0jpucl5ybevu" path="res://tiles/rules/events/flips_trigger.gd" id="4_x"]
+[ext_resource type="Script" uid="uid://ddcmpe1ubpqkl" path="res://tiles/rules/actions/flip_action.gd" id="5_x"]
+[ext_resource type="Script" uid="uid://cry328y64h0xj" path="res://tiles/glaze_variant.gd" id="6_x"]
+[ext_resource type="Script" uid="uid://c8fpb64s5667l" path="res://tiles/rules/tile_tally.gd" id="7_x"]
+[ext_resource type="Script" uid="uid://clvvmsb2aut2j" path="res://tiles/rules/actions/project_action.gd" id="8_x"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("2_x")
+reach = 2
+steps = 2
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("3_x")
+owner = 2
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("4_x")
+where = SubResource("s1")
+whose = SubResource("s2")
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("2_x")
+reach = 1
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("3_x")
+owner = 2
+
+[sub_resource type="Resource" id="s6"]
+script = ExtResource("5_x")
+where = SubResource("s4")
+whose = SubResource("s5")
+
+[sub_resource type="Resource" id="s7"]
+script = ExtResource("6_x")
+look_name = "Blue"
+colour = Color(0.15, 0.32, 0.85, 1)
+effect = SubResource("s6")
+
+[sub_resource type="Resource" id="s8"]
+script = ExtResource("2_x")
+reach = 2
+steps = 2
+
+[sub_resource type="Resource" id="s9"]
+script = ExtResource("3_x")
+owner = 1
+
+[sub_resource type="Resource" id="s10"]
+script = ExtResource("7_x")
+where = SubResource("s8")
+whose = SubResource("s9")
+
+[sub_resource type="Resource" id="s11"]
+script = ExtResource("2_x")
+reach = 0
+
+[sub_resource type="Resource" id="s12"]
+script = ExtResource("3_x")
+
+[sub_resource type="Resource" id="s13"]
+script = ExtResource("8_x")
+where = SubResource("s11")
+whose = SubResource("s12")
+for_each = SubResource("s10")
+
+[sub_resource type="Resource" id="s14"]
+script = ExtResource("6_x")
+look_name = "Indigo"
+colour = Color(0.2, 0.15, 0.5, 1)
+effect = SubResource("s13")
+
+[resource]
+script = ExtResource("1_x")
+glaze_name = "Cobalt"
+trigger = SubResource("s3")
+oxidation = SubResource("s7")
+reduction = SubResource("s14")
