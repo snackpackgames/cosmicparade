@@ -56,4 +56,18 @@ To render each variant with Moss Warden selected, pass an output directory:
 
 ## What it answered
 
-Filled in after the review on the ticket.
+**Variant B was chosen whole:**
+- **Movement:** spirits glide continuously over the ground, not hex to hex. Each walks to a point on a
+  hex of the domain it likes, rides the ground's height, pauses, and picks again. A summoned spirit
+  roams anywhere.
+- **Interaction:** selecting a spirit docks one card holding everything: name, state, bond tier,
+  a progress bar and "% to the next tier", lustres left this parade, every gift's discovered taste
+  (or ???), and a Give button per gift, disabled once the spirit has had its gift this parade. This
+  departs from the action ring that pieces use.
+- **State readability:** an icon and name float over each head: ◌ for visiting, ✦ for summoned with
+  its parades left. The selected spirit gets a ring at its feet.
+- **The outline:** an unmet spirit waits **beyond the board's edge**, past the shrine whose fruit
+  draws it, marked "?". Selecting it docks a short hint card, not its condition.
+
+A was rejected: hex hops and a ring of verbs. So was C: shrine tethers, a speech bubble and dragged
+gifts.
