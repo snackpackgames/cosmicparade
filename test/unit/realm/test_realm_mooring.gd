@@ -1,0 +1,132 @@
+extends GutTest
+## Every realm starts with the Shipyard Mooring: a pier kept clear by its fixture, whose ring offers
+## Parade (disabled), Bags and Move.
+
+const REALM_SCENE := preload("res://realm/realm.tscn")
+const START_HEXES: Array[Vector2i] = [
+	Vector2i(2, 2), Vector2i(3, 2), Vector2i(4, 2), Vector2i(5, 1), Vector2i(4, 3)
+]
+## Rooted outside the west rim with the stem running along (-1, 0).
+const WEST_ANCHOR := Vector2i(-4, 2)
+const WEST_STEPS := 4
+
+
+func _realm() -> Realm:
+	var realm: Realm = add_child_autofree(REALM_SCENE.instantiate())
+	await wait_frames(1)
+	return realm
+
+
+func _press(realm: Realm, action: StringName) -> void:
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = true
+	realm._unhandled_input(event)
+
+
+func _ring_button(realm: Realm, label: String) -> Button:
+	for child in realm.action_ring.get_children():
+		if child is Button and child.text == label:
+			return child
+	return null
+
+
+func _labels(realm: Realm) -> Array[String]:
+	var result: Array[String] = []
+	for child in realm.action_ring.get_children():
+		if child is Button:
+			result.append(child.text)
+	return result
+
+
+# Aims the carry so the pier's root lands on `anchor` at `steps`, whatever hex it was grabbed by.
+func _aim_root(realm: Realm, anchor: Vector2i, steps: int) -> void:
+	while realm.carry.orientation != steps:
+		realm.carry.rotate_once()
+	var grab := realm.carry.carriable.grab_offset
+	realm.cursor.aim_at(anchor + HexCoordinates.rotate(grab, steps))
+
+
+func test_a_new_realm_has_the_pier_and_its_fixture() -> void:
+	var realm := await _realm()
+	for hex in START_HEXES:
+		assert_true(realm.board.hexes().has(hex), "board has %s" % hex)
+		assert_eq(realm.state.occupant_at(hex), realm.state.mooring_fixture)
+	assert_not_null(realm.board.mooring_node())
+
+
+func test_selecting_a_pier_hex_opens_parade_bags_and_move() -> void:
+	var realm := await _realm()
+	realm.cursor.aim_at(Vector2i(4, 2))
+	assert_true(realm.open_ring_under_cursor())
+	assert_eq(_labels(realm), ["Parade", "Bags", "Move"] as Array[String])
+
+
+func test_parade_shows_disabled_with_its_reason() -> void:
+	var realm := await _realm()
+	realm.cursor.aim_at(Vector2i(4, 2))
+	realm.open_ring_under_cursor()
+	var parade := _ring_button(realm, "Parade")
+	assert_true(parade.disabled)
+	assert_eq(parade.tooltip_text, "No parade grounds charted yet")
+	assert_false(_ring_button(realm, "Move").disabled)
+	assert_eq(_ring_button(realm, "Bags").tooltip_text, "Not available yet", "until the screens land")
+
+
+func test_move_lifts_the_pier_and_a_legal_place_moves_it_with_its_fixture() -> void:
+	var realm := await _realm()
+	realm.cursor.aim_at(Vector2i(4, 2))
+	realm.open_ring_under_cursor()
+	realm.action_ring.chosen.emit(&"move")
+	assert_true(realm.carry.is_carrying())
+	for hex in START_HEXES:
+		assert_false(realm.state.geometry.has_hex(hex), "%s is lifted" % hex)
+		assert_null(realm.state.occupant_at(hex))
+	assert_true(realm.state.geometry.can_moor(WEST_STEPS, WEST_ANCHOR), "the chosen site is legal")
+	_aim_root(realm, WEST_ANCHOR, WEST_STEPS)
+	assert_true(realm.carry.place())
+	assert_eq(realm.state.geometry.mooring.anchor, WEST_ANCHOR)
+	assert_eq(realm.state.occupant_at(WEST_ANCHOR), realm.state.mooring_fixture)
+	assert_null(realm.state.occupant_at(Vector2i(2, 2)))
+	assert_true(realm.board.hexes().has(WEST_ANCHOR))
+	assert_false(realm.board.hexes().has(Vector2i(2, 2)))
+
+
+func test_an_illegal_place_is_refused_and_keeps_it_in_hand() -> void:
+	var realm := await _realm()
+	realm.cursor.aim_at(Vector2i(4, 2))
+	realm.lift_mooring_under_cursor()
+	_aim_root(realm, Vector2i(9, 0), 1)
+	assert_false(realm.carry.place())
+	assert_true(realm.carry.is_carrying())
+
+
+func test_cancelling_a_move_puts_the_pier_back() -> void:
+	var realm := await _realm()
+	realm.cursor.aim_at(Vector2i(4, 2))
+	realm.lift_mooring_under_cursor()
+	_aim_root(realm, WEST_ANCHOR, WEST_STEPS)
+	_press(realm, &"realm_cancel")
+	assert_false(realm.carry.is_carrying())
+	for hex in START_HEXES:
+		assert_true(realm.board.hexes().has(hex))
+		assert_eq(realm.state.occupant_at(hex), realm.state.mooring_fixture)
+	assert_eq(realm.state.placements.count(realm.state.mooring_fixture), 1)
+
+
+func test_no_furniture_can_stand_on_the_pier() -> void:
+	var realm := await _realm()
+	realm.lift_from_inventory(Realm.DEBUG_PIECE)
+	realm.cursor.aim_at(Vector2i(3, 2))
+	assert_false(realm.carry.verdict().allowed)
+	realm.carry.cancel()
+
+
+func test_a_ring_swell_carries_the_pier_and_its_fixture_on_the_board() -> void:
+	var realm := await _realm()
+	realm.balance.grant(1000)
+	realm.take_ring()
+	assert_eq(realm.state.geometry.mooring.anchor, Vector2i(3, 2))
+	assert_eq(realm.state.occupant_at(Vector2i(3, 2)), realm.state.mooring_fixture)
+	assert_eq(realm.board.mooring_node().drawn_at(), Vector2i(3, 2))
+	assert_eq(realm.board.hex_space(Vector2i(3, 2)).get_parent(), realm.board.mooring_node())

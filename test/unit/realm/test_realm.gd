@@ -3,6 +3,13 @@ extends GutTest
 
 const REALM_SCENE := preload("res://realm/realm.tscn")
 
+## Every realm scene starts with the Mooring's 5-hex pier, east of the core, and a ring Swell pushes
+## it out ahead of the rim. Wing sitings here are on the west side, the mirror image of where they
+## stood before the pier, so none touches it: negating a hex is turning it three steps, which is why
+## a mirrored footprint's orientation is three more.
+## https://github.com/snackpackgames/cosmicparade/issues/243
+const PIER := 5
+
 
 func _stool() -> Furniture:
 	return load("res://data/realm/furniture/mushroom_stool.tres")
@@ -70,13 +77,14 @@ func _realm_at_the_wings() -> Realm:
 	return realm
 
 
-## A radius-5 core with a disc wing anchored at (7, -1): 98 spaces, the wing's index 0.
+## A radius-5 core with a disc wing anchored at (-7, 1): 98 spaces plus the pier, the wing's
+## index 0.
 func _wing_on_the_board() -> Realm:
 	var realm := await _realm()
 	realm.take_ring()
 	realm.take_ring()
 	realm.attach_wing(_disc())
-	realm.carry.aim(Vector2i(7, -1))
+	realm.carry.aim(Vector2i(-7, 1))
 	realm.carry.place()
 	await wait_frames(1)
 	return realm
@@ -93,7 +101,7 @@ func after_each() -> void:
 
 func test_the_scene_boots_with_a_board_a_cursor_and_a_carry() -> void:
 	var realm := await _realm()
-	assert_eq(realm.state.geometry.hexes().size(), 37)
+	assert_eq(realm.state.geometry.hexes().size(), 37 + PIER)
 	assert_not_null(realm.carry)
 	assert_false(realm.carry.is_carrying())
 
@@ -159,7 +167,7 @@ func test_placing_commits_the_piece_and_the_ground_it_raised() -> void:
 	realm.lift_from_inventory(_stool())
 	realm.carry.aim(Vector2i(1, 0))
 	assert_true(realm.carry.place())
-	assert_eq(realm.state.placements.size(), 2)
+	assert_eq(realm.state.placements.size(), 3, "the Mooring's fixture and the two stools")
 	assert_gt(_top(realm, Vector2i.ZERO), 0.0)
 
 
@@ -181,8 +189,8 @@ func test_a_swell_adds_the_ring_and_its_spaces() -> void:
 	var realm := await _realm()
 	realm.take_ring()
 	await wait_frames(1)
-	assert_eq(realm.state.geometry.hexes().size(), 61)
-	assert_eq(realm.board.space_count(), 61)
+	assert_eq(realm.state.geometry.hexes().size(), 61 + PIER)
+	assert_eq(realm.board.space_count(), 61 + PIER)
 
 
 func test_a_swell_raises_ground_under_influence_that_was_spilling_into_nothing() -> void:
@@ -250,11 +258,11 @@ func test_attaching_a_wing_goes_through_the_same_carry() -> void:
 	realm.take_ring()
 	realm.attach_wing(_disc())
 	assert_true(realm.carry.is_carrying())
-	realm.carry.aim(Vector2i(7, -1))
+	realm.carry.aim(Vector2i(-7, 1))
 	assert_true(realm.carry.place())
 	await wait_frames(1)
-	assert_eq(realm.state.geometry.hexes().size(), 98)
-	assert_eq(realm.board.space_count(), 98)
+	assert_eq(realm.state.geometry.hexes().size(), 98 + PIER)
+	assert_eq(realm.board.space_count(), 98 + PIER)
 
 
 func test_cancelling_a_wing_attachment_leaves_the_board_as_it_was() -> void:
@@ -262,21 +270,21 @@ func test_cancelling_a_wing_attachment_leaves_the_board_as_it_was() -> void:
 	realm.take_ring()
 	realm.take_ring()
 	realm.attach_wing(_disc())
-	realm.carry.aim(Vector2i(7, -1))
+	realm.carry.aim(Vector2i(-7, 1))
 	realm.carry.cancel()
 	await wait_frames(1)
-	assert_eq(realm.state.geometry.hexes().size(), 91)
+	assert_eq(realm.state.geometry.hexes().size(), 91 + PIER)
 
 
 func test_lifting_a_wing_takes_its_spaces_off_the_board_for_the_carry() -> void:
 	# https://github.com/snackpackgames/cosmicparade/issues/54 -- a carried thing
 	# occupies nothing, and a wing is ground, so the ground goes with it.
 	var realm := await _wing_on_the_board()
-	realm.cursor.aim_at(Vector2i(7, -1))
+	realm.cursor.aim_at(Vector2i(-7, 1))
 	realm.lift_wing_under_cursor()
 	await wait_frames(1)
 	assert_true(realm.carry.is_carrying())
-	assert_eq(realm.board.space_count(), 91)
+	assert_eq(realm.board.space_count(), 91 + PIER)
 
 
 func test_a_piece_straddling_a_relocated_wing_is_announced_as_returned() -> void:
@@ -284,22 +292,22 @@ func test_a_piece_straddling_a_relocated_wing_is_announced_as_returned() -> void
 	var realm := await _wing_on_the_board()
 	_place(
 		realm, _bench(),
-		Footprint.occupied(Footprint.Shape.STRAIGHT, 0, Vector2i(6, -1), Vector2i(1, 0))
+		Footprint.occupied(Footprint.Shape.STRAIGHT, 3, Vector2i(-6, 1), Vector2i(1, 0))
 	)
 	watch_signals(realm)
-	realm.cursor.aim_at(Vector2i(7, -1))
+	realm.cursor.aim_at(Vector2i(-7, 1))
 	realm.lift_wing_under_cursor()
-	realm.carry.aim(Vector2i(1, 6))
+	realm.carry.aim(Vector2i(-1, -6))
 	assert_true(realm.carry.place())
 	await wait_frames(1)
 	assert_signal_emitted(realm, "piece_returned")
-	assert_eq(realm.state.geometry.hexes().size(), 98, "no hexes were lost")
+	assert_eq(realm.state.geometry.hexes().size(), 98 + PIER, "no hexes were lost")
 
 
 func test_a_wing_whose_lift_would_orphan_the_board_is_not_lifted() -> void:
 	var realm := await _wing_on_the_board()
-	realm.state.geometry.attach(_disc(), 0, Vector2i(10, -2))
-	realm.cursor.aim_at(Vector2i(7, -1))
+	realm.state.geometry.attach(_disc(), 0, Vector2i(-10, 2))
+	realm.cursor.aim_at(Vector2i(-7, 1))
 	realm.lift_wing_under_cursor()
 	assert_false(realm.carry.is_carrying())
 
@@ -316,7 +324,7 @@ func test_lifting_from_an_empty_stock_does_nothing() -> void:
 	realm.lift_from_stock()
 
 	assert_false(realm.carry.is_carrying())
-	assert_eq(realm.state.placements.size(), 3, "the Altar and the two shrines")
+	assert_eq(realm.state.placements.size(), 4, "the Altar, the Mooring and the two shrines")
 
 
 func test_a_shrine_lifted_from_stock_lands_as_a_shrine_placement() -> void:
@@ -365,7 +373,7 @@ func test_an_unfunded_realm_cannot_swell() -> void:
 	var realm := await _realm()
 	realm.balance.adherents = 0
 	realm.take_ring()
-	assert_eq(realm.state.geometry.hexes().size(), 37)
+	assert_eq(realm.state.geometry.hexes().size(), 37 + PIER)
 	assert_eq(realm.swell.tiers_taken, 0)
 
 
@@ -376,10 +384,10 @@ func test_buying_a_wing_debits_once_the_player_has_sited_it() -> void:
 	realm.begin_wing_swell(_disc())
 	assert_true(realm.carry.is_carrying())
 	assert_eq(realm.balance.adherents, 1000, "nothing is taken while the wing is in hand")
-	realm.carry.aim(Vector2i(7, -1))
+	realm.carry.aim(Vector2i(-7, 1))
 	assert_true(realm.carry.place())
 	await wait_frames(1)
-	assert_eq(realm.state.geometry.hexes().size(), 98)
+	assert_eq(realm.state.geometry.hexes().size(), 98 + PIER)
 	assert_eq(realm.balance.adherents, 960)
 	assert_eq(realm.swell.tiers_taken, 3)
 
@@ -395,7 +403,7 @@ func test_a_wing_swell_the_player_cannot_afford_never_begins() -> void:
 	realm.begin_wing_swell(_disc())
 
 	assert_false(realm.carry.is_carrying())
-	assert_eq(realm.state.geometry.hexes().size(), 91)
+	assert_eq(realm.state.geometry.hexes().size(), 91 + PIER)
 	assert_eq(realm.swell.tiers_taken, 2)
 
 
@@ -462,15 +470,15 @@ func test_a_wing_the_altar_is_standing_across_is_not_lifted() -> void:
 	var altar: PieceDefinition = Realm.ALTAR
 	realm.state.remove(realm.state.occupant_at(Vector2i.ZERO))
 	_place(
-		realm, altar, Footprint.occupied(Footprint.Shape.TRIANGLE, 0, Vector2i(5, 0), Vector2i.ZERO)
+		realm, altar, Footprint.occupied(Footprint.Shape.TRIANGLE, 3, Vector2i(-5, 0), Vector2i.ZERO)
 	)
 	assert_true(realm.state.altar_straddles_wing(0))
 
-	realm.cursor.aim_at(Vector2i(7, -1))
+	realm.cursor.aim_at(Vector2i(-7, 1))
 	realm.lift_wing_under_cursor()
 
 	assert_false(realm.carry.is_carrying())
-	assert_eq(realm.state.geometry.hexes().size(), 98, "the wing is still on the board")
+	assert_eq(realm.state.geometry.hexes().size(), 98 + PIER, "the wing is still on the board")
 
 
 func test_carrying_the_altar_clear_frees_the_wing_again() -> void:
@@ -479,15 +487,15 @@ func test_carrying_the_altar_clear_frees_the_wing_again() -> void:
 	var altar: PieceDefinition = Realm.ALTAR
 	realm.state.remove(realm.state.occupant_at(Vector2i.ZERO))
 	_place(
-		realm, altar, Footprint.occupied(Footprint.Shape.TRIANGLE, 0, Vector2i(5, 0), Vector2i.ZERO)
+		realm, altar, Footprint.occupied(Footprint.Shape.TRIANGLE, 3, Vector2i(-5, 0), Vector2i.ZERO)
 	)
-	realm.cursor.aim_at(Vector2i(5, 0))
+	realm.cursor.aim_at(Vector2i(-5, 0))
 	realm.lift_under_cursor()
-	realm.carry.aim(Vector2i(-3, 0))
+	realm.carry.aim(Vector2i(3, 0))
 	assert_true(realm.carry.place())
 	await wait_frames(1)
 
-	realm.cursor.aim_at(Vector2i(7, -1))
+	realm.cursor.aim_at(Vector2i(-7, 1))
 	realm.lift_wing_under_cursor()
 
 	assert_true(realm.carry.is_carrying())
@@ -515,11 +523,11 @@ func test_a_wing_carrying_the_whole_altar_is_still_lifted() -> void:
 	var altar: PieceDefinition = Realm.ALTAR
 	realm.state.remove(realm.state.occupant_at(Vector2i.ZERO))
 	_place(
-		realm, altar, Footprint.occupied(Footprint.Shape.TRIANGLE, 0, Vector2i(7, -1), Vector2i.ZERO)
+		realm, altar, Footprint.occupied(Footprint.Shape.TRIANGLE, 3, Vector2i(-7, 1), Vector2i.ZERO)
 	)
 	assert_false(realm.state.altar_straddles_wing(0))
 
-	realm.cursor.aim_at(Vector2i(7, -1))
+	realm.cursor.aim_at(Vector2i(-7, 1))
 	realm.lift_wing_under_cursor()
 
 	assert_true(realm.carry.is_carrying())
@@ -546,4 +554,4 @@ func test_emptying_a_vessel_drops_its_ground_and_leaves_the_shrine_standing() ->
 	realm.cursor.aim_at(Vector2i(1, 0))
 	realm.empty_vessel_under_cursor()
 
-	assert_eq(realm.state.placements.size(), 3, "inert over the Altar, which is no shrine")
+	assert_eq(realm.state.placements.size(), 4, "inert over the Altar, which is no shrine")

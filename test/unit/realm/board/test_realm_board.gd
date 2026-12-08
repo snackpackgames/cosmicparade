@@ -65,7 +65,8 @@ func _board_with_two_wings() -> RealmBoard:
 
 
 ## A realm with a wing standing on it, reached the way a player reaches one: two ring Swells to
-## the concentric ceiling, then a wing sited at (7, -1). The board under test is the realm's own.
+## the concentric ceiling, then a wing sited at (-7, 1), west of the core and clear of the Mooring's
+## pier. The board under test is the realm's own.
 func _realm_with_a_sited_wing() -> Realm:
 	var realm: Realm = add_child_autofree(REALM_SCENE.instantiate())
 	await wait_frames(1)
@@ -73,7 +74,7 @@ func _realm_with_a_sited_wing() -> Realm:
 	realm.take_ring()
 	realm.take_ring()
 	realm.attach_wing(DISC)
-	realm.carry.aim(Vector2i(7, -1))
+	realm.carry.aim(Vector2i(-7, 1))
 	realm.carry.place()
 	await wait_frames(1)
 	return realm
@@ -309,9 +310,9 @@ func test_a_relocated_wing_is_the_same_node_at_its_new_anchor() -> void:
 	var placed: PlacedWing = realm.state.geometry.wings[0]
 	var node := realm.board.wing_node(placed)
 	assert_not_null(node, "the wing should be drawn as a node")
-	realm.cursor.aim_at(Vector2i(7, -1))
+	realm.cursor.aim_at(Vector2i(-7, 1))
 	realm.lift_wing_under_cursor()
-	realm.carry.aim(Vector2i(1, 6))
+	realm.carry.aim(Vector2i(-1, -6))
 	assert_true(realm.carry.place(), "the move should be allowed")
 	await wait_frames(1)
 	assert_eq(realm.board.wing_node(placed), node, "the wing came back as the same node")
@@ -334,7 +335,7 @@ func test_a_relocated_wing_is_the_same_node_at_its_new_anchor() -> void:
 func test_the_realm_scene_builds_a_radius_three_board() -> void:
 	var realm: Node3D = add_child_autofree(REALM_SCENE.instantiate())
 	await wait_frames(1)
-	assert_eq(realm.board.space_count(), 37)
+	assert_eq(realm.board.space_count(), 37 + 5, "the radius-3 core and the Mooring's pier")
 
 
 ## The realm instantiates `realm_board.tscn` rather than declaring a bare script node, for the
