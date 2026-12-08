@@ -70,7 +70,7 @@ func test_parade_shows_disabled_with_its_reason() -> void:
 	assert_true(parade.disabled)
 	assert_eq(parade.tooltip_text, "No parade grounds charted yet")
 	assert_false(_ring_button(realm, "Move").disabled)
-	assert_eq(_ring_button(realm, "Bags").tooltip_text, "Not available yet", "until the screens land")
+	assert_false(_ring_button(realm, "Bags").disabled)
 
 
 func test_move_lifts_the_pier_and_a_legal_place_moves_it_with_its_fixture() -> void:
