@@ -95,6 +95,10 @@ var _wing_figure := 0
 var _ring_actions: Dictionary = {}
 # The piece whose ring is open, so a chosen verb is handed the piece it was chosen on.
 var _ring_piece: BoardPiece
+# Where the mouse last aimed the cursor, or null once the stick has aimed it since. When the camera
+# moves under a resting mouse, the cursor is re-aimed from here so a click acts where it points.
+var _mouse_point: Variant = null
+var _last_camera_transform := Transform3D()
 # The piece the workbench was opened on, so a fired tile flies from it.
 var _workbench_piece: BoardPiece
 
@@ -351,13 +355,16 @@ func raise_bond() -> void:
 	workbench.refresh()
 
 
-## Whether the ring, the workbench or the cabinet screen has the player's attention, so the realm
-## leaves its own targeting, lift and rotate alone.
-# Keys a modal screen owns (Q and E on the cabinet screen) must not also steer the camera.
+# Keys a modal screen owns (Q and E on the cabinet screen) must not also steer the camera. This
+# runs before the rig's movers each frame only because the realm is their ancestor at the same
+# `process_priority`; give the realm a priority and the first frame after a modal opens leaks.
 func _process(_delta: float) -> void:
 	camera_rig.input_enabled = not is_modal_open()
+	_reaim_after_camera_moved()
 
 
+## Whether the ring, the workbench or the cabinet screen has the player's attention, so the realm
+## leaves its own targeting, lift and rotate alone.
 func is_modal_open() -> bool:
 	return is_ring_open() or workbench.is_open() or cabinet_screen.is_open()
 
@@ -447,10 +454,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _toggle_influence_layer(event):
 		return
 	if event is InputEventMouseMotion:
-		var hex: Variant = cursor.hex_under_pointer(camera, event.position)
-		if hex != null:
-			cursor.aim_at(hex)
+		_mouse_point = event.position
+		_aim_from_mouse()
 	elif _is_target_press(event):
+		_mouse_point = null
 		cursor.step(Input.get_vector(
 			"realm_target_left", "realm_target_right", "realm_target_forward", "realm_target_back"
 		))
@@ -532,6 +539,21 @@ func _rotate() -> void:
 		lift_under_cursor()
 	if carry.is_carrying():
 		carry.rotate_once()
+
+
+func _aim_from_mouse() -> void:
+	var hex: Variant = cursor.hex_under_pointer(camera, _mouse_point)
+	if hex != null:
+		cursor.aim_at(hex)
+
+
+func _reaim_after_camera_moved() -> void:
+	var now := camera.global_transform
+	if now == _last_camera_transform:
+		return
+	_last_camera_transform = now
+	if _mouse_point != null and not is_modal_open():
+		_aim_from_mouse()
 
 
 func _is_target_press(event: InputEvent) -> bool:

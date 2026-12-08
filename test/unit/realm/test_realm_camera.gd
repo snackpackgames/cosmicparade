@@ -64,3 +64,37 @@ func test_picking_follows_the_moved_camera() -> void:
 	var top := realm.board.hex_space(hex).top_height()
 	var point := realm.camera.unproject_position(centre + Vector3(0, top, 0))
 	assert_eq(realm.cursor.hex_under_pointer(realm.camera, point), hex)
+
+
+func _motion_at(point: Vector2) -> InputEventMouseMotion:
+	var event := InputEventMouseMotion.new()
+	event.position = point
+	return event
+
+
+func test_moving_the_camera_reaims_a_resting_mouse() -> void:
+	var realm := _realm()
+	await wait_physics_frames(2)
+	var hex := Vector2i(0, 0)
+	var top := realm.board.hex_space(hex).top_height()
+	var point := realm.camera.unproject_position(HexCoordinates.center_of(hex) + Vector3(0, top, 0))
+	realm._unhandled_input(_motion_at(point))
+	assert_eq(realm.cursor.targeted_hex, hex)
+	realm.camera_rig.position += Vector3(3, 0, 0)
+	realm._process(0.0)
+	var under: Variant = realm.cursor.hex_under_pointer(realm.camera, point)
+	assert_ne(under, hex, "the move should bring a different hex under the pointer")
+	assert_eq(realm.cursor.targeted_hex, under, "the cursor follows what is under the mouse")
+
+
+func test_a_stick_aimed_cursor_stays_put_when_the_camera_moves() -> void:
+	var realm := _realm()
+	await wait_physics_frames(2)
+	var event := InputEventAction.new()
+	event.action = &"realm_target_right"
+	event.pressed = true
+	realm._unhandled_input(event)
+	var aimed := realm.cursor.targeted_hex
+	realm.camera_rig.position += Vector3(3, 0, 0)
+	realm._process(0.0)
+	assert_eq(realm.cursor.targeted_hex, aimed)
