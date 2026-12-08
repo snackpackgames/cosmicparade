@@ -98,6 +98,7 @@ var _ring_piece: BoardPiece
 @onready var meld: MeldReadout = $MeldReadout
 @onready var action_ring: ActionRing = %ActionRing
 @onready var cabinet_indicator: CabinetIndicator = %CabinetIndicator
+@onready var workbench: Workbench = %Workbench
 
 
 func _ready() -> void:
@@ -110,6 +111,7 @@ func _ready() -> void:
 	register_ring_action(
 		&"summon", "Summon", Callable(), func() -> String: return "No entities to summon yet"
 	)
+	register_ring_action(&"fire", "Fire", _open_workbench.bind(&"fire"))
 	register_ring_action(&"carry", "Carry", _carry_from_ring)
 	action_ring.chosen.connect(_on_ring_chosen)
 	action_ring.closed.connect(_on_ring_closed)
@@ -295,6 +297,17 @@ func refill_stock() -> void:
 	stock.refill(TILE_ROSTER)
 
 
+## Whether the ring or the workbench has the player's attention, so the realm leaves its own
+## targeting, lift and rotate alone.
+func is_modal_open() -> bool:
+	return is_ring_open() or workbench.is_open()
+
+
+# The workbench reads the shrines as they stand now, every time it opens.
+func _open_workbench(_piece: BoardPiece, tab: StringName) -> void:
+	workbench.open(kiln, state.altar_reading(), tab)
+
+
 func _on_cabinet_changed() -> void:
 	cabinet_indicator.show_count(cabinet.total())
 
@@ -332,7 +345,7 @@ func _carry_from_ring(piece: BoardPiece) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if is_ring_open():
+	if is_modal_open():
 		return
 	# First, so a layer toggles mid-carry without the carry eating the key.
 	if _toggle_influence_layer(event):

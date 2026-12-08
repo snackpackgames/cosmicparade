@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://cncfhx41g84i4"]
+
+[ext_resource type="Script" path="res://ui/workbench/face_preview.gd" id="1_preview"]
+[ext_resource type="PackedScene" path="res://ui/tile_thumbnail/tile_thumbnail.tscn" id="2_thumbnail"]
+
+[node name="FacePreview" type="VBoxContainer"]
+script = ExtResource("1_preview")
+
+[node name="TileThumbnail" parent="." instance=ExtResource("2_thumbnail")]
+layout_mode = 2
+edge = 240
+
+[node name="Lines" type="VBoxContainer" parent="."]
+layout_mode = 2
