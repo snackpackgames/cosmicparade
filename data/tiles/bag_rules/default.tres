@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="BagRules" format=3 uid="uid://bu5hhpbjgr88p"]
+
+[ext_resource type="Script" uid="uid://poopapgfk7ge" path="res://tiles/bag_rules.gd" id="1_x"]
+
+[resource]
+script = ExtResource("1_x")

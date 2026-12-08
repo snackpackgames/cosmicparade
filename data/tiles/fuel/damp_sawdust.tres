@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="Fuel" format=3 uid="uid://h8sw5iretrx2"]
+
+[ext_resource type="Script" uid="uid://bu73hyuual1fk" path="res://tiles/fuel.gd" id="1_x"]
+
+[resource]
+script = ExtResource("1_x")
+fuel_name = "Damp sawdust"
+atmosphere = 1

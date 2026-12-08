@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LustreList" format=3 uid="uid://blxu71ew0apps"]
+
+[ext_resource type="Script" uid="uid://bime6g3s6xvdk" path="res://tiles/lustre_list.gd" id="1_x"]
+[ext_resource type="Resource" path="res://data/tiles/lustre/sap_glow.tres" id="2_x"]
+[ext_resource type="Resource" path="res://data/tiles/lustre/deep_roots.tres" id="3_x"]
+[ext_resource type="Resource" path="res://data/tiles/lustre/wardens_grove.tres" id="4_x"]
+[ext_resource type="Resource" path="res://data/tiles/lustre_entity/moss_warden.tres" id="5_x"]
+[ext_resource type="Script" uid="uid://bmp68xb0mj3sl" path="res://tiles/lustre.gd" id="6_x"]
+
+[resource]
+script = ExtResource("1_x")
+entity = ExtResource("5_x")
+lustres = Array[ExtResource("6_x")]([ExtResource("2_x"), ExtResource("3_x"), ExtResource("4_x")])
