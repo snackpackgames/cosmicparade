@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://ui/action_ring/action_ring.tscn" id="13_ring"]
 [ext_resource type="PackedScene" path="res://ui/cabinet_indicator/cabinet_indicator.tscn" id="14_indicator"]
 [ext_resource type="PackedScene" path="res://ui/workbench/workbench.tscn" id="15_workbench"]
+[ext_resource type="PackedScene" path="res://ui/cabinet/cabinet_screen.tscn" id="16_cabinet_screen"]
 [ext_resource type="Script" path="res://terrain/terrain.gd" id="11_terrain"]
 [ext_resource type="Script" path="res://terrain/terrain_readout.gd" id="12_terrain_readout"]
 
@@ -61,6 +62,10 @@ unique_name_in_owner = true
 layout_mode = 3
 
 [node name="Workbench" parent="HUD" instance=ExtResource("15_workbench")]
+unique_name_in_owner = true
+layout_mode = 3
+
+[node name="CabinetScreen" parent="HUD" instance=ExtResource("16_cabinet_screen")]
 unique_name_in_owner = true
 layout_mode = 3
 

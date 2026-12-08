@@ -109,6 +109,7 @@ var _workbench_piece: BoardPiece
 @onready var action_ring: ActionRing = %ActionRing
 @onready var cabinet_indicator: CabinetIndicator = %CabinetIndicator
 @onready var workbench: Workbench = %Workbench
+@onready var cabinet_screen: CabinetScreen = %CabinetScreen
 @onready var flight_layer: Control = %FlightLayer
 
 
@@ -132,6 +133,7 @@ func _ready() -> void:
 	register_ring_action(
 		&"parade", "Parade", _no_parade_yet, func() -> String: return NO_PARADE_YET
 	)
+	register_ring_action(&"bags", "Bags", _open_cabinet_screen)
 	register_ring_action(&"move", "Move", _move_from_ring)
 	action_ring.chosen.connect(_on_ring_chosen)
 	action_ring.closed.connect(_on_ring_closed)
@@ -348,10 +350,10 @@ func raise_bond() -> void:
 	workbench.refresh()
 
 
-## Whether the ring or the workbench has the player's attention, so the realm leaves its own
-## targeting, lift and rotate alone.
+## Whether the ring, the workbench or the cabinet screen has the player's attention, so the realm
+## leaves its own targeting, lift and rotate alone.
 func is_modal_open() -> bool:
-	return is_ring_open() or workbench.is_open()
+	return is_ring_open() or workbench.is_open() or cabinet_screen.is_open()
 
 
 # The workbench reads the shrines as they stand now, every time it opens. The piece it was opened
@@ -406,6 +408,11 @@ func _on_ring_closed() -> void:
 # refusal says why it can't be chosen yet.
 func _no_parade_yet(_piece: BoardPiece) -> void:
 	pass
+
+
+# Bags opens the cabinet screen on its Bags tab.
+func _open_cabinet_screen(_piece: BoardPiece) -> void:
+	cabinet_screen.open(cabinet, TILE_ROSTER)
 
 
 # Move is the Mooring's carry verb. The cursor is aimed at the pier first, as Carry does for a

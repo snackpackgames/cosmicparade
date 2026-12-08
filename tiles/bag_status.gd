@@ -13,6 +13,16 @@ var missing: Dictionary[String, int] = {}
 var _missing_tiles: Dictionary[String, Tile] = {}
 
 
+## The state as the screens print it.
+func state_name() -> String:
+	match state:
+		State.SHORT:
+			return "Short"
+		State.INVALID:
+			return "Invalid"
+	return "Ready"
+
+
 func missing_tiles() -> Array[Tile]:
 	var keys: Array = _missing_tiles.keys()
 	keys.sort()
