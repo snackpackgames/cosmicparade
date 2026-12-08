@@ -181,3 +181,16 @@ func test_completing_a_wing_the_player_cannot_afford_changes_nothing() -> void:
 	swell.take_ring()
 	assert_false(swell.complete_wing())
 	assert_eq(swell.tiers_taken, 2)
+
+
+func test_a_ring_swell_carries_the_fixture_with_the_pier() -> void:
+	var built := _swell(1000)
+	var swell: Swell = built[0]
+	var state: RealmState = built[1]
+	var fixture: BoardPiece = autofree(state.place_mooring(
+		load("res://data/realm/wing_shape/mooring_pier.tres"),
+		load("res://data/realm/mooring/mooring_fixture.tres")
+	))
+	assert_false(swell.take_ring().is_empty())
+	assert_eq(state.occupant_at(Vector2i(3, 2)), fixture)
+	assert_null(state.occupant_at(Vector2i(2, 2)))

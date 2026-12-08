@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PieceDefinition" format=3 uid="uid://p3q6m4vsxr7"]
+
+[ext_resource type="Script" uid="uid://bo8sbi0x4nudo" path="res://realm/board/piece_definition.gd" id="1_definition"]
+[ext_resource type="Script" uid="uid://co88vpb4x7c47" path="res://realm/board/action_ring_spec.gd" id="2_ring"]
+
+[sub_resource type="Resource" id="ring_spec"]
+script = ExtResource("2_ring")
+actions = Array[StringName]([&"parade", &"bags", &"move"])
+
+[resource]
+script = ExtResource("1_definition")
+piece_name = "Shipyard Mooring"
+actions = SubResource("ring_spec")
