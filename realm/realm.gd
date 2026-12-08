@@ -37,12 +37,19 @@ const DEBUG_PIECE := preload("res://data/realm/furniture/mushroom_stool.tres")
 const STANDING_STONE := preload("res://data/realm/furniture/standing_stone.tres")
 const STOCK_SHRINE := preload("res://data/realm/shrine/plain_shrine.tres")
 const ALTAR := preload("res://data/realm/altar/altar.tres")
+## The Shipyard Mooring every realm starts with: its pier and the fixture that keeps it clear.
+## https://github.com/snackpackgames/cosmicparade/issues/243
+const PIER := preload("res://data/realm/wing_shape/mooring_pier.tres")
+const MOORING_FIXTURE := preload("res://data/realm/mooring/mooring_fixture.tres")
+const MOORING := preload("res://realm/board/mooring.tscn")
+const NO_PARADE_YET := "No parade grounds charted yet"
 const INFLUENCE_EFFECTS := preload("res://data/realm/influence_effect_table/board.tres")
 ## The four authored wing figures, in order. Which one a wing Swell hands the player is a debug
 ## choice in M1, and the price never depends on it: all four are 6 or 7 hexes.
 ## https://github.com/snackpackgames/cosmicparade/issues/53
 const RING_LABELS := {
-	&"summon": "Summon", &"fire": "Fire", &"lustre": "Lustre", &"carry": "Carry"
+	&"summon": "Summon", &"fire": "Fire", &"lustre": "Lustre", &"carry": "Carry",
+	&"parade": "Parade", &"bags": "Bags", &"move": "Move",
 }
 const NOT_AVAILABLE_YET := "Not available yet"
 ## The placeholder tile roster and bag rules the realm's tile state is built from.
@@ -109,6 +116,10 @@ func _ready() -> void:
 	readout.visible = OS.is_debug_build()
 	meld.visible = OS.is_debug_build()
 	pieces.add_child(state.place_altar(ALTAR))
+	pieces.add_child(state.place_mooring(PIER, MOORING_FIXTURE))
+	var mooring_node: Mooring = MOORING.instantiate()
+	board.adopt_mooring(mooring_node)
+	mooring_node.configure(state.geometry.mooring)
 	board.effect_table = INFLUENCE_EFFECTS
 	board.set_influence_layers(influence_layers)
 	_lay_out_board()
@@ -118,6 +129,10 @@ func _ready() -> void:
 	register_ring_action(&"fire", "Fire", _open_workbench.bind(&"fire"))
 	register_ring_action(&"lustre", "Lustre", _open_workbench.bind(&"lustre"))
 	register_ring_action(&"carry", "Carry", _carry_from_ring)
+	register_ring_action(
+		&"parade", "Parade", _no_parade_yet, func() -> String: return NO_PARADE_YET
+	)
+	register_ring_action(&"move", "Move", _move_from_ring)
 	action_ring.chosen.connect(_on_ring_chosen)
 	action_ring.closed.connect(_on_ring_closed)
 	cabinet.changed.connect(_on_cabinet_changed)
@@ -199,6 +214,27 @@ func lift_under_cursor() -> void:
 	_touch_zone_of(occupant)
 	carry.lift(occupant.carriable(), cursor.targeted_hex, occupant.orientation)
 	_announce_if_impossible(occupant)
+
+
+## Lifts the Mooring's pier with its fixture, grabbed at the cursor's hex, through the same carry a
+## wing goes through. Inert while carrying and while the cursor is off the pier. The pier is a leaf,
+## so nothing refuses the lift; only the siting rule can refuse where it lands.
+## https://github.com/snackpackgames/cosmicparade/issues/243
+func lift_mooring_under_cursor() -> void:
+	if carry.is_carrying() or state.geometry.mooring_hexes().is_empty():
+		return
+	if not state.geometry.mooring_hexes().has(cursor.targeted_hex):
+		return
+	var mooring_node := board.mooring_node()
+	carry.lift(
+		mooring_node.begin_carry(state, cursor.targeted_hex),
+		cursor.targeted_hex,
+		state.geometry.mooring.steps
+	)
+	board.zones = state.zones()
+	_lay_out_board()
+	_rebuild_touched()
+	_refresh_view()
 
 
 ## Hands the player a wing to site. A wing goes through the same carry furniture does, so there
@@ -364,6 +400,20 @@ func _on_ring_chosen(action: StringName) -> void:
 
 func _on_ring_closed() -> void:
 	_ring_piece = null
+
+
+# Parade is M5's: the verb is offered so the ring reads the same now as it will then, and its
+# refusal says why it can't be chosen yet.
+func _no_parade_yet(_piece: BoardPiece) -> void:
+	pass
+
+
+# Move is the Mooring's carry verb. The cursor is aimed at the pier first, as Carry does for a
+# piece, so the grab hex is on it.
+func _move_from_ring(piece: BoardPiece) -> void:
+	if not piece.hexes.is_empty() and not piece.hexes.has(cursor.targeted_hex):
+		cursor.aim_at(piece.hexes[0])
+	lift_mooring_under_cursor()
 
 
 # Carrying is the ring's verb for a piece that offers one, so the cursor is aimed at the piece
@@ -603,13 +653,15 @@ func _touch_zone_of(piece: BoardPiece) -> void:
 
 # The board is a view of the layout rather than of the geometry: it is handed the core's hexes,
 # the wings standing on it and the wing in hand, because which hexes arrived together is
-# something only the layout can say. No rule here learns that a hex is on a wing (`adr/0015`) --
-# the lists are passed straight through.
+# something only the layout can say, and the Mooring's pier while it is not in hand. No rule here
+# learns that a hex is on a wing (`adr/0015`) -- the lists are passed straight through.
 func _lay_out_board() -> void:
+	var geometry := state.geometry
 	board.set_layout(
-		HexCoordinates.disc(Vector2i.ZERO, state.geometry.core_radius),
-		state.geometry.wings,
-		state.geometry.carried
+		HexCoordinates.disc(Vector2i.ZERO, geometry.core_radius),
+		geometry.wings,
+		geometry.carried,
+		null if geometry.mooring_in_hand else geometry.mooring
 	)
 
 

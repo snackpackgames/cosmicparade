@@ -14,6 +14,11 @@ var placements: Array[BoardPiece] = []
 ## How many shrines the player owns. Stock is derived from it, never stored.
 ## https://github.com/snackpackgames/cosmicparade/issues/74
 var shrine_capacity: int = STARTING_SHRINE_CAPACITY
+## The piece that keeps the Mooring's pier clear: it stands on every pier hex, so occupancy keeps
+## everything else off, the same one rule that keeps any two pieces apart (adr/0018). Null until
+## the pier is moored.
+## https://github.com/snackpackgames/cosmicparade/issues/243
+var mooring_fixture: BoardPiece = null
 
 # Which piece stands on a hex, keyed by hex. One index over furniture, shrines and the Altar
 # alike: footprints never overlap is one rule, not three.
@@ -80,6 +85,31 @@ func place_altar(altar: PieceDefinition) -> BoardPiece:
 	piece.set_pose(0, carriable.hexes_at(Vector2i.ZERO, 0))
 	place(piece)
 	return piece
+
+
+## Moors the pier at the start site and stands its fixture on it. The state indexes the fixture
+## and does not parent it: the caller does that, as with the Altar.
+## https://github.com/snackpackgames/cosmicparade/issues/232
+## https://github.com/snackpackgames/cosmicparade/issues/243
+func place_mooring(shape: WingShape, fixture: PieceDefinition) -> BoardPiece:
+	geometry.moor(shape, RealmGeometry.MOORING_START_STEPS, RealmGeometry.MOORING_START_ANCHOR)
+	mooring_fixture = BoardPiece.create(fixture, self)
+	follow_mooring()
+	return mooring_fixture
+
+
+## Re-poses the fixture on wherever the pier now is, the same node every time. While the pier is in
+## hand it has no hexes, so the fixture stays off the board until it is set down.
+func follow_mooring() -> void:
+	if mooring_fixture == null:
+		return
+	if placements.has(mooring_fixture):
+		remove(mooring_fixture)
+	var pier := geometry.mooring_hexes()
+	if pier.is_empty():
+		return
+	mooring_fixture.set_pose(geometry.mooring.steps, pier)
+	place(mooring_fixture)
 
 
 ## True when the Altar's footprint has a hex on this wing and a hex off it. #53 relocates a wing

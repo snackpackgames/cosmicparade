@@ -21,6 +21,7 @@ signal rebuilt
 
 const HEX_SPACE := preload("res://realm/board/hex_space.tscn")
 const WING := preload("res://realm/board/wing.tscn")
+const MOORING := preload("res://realm/board/mooring.tscn")
 
 ## Draws the board in the editor viewport. Editor-only in both directions: it does nothing at
 ## runtime, and the spaces it makes are never saved, because the scene must keep holding zero
@@ -50,6 +51,9 @@ var _spaces: Dictionary[Vector2i, HexSpace] = {}
 ## `RealmGeometry.lift_wing` removes from the middle of its list, so every later wing's index
 ## shifts down and index matching would hand one wing's hexes to another wing's node.
 var _wing_nodes: Dictionary[PlacedWing, Wing] = {}
+## The node that draws the Mooring's pier. Never retired: the pier can be moved but never removed,
+## so while it is in hand its spaces go and its node stays.
+var _mooring_node: Mooring
 var _lid_material: ShaderMaterial
 var _riser_material: ShaderMaterial
 var _cover_material: ShaderMaterial
@@ -79,8 +83,17 @@ func _ready() -> void:
 ##
 ## Reconciliation costs the change and not the board: a space whose hex is still present stays
 ## the same node instance.
+##
+## The Mooring's pier, when given, is grouped under its own node, framed at its root as a wing is
+## at its anchor. Null while the pier is in hand, and for a board with no Mooring.
 ## https://github.com/snackpackgames/cosmicparade/issues/59
-func set_layout(core: Array[Vector2i], wings: Array[PlacedWing], carried: PlacedWing) -> void:
+## https://github.com/snackpackgames/cosmicparade/issues/243
+func set_layout(
+	core: Array[Vector2i],
+	wings: Array[PlacedWing],
+	carried: PlacedWing,
+	mooring: PlacedWing = null
+) -> void:
 	if _lid_material == null:
 		_build_materials()
 	var wanted: Dictionary[Vector2i, bool] = {}
@@ -92,6 +105,11 @@ func set_layout(core: Array[Vector2i], wings: Array[PlacedWing], carried: Placed
 		for hex in placed.hexes():
 			wanted[hex] = true
 			_place_space(hex, node, placed.anchor)
+	if mooring != null:
+		var pier := _mooring_node_for(mooring)
+		for hex in mooring.hexes():
+			wanted[hex] = true
+			_place_space(hex, pier, mooring.anchor)
 	for hex: Vector2i in _spaces.keys():
 		if not wanted.has(hex):
 			_spaces[hex].queue_free()
@@ -118,6 +136,20 @@ func space_count() -> int:
 ## and which this cannot answer -- it takes a wing and not a hex.
 func wing_node(placed: PlacedWing) -> Wing:
 	return _wing_nodes.get(placed)
+
+
+## The node that draws the Mooring's pier, or null on a board that has never been handed one.
+func mooring_node() -> Mooring:
+	return _mooring_node
+
+
+## Takes a node built elsewhere as the one that draws the pier, moved under the board if needed.
+func adopt_mooring(node: Mooring) -> void:
+	if node.get_parent() != self:
+		if node.get_parent() != null:
+			node.get_parent().remove_child(node)
+		add_child(node)
+	_mooring_node = node
 
 
 ## Takes a node built elsewhere as the one that draws this wing: a wing bought by a Swell is a
@@ -219,17 +251,37 @@ func _wing_node_for(placed: PlacedWing) -> Wing:
 		_wing_nodes[placed] = node
 	elif node.drawn_at() != placed.anchor:
 		node.configure(placed)
-		# Every space it still holds was measured from the anchor it has left. A relocation parks
-		# the wing first, so usually it holds none -- but which hex a space is measured from is
-		# the board's to get right, and a stale frame is the one thing a player would see.
-		# The node holds whatever wing behaviour is given to it, so only its hex spaces are
-		# re-framed; anything else it carries is not measured from the anchor.
-		for child in node.get_children():
-			var space := child as HexSpace
-			if space != null:
-				space.configure(space.hex, _lid_material, _riser_material, placed.anchor,
-						_cover_material)
+		_reframe_spaces(node, placed.anchor)
 	return node
+
+
+## The pier's node, made on first sight if no node was adopted, and moved with the pier after that:
+## a ring Swell pushes the pier out and a Move re-anchors it, both on the same `PlacedWing`.
+func _mooring_node_for(placed: PlacedWing) -> Mooring:
+	if _mooring_node == null:
+		_mooring_node = MOORING.instantiate()
+		add_child(_mooring_node)
+		_mooring_node.configure(placed)
+	else:
+		# Configured every layout: a Move can turn the pier on the same root, and the ship turns
+		# with it. Only a new root re-frames the spaces.
+		var moved := _mooring_node.drawn_at() != placed.anchor
+		_mooring_node.configure(placed)
+		if moved:
+			_reframe_spaces(_mooring_node, placed.anchor)
+	return _mooring_node
+
+
+# Every space a group still holds was measured from the anchor it has left. A relocation parks the
+# group first, so usually it holds none -- but which hex a space is measured from is the board's to
+# get right, and a stale frame is the one thing a player would see. The node holds whatever
+# behaviour is given to it, so only its hex spaces are re-framed; anything else it carries is not
+# measured from the anchor.
+func _reframe_spaces(node: Node3D, anchor: Vector2i) -> void:
+	for child in node.get_children():
+		var space := child as HexSpace
+		if space != null:
+			space.configure(space.hex, _lid_material, _riser_material, anchor, _cover_material)
 
 
 ## Puts the space for one hex under the group that holds it, or leaves it where it is if it is

@@ -58,7 +58,7 @@ func _wing_on_the_board() -> Realm:
 	realm.take_ring()
 	realm.take_ring()
 	realm.attach_wing(_disc())
-	realm.carry.aim(Vector2i(7, -1))
+	realm.carry.aim(Vector2i(-7, 1))
 	realm.carry.place()
 	await wait_process_frames(1)
 	return realm
@@ -96,7 +96,7 @@ func test_cancelling_a_lift_from_inventory_leaves_no_piece_node() -> void:
 	realm.lift_from_inventory(_stool())
 	realm.carry.cancel()
 	await get_tree().process_frame
-	assert_eq(realm.get_node("%Pieces").get_child_count(), 1, "only the Altar")
+	assert_eq(realm.get_node("%Pieces").get_child_count(), 2, "only the Altar and the Mooring")
 
 
 func test_cancelling_a_wing_swell_leaves_no_wing_node() -> void:
@@ -113,7 +113,7 @@ func test_a_wing_bought_and_sited_is_drawn_by_the_node_that_was_carried() -> voi
 	var realm := await _realm_at_the_wings()
 	realm.begin_wing_swell(_disc())
 	var carried: Node = realm.carry.carriable.get_parent()
-	realm.carry.aim(Vector2i(7, -1))
+	realm.carry.aim(Vector2i(-7, 1))
 	assert_true(realm.carry.place())
 	await wait_process_frames(1)
 	assert_eq(realm.board.wing_node(realm.state.geometry.wings[0]), carried)
@@ -124,12 +124,12 @@ func test_a_straddler_is_announced_with_its_definition_and_freed() -> void:
 	var realm := await _wing_on_the_board()
 	var straddler := _place(
 		realm, _bench(),
-		Footprint.occupied(Footprint.Shape.STRAIGHT, 0, Vector2i(6, -1), Vector2i(1, 0))
+		Footprint.occupied(Footprint.Shape.STRAIGHT, 3, Vector2i(-6, 1), Vector2i(1, 0))
 	)
 	watch_signals(realm)
-	realm.cursor.aim_at(Vector2i(7, -1))
+	realm.cursor.aim_at(Vector2i(-7, 1))
 	realm.lift_wing_under_cursor()
-	realm.carry.aim(Vector2i(1, 6))
+	realm.carry.aim(Vector2i(-1, -6))
 	assert_true(realm.carry.place())
 	await wait_process_frames(1)
 	assert_signal_emitted_with_parameters(realm, "piece_returned", [_bench()])
@@ -176,9 +176,9 @@ func test_the_piece_in_hand_is_the_ghost() -> void:
 
 func test_a_piece_lifted_off_with_a_wing_draws_nothing_for_the_carry() -> void:
 	var realm := await _wing_on_the_board()
-	var stool := _place(realm, _stool(), [Vector2i(7, -1)] as Array[Vector2i])
+	var stool := _place(realm, _stool(), [Vector2i(-7, 1)] as Array[Vector2i])
 	realm._refresh_view()
-	realm.cursor.aim_at(Vector2i(7, -1))
+	realm.cursor.aim_at(Vector2i(-7, 1))
 	realm.lift_wing_under_cursor()
 	await wait_process_frames(1)
 	assert_eq(_prisms(stool).prism_count(), 0, "its ground is in hand")
@@ -209,7 +209,7 @@ func test_lifting_a_wing_keeps_its_own_steps_over_the_sticky_orientation() -> vo
 	realm.carry.rotate_once()
 	realm.carry.rotate_once()
 	assert_true(realm.carry.place())
-	realm.cursor.aim_at(Vector2i(7, -1))
+	realm.cursor.aim_at(Vector2i(-7, 1))
 	realm.lift_wing_under_cursor()
 	assert_true(realm.carry.is_carrying())
 	assert_eq(realm.carry.orientation, realm.state.geometry.carried.steps, "the wing's own steps")

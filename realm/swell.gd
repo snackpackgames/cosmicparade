@@ -85,6 +85,9 @@ func take_ring() -> Array[Vector2i]:
 	var arrived := _state.geometry.swell()
 	if arrived.is_empty():
 		return arrived
+	# A ring under the pier's root pushes the pier out, and its fixture has to follow, or
+	# occupancy would keep blocking hexes the pier has left.
+	_state.follow_mooring()
 	_balance.spend(tier.cost)
 	_state.shrine_capacity += tier.shrine_capacity_delta
 	tiers_taken += 1
