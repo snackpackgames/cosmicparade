@@ -4,10 +4,10 @@ extends Node
 ## is always "up the screen", however the rig has turned. It eases up to `speed` and, once let go,
 ## glides to a stop rather than halting dead.
 
-@export var speed := 6.0
-## Units/s² while pushed: full speed in about 0.2 s.
+@export var speed := 8.4
+## Units/s² while pushed: full speed in about 0.3 s.
 @export var acceleration := 30.0
-## Units/s² once let go: a glide of about a third of a second.
+## Units/s² once let go: a glide of about half a second.
 @export var deceleration := 18.0
 
 ## The ground point's current world-space velocity, in units/s.

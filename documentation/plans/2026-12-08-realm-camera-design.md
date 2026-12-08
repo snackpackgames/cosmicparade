@@ -41,8 +41,8 @@ From the realm's fixed default view the player **cannot see the Mooring**. As wi
 **`CameraMove`:**
 - Inputs: WASD, the arrow keys and the right stick.
 - It moves the ground point in x and z, relative to the way the camera faces: W (or pushing up) always moves "up the screen".
-- Speed: an `@export`ed value, 6 units a second by default.
-- It eases in and out: `acceleration` (30 units/s², full speed in about 0.2 s) while pushed, and `deceleration` (18 units/s², a glide of about a third of a second) once let go. A modal opening mid-move lets it glide to a stop.
+- Speed: an `@export`ed value, 8.4 units a second by default.
+- It eases in and out: `acceleration` (30 units/s², full speed in about 0.3 s) while pushed, and `deceleration` (18 units/s², a glide of about half a second) once let go. A modal opening mid-move lets it glide to a stop.
 
 **`CameraRotate`:**
 - Inputs: Q and E, the left and right triggers, and holding the middle mouse button while dragging.

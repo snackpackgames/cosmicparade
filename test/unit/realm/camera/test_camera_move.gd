@@ -34,12 +34,12 @@ func test_it_starts_slowly() -> void:
 	var start := rig.position
 	move.apply(Vector2(0, -1), 0.1)
 	assert_gt(rig.position.distance_to(start), 0.0)
-	assert_lt(rig.position.distance_to(start), 6.0 * 0.1, "slower than full speed at first")
+	assert_lt(rig.position.distance_to(start), 8.4 * 0.1, "slower than full speed at first")
 
 
 func test_it_reaches_full_speed_in_a_moment() -> void:
 	_run(Vector2(0, -1), 0.5)
-	assert_almost_eq(move.velocity.length(), 6.0, 0.001)
+	assert_almost_eq(move.velocity.length(), 8.4, 0.001)
 
 
 func test_forward_moves_up_the_screen() -> void:
@@ -57,7 +57,7 @@ func test_right_moves_along_the_camera_x() -> void:
 
 func test_diagonal_is_no_faster_than_straight() -> void:
 	_run(Vector2(1, -1), 1.0)
-	assert_almost_eq(move.velocity.length(), 6.0, 0.001)
+	assert_almost_eq(move.velocity.length(), 8.4, 0.001)
 
 
 func test_forward_follows_the_turned_camera() -> void:
@@ -82,7 +82,7 @@ func test_the_glide_is_short() -> void:
 	_run(Vector2(0, -1), 0.5)
 	var released_at := rig.position
 	_run(Vector2.ZERO, 1.0)
-	assert_lt(rig.position.distance_to(released_at), 1.5, "a slight glide, not a slide")
+	assert_lt(rig.position.distance_to(released_at), 2.5, "a slight glide, not a slide")
 
 
 func test_input_disabled_leaves_it_still() -> void:
