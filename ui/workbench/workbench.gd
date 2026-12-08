@@ -9,6 +9,7 @@ signal fired(tiles: Array[Tile])
 signal closed
 
 const TAB_LABELS := {&"fire": "Fire", &"lustre": "Lustre"}
+const FIRE_VIEW_LABELS := {&"slots": "Slots", &"catalogue": "Catalogue"}
 
 ## Which Fire view shows, kept across openings for the session.
 var fire_view: StringName = &"slots"
@@ -19,6 +20,7 @@ var _tab: StringName = &"fire"
 var _tab_buttons: Dictionary[StringName, Button] = {}
 var _body := VBoxContainer.new()
 var _slots: FireSlots
+var _catalogue: FireCatalogue
 
 
 func _ready() -> void:
@@ -26,7 +28,7 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var backdrop := ColorRect.new()
-	backdrop.color = Color(0, 0, 0, 0.55)
+	backdrop.color = Color(0, 0, 0, 0.7)
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(backdrop)
@@ -35,6 +37,11 @@ func _ready() -> void:
 	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(centre)
 	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.08, 0.07, 0.14, 0.98)
+	style.set_corner_radius_all(10)
+	style.set_content_margin_all(16)
+	panel.add_theme_stylebox_override("panel", style)
 	centre.add_child(panel)
 	var layout := VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 12)
@@ -90,6 +97,18 @@ func fire_slots() -> FireSlots:
 	return _slots
 
 
+## The catalogue, while the Fire tab shows it; null otherwise.
+func fire_catalogue() -> FireCatalogue:
+	return _catalogue
+
+
+## Switches the Fire tab between its two views and remembers the choice for the next opening.
+func show_fire_view(view: StringName) -> void:
+	fire_view = view
+	if visible and _tab == &"fire":
+		_show_tab(&"fire")
+
+
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
@@ -108,15 +127,36 @@ func _show_tab(tab: StringName) -> void:
 
 
 func _show_fire() -> void:
-	_slots = FireSlots.new()
-	_body.add_child(_slots)
-	_slots.setup(_kiln, _reading)
-	_slots.fired.connect(fired.emit)
-	_focus_first(_slots)
+	var toggle := HBoxContainer.new()
+	var group := ButtonGroup.new()
+	for view: StringName in FIRE_VIEW_LABELS:
+		var button := Button.new()
+		button.text = FIRE_VIEW_LABELS[view]
+		button.toggle_mode = true
+		button.button_group = group
+		button.set_pressed_no_signal(view == fire_view)
+		button.pressed.connect(show_fire_view.bind(view))
+		toggle.add_child(button)
+	_body.add_child(toggle)
+	var view_node: Control
+	if fire_view == &"catalogue":
+		_catalogue = FireCatalogue.new()
+		_body.add_child(_catalogue)
+		_catalogue.setup(_kiln, _reading)
+		_catalogue.fired.connect(fired.emit)
+		view_node = _catalogue
+	else:
+		_slots = FireSlots.new()
+		_body.add_child(_slots)
+		_slots.setup(_kiln, _reading)
+		_slots.fired.connect(fired.emit)
+		view_node = _slots
+	_focus_first(view_node)
 
 
 func _clear_body() -> void:
 	_slots = null
+	_catalogue = null
 	for child in _body.get_children():
 		_body.remove_child(child)
 		child.queue_free()

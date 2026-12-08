@@ -53,3 +53,15 @@ func test_the_refill_key_refills_in_a_debug_build() -> void:
 	event.pressed = true
 	realm._unhandled_input(event)
 	assert_eq(realm.stock.count(glaze), realm.TILE_ROSTER.starting_glaze)
+
+
+func test_firing_at_the_workbench_flies_a_tile_to_the_cabinet() -> void:
+	var realm := await _realm()
+	realm.cursor.aim_at(Vector2i.ZERO)
+	realm.open_ring_under_cursor()
+	realm.action_ring.chosen.emit(&"fire")
+	var tile := _tile(realm)
+	realm.workbench.fired.emit([tile] as Array[Tile])
+	assert_eq(realm.flight_layer.get_child_count(), 1)
+	await wait_seconds(0.7)
+	assert_eq(realm.flight_layer.get_child_count(), 0)

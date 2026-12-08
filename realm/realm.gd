@@ -87,6 +87,8 @@ var _wing_figure := 0
 var _ring_actions: Dictionary = {}
 # The piece whose ring is open, so a chosen verb is handed the piece it was chosen on.
 var _ring_piece: BoardPiece
+# The piece the workbench was opened on, so a fired tile flies from it.
+var _workbench_piece: BoardPiece
 
 @onready var board: RealmBoard = $RealmBoard
 @onready var cursor: HexCursor = $HexCursor
@@ -99,6 +101,7 @@ var _ring_piece: BoardPiece
 @onready var action_ring: ActionRing = %ActionRing
 @onready var cabinet_indicator: CabinetIndicator = %CabinetIndicator
 @onready var workbench: Workbench = %Workbench
+@onready var flight_layer: Control = %FlightLayer
 
 
 func _ready() -> void:
@@ -116,6 +119,7 @@ func _ready() -> void:
 	action_ring.chosen.connect(_on_ring_chosen)
 	action_ring.closed.connect(_on_ring_closed)
 	cabinet.changed.connect(_on_cabinet_changed)
+	workbench.fired.connect(_on_fired)
 	cabinet_indicator.show_count(cabinet.total())
 	carry.lifted.connect(_on_lifted)
 	carry.aimed.connect(_on_aimed)
@@ -303,9 +307,24 @@ func is_modal_open() -> bool:
 	return is_ring_open() or workbench.is_open()
 
 
-# The workbench reads the shrines as they stand now, every time it opens.
-func _open_workbench(_piece: BoardPiece, tab: StringName) -> void:
+# The workbench reads the shrines as they stand now, every time it opens. The piece it was opened
+# on is where fired tiles fly from.
+func _open_workbench(piece: BoardPiece, tab: StringName) -> void:
+	_workbench_piece = piece
 	workbench.open(kiln, state.altar_reading(), tab)
+
+
+# One flight per firing call, however many tiles it made, from the Altar to the cabinet.
+func _on_fired(tiles: Array[Tile]) -> void:
+	if tiles.is_empty() or _workbench_piece == null:
+		return
+	TileFlight.launch(
+		flight_layer,
+		tiles[0],
+		camera.unproject_position(_workbench_piece.global_position),
+		cabinet_indicator.target_position(),
+		cabinet_indicator.pulse
+	)
 
 
 func _on_cabinet_changed() -> void:
