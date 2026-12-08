@@ -11,7 +11,8 @@ extends Node3D
 ## site, `2` lifts the wing under the cursor, `3` cycles which figure a wing Swell will hand over,
 ## `4` lifts a placeholder stool from "inventory", `5` buys a ring Swell, `6` lifts a shrine from
 ## stock, `7` grants adherents, `8` empties the vessel of the shrine under the cursor, `9` lifts
-## a Standing Stone, so Stone influence can exist, and `0` refills the tile material stock.
+## a Standing Stone, so Stone influence can exist, `0` refills the tile material stock and `-`
+## raises the bond tier the Lustre tab is gated by.
 ##
 ## They are on digits and not function keys because **F5 to F8 are the Godot editor's own run
 ## controls** — Play, Play Scene, Pause and Stop. This scene is reached with F6, so the editor is
@@ -115,6 +116,7 @@ func _ready() -> void:
 		&"summon", "Summon", Callable(), func() -> String: return "No entities to summon yet"
 	)
 	register_ring_action(&"fire", "Fire", _open_workbench.bind(&"fire"))
+	register_ring_action(&"lustre", "Lustre", _open_workbench.bind(&"lustre"))
 	register_ring_action(&"carry", "Carry", _carry_from_ring)
 	action_ring.chosen.connect(_on_ring_chosen)
 	action_ring.closed.connect(_on_ring_closed)
@@ -299,6 +301,15 @@ func empty_vessel_under_cursor() -> void:
 ## https://github.com/snackpackgames/cosmicparade/issues/227
 func refill_stock() -> void:
 	stock.refill(TILE_ROSTER)
+	workbench.refresh()
+
+
+## DEBUG ONLY: raises the bond tier one step, capped at the highest tier the lustre list offers.
+## Bond has no source until spirits arrive in M4, so without this no tier II lustre could be seen.
+## https://github.com/snackpackgames/cosmicparade/issues/241
+func raise_bond() -> void:
+	kiln.raise_bond()
+	workbench.refresh()
 
 
 ## Whether the ring or the workbench has the player's attention, so the realm leaves its own
@@ -364,6 +375,9 @@ func _carry_from_ring(piece: BoardPiece) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# The tile debug keys work over the workbench, which is where their effect is seen.
+	if OS.is_debug_build() and _tile_debug_input(event):
+		return
 	if is_modal_open():
 		return
 	# First, so a layer toggles mid-carry without the carry eating the key.
@@ -435,8 +449,17 @@ func _debug_input(event: InputEvent) -> void:
 		empty_vessel_under_cursor()
 	elif event.is_action_pressed("debug_lift_stone"):
 		lift_from_inventory(STANDING_STONE)
-	elif event.is_action_pressed("debug_refill_stock"):
+
+
+# DEBUG ONLY: the tile keys, `0` and `-`. True when the event was one of them.
+func _tile_debug_input(event: InputEvent) -> bool:
+	if event.is_action_pressed("debug_refill_stock"):
 		refill_stock()
+		return true
+	if event.is_action_pressed("debug_raise_bond"):
+		raise_bond()
+		return true
+	return false
 
 
 # Rotating while idle over a piece lifts it, turned one step. Furniture only, never a wing:

@@ -1,9 +1,10 @@
 class_name Workbench
 extends Control
 ## The Altar's workbench, opened from its ring. It is handed the kiln and a fresh reading of the
-## shrines each time it opens, and calls only the kiln. Fire is the only tab with content until the
-## Lustre tab arrives.
+## shrines each time it opens, and calls only the kiln. Fire makes tiles; Lustre gives one a
+## spirit's lustre.
 ## https://github.com/snackpackgames/cosmicparade/issues/240
+## https://github.com/snackpackgames/cosmicparade/issues/241
 
 signal fired(tiles: Array[Tile])
 signal closed
@@ -21,6 +22,7 @@ var _tab_buttons: Dictionary[StringName, Button] = {}
 var _body := VBoxContainer.new()
 var _slots: FireSlots
 var _catalogue: FireCatalogue
+var _lustre: LustreBench
 
 
 func _ready() -> void:
@@ -55,8 +57,6 @@ func _ready() -> void:
 		button.pressed.connect(_show_tab.bind(tab))
 		header.add_child(button)
 		_tab_buttons[tab] = button
-	_tab_buttons[&"lustre"].disabled = true
-	_tab_buttons[&"lustre"].tooltip_text = "Not available yet"
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(spacer)
@@ -102,6 +102,18 @@ func fire_catalogue() -> FireCatalogue:
 	return _catalogue
 
 
+## The Lustre tab's bench, while it shows; null otherwise.
+func lustre_bench() -> LustreBench:
+	return _lustre
+
+
+## Redraws the open tab from the kiln as it stands now, for a change made from outside the
+## workbench, such as a debug refill or bond raise.
+func refresh() -> void:
+	if visible:
+		_show_tab(_tab)
+
+
 ## Switches the Fire tab between its two views and remembers the choice for the next opening.
 func show_fire_view(view: StringName) -> void:
 	fire_view = view
@@ -124,6 +136,15 @@ func _show_tab(tab: StringName) -> void:
 	_clear_body()
 	if tab == &"fire":
 		_show_fire()
+	elif tab == &"lustre":
+		_show_lustre()
+
+
+func _show_lustre() -> void:
+	_lustre = LustreBench.new()
+	_body.add_child(_lustre)
+	_lustre.setup(_kiln)
+	_focus_first(_lustre)
 
 
 func _show_fire() -> void:
@@ -157,6 +178,7 @@ func _show_fire() -> void:
 func _clear_body() -> void:
 	_slots = null
 	_catalogue = null
+	_lustre = null
 	for child in _body.get_children():
 		_body.remove_child(child)
 		child.queue_free()

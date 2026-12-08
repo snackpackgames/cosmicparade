@@ -54,8 +54,9 @@ func test_summon_shows_disabled_with_its_reason() -> void:
 	assert_eq(summon.tooltip_text, "No entities to summon yet")
 
 
-func test_unregistered_verbs_show_not_available_yet() -> void:
+func test_a_verb_without_a_handler_shows_not_available_yet() -> void:
 	var realm := await _realm()
+	realm.register_ring_action(&"lustre", "Lustre", Callable())
 	realm.open_ring_under_cursor()
 	assert_true(_ring_button(realm, "Lustre").disabled)
 	assert_eq(_ring_button(realm, "Lustre").tooltip_text, "Not available yet")
