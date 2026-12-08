@@ -102,7 +102,8 @@ var _workbench_piece: BoardPiece
 @onready var cursor: HexCursor = $HexCursor
 @onready var carry: Carry = $Carry
 @onready var pieces: Node3D = %Pieces
-@onready var camera: Camera3D = $Camera3D
+@onready var camera_rig: RealmCamera = $RealmCamera
+@onready var camera: Camera3D = camera_rig.camera()
 @onready var requirements: RequirementList = %RequirementList
 @onready var readout: DebugReadout = $DebugReadout
 @onready var meld: MeldReadout = $MeldReadout
@@ -352,6 +353,11 @@ func raise_bond() -> void:
 
 ## Whether the ring, the workbench or the cabinet screen has the player's attention, so the realm
 ## leaves its own targeting, lift and rotate alone.
+# Keys a modal screen owns (Q and E on the cabinet screen) must not also steer the camera.
+func _process(_delta: float) -> void:
+	camera_rig.input_enabled = not is_modal_open()
+
+
 func is_modal_open() -> bool:
 	return is_ring_open() or workbench.is_open() or cabinet_screen.is_open()
 
@@ -670,6 +676,8 @@ func _lay_out_board() -> void:
 		geometry.carried,
 		null if geometry.mooring_in_hand else geometry.mooring
 	)
+	# The camera may roam as far as the board reaches, so every wing and the pier can be framed.
+	camera_rig.bounds().radius = CameraBounds.radius_for(board.hexes())
 
 
 func _rebuild_touched() -> void:

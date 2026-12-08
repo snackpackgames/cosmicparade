@@ -1,0 +1,66 @@
+extends GutTest
+## The realm uses the camera rig, bounded by its board.
+## https://github.com/snackpackgames/cosmicparade/issues/280
+
+const REALM_SCENE := preload("res://realm/realm.tscn")
+
+
+func _realm() -> Realm:
+	return add_child_autofree(REALM_SCENE.instantiate())
+
+
+func test_the_realm_camera_is_the_rig_camera() -> void:
+	var realm := _realm()
+	assert_eq(realm.camera, realm.camera_rig.camera())
+
+
+func test_the_opening_view_is_unchanged() -> void:
+	var realm := _realm()
+	assert_almost_eq(
+		realm.camera.global_transform.origin, Vector3(4.4, 8, 7.5), Vector3.ONE * 0.01
+	)
+
+
+func test_the_radius_covers_the_board() -> void:
+	var realm := _realm()
+	assert_almost_eq(
+		realm.camera_rig.bounds().radius, CameraBounds.radius_for(realm.board.hexes()), 0.0001
+	)
+
+
+func test_the_radius_reaches_the_mooring() -> void:
+	var realm := _realm()
+	var mooring := realm.state.geometry.mooring
+	assert_not_null(mooring, "the realm opens with its Mooring")
+	for hex in mooring.hexes():
+		assert_gt(realm.camera_rig.bounds().radius, HexCoordinates.center_of(hex).length())
+
+
+func test_the_radius_grows_with_the_realm() -> void:
+	var realm := _realm()
+	var before := realm.camera_rig.bounds().radius
+	realm.balance.adherents = 1000
+	realm.take_ring()
+	assert_gt(realm.camera_rig.bounds().radius, before)
+
+
+func test_a_modal_freezes_the_camera() -> void:
+	var realm := _realm()
+	realm._open_cabinet_screen(null)
+	realm._process(0.0)
+	assert_false(realm.camera_rig.input_enabled, "Q and E belong to the open screen")
+	realm.cabinet_screen.close()
+	realm._process(0.0)
+	assert_true(realm.camera_rig.input_enabled)
+
+
+func test_picking_follows_the_moved_camera() -> void:
+	var realm := _realm()
+	var hex := Vector2i(1, 0)
+	var centre := HexCoordinates.center_of(hex)
+	realm.camera_rig.position = centre
+	realm.camera_rig.rotation.y = PI / 2
+	await wait_physics_frames(2)
+	var top := realm.board.hex_space(hex).top_height()
+	var point := realm.camera.unproject_position(centre + Vector3(0, top, 0))
+	assert_eq(realm.cursor.hex_under_pointer(realm.camera, point), hex)
