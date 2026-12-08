@@ -7,6 +7,6 @@ is retired as a noun in this project.
 
 ## Consequences
 
-"Deck" survives only as the name for a loadout assembled from a bag; it is not a
-container of cards. Anyone reading older notes, or the genre label "mosaic
-deckbuilding", should expect no `Card` type to exist.
+"Deck" is retired as a word. A loadout is a **bag**, and the tiles you own live in the
+**cabinet** (`adr/0026`). Anyone reading older notes, or the genre label "mosaic
+deckbuilding", should expect no `Card` or `Deck` type to exist.
