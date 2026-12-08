@@ -1,8 +1,16 @@
 extends GutTest
 
 const NAMES: Array[StringName] = [
-	&"flip", &"project", &"root", &"stay", &"manifest",
-	&"placed", &"flips", &"meld", &"burgeon", &"present",
+	&"flip",
+	&"project",
+	&"root",
+	&"stay",
+	&"manifest",
+	&"placed",
+	&"flips",
+	&"meld",
+	&"burgeon",
+	&"present",
 ]
 
 
