@@ -9,6 +9,7 @@
 [ext_resource type="Script" uid="uid://chvff5kpvlm1y" path="res://realm/meld_readout.gd" id="10_meld"]
 
 [ext_resource type="PackedScene" path="res://ui/action_ring/action_ring.tscn" id="13_ring"]
+[ext_resource type="PackedScene" path="res://ui/cabinet_indicator/cabinet_indicator.tscn" id="14_indicator"]
 [ext_resource type="Script" path="res://terrain/terrain.gd" id="11_terrain"]
 [ext_resource type="Script" path="res://terrain/terrain_readout.gd" id="12_terrain_readout"]
 
@@ -57,6 +58,9 @@ script = ExtResource("8_list")
 [node name="ActionRing" parent="HUD" instance=ExtResource("13_ring")]
 unique_name_in_owner = true
 layout_mode = 3
+
+[node name="CabinetIndicator" parent="HUD" instance=ExtResource("14_indicator")]
+unique_name_in_owner = true
 
 [node name="DebugReadout" type="CanvasLayer" parent="." unique_id=1616607596]
 script = ExtResource("9_readout")
