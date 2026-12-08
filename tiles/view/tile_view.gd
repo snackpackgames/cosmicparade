@@ -93,6 +93,11 @@ func _cap_mesh(face: float) -> ArrayMesh:
 	tool.set_normal(Vector3(0.0, face, 0.0))
 	for index in 6:
 		var points: Array[Vector3] = [Vector3.ZERO, corners[index], corners[(index + 1) % 6]]
+		# The bottom cap is wound the other way, so it is front-facing seen from below. Wound like
+		# the top, it is a back face there, and with culling off Godot flips a back face's normal
+		# away from the light: a face-down tile rendered black.
+		if face < 0.0:
+			points.reverse()
 		for point in points:
 			var u := point.x / (2.0 * CIRCUMRADIUS) + 0.5
 			var v := point.z / (2.0 * CIRCUMRADIUS) + 0.5

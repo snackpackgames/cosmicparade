@@ -10,8 +10,8 @@ extends Node3D
 ## DEBUG ONLY, and only in a debug build: `1` buys a wing Swell and hands the player the wing to
 ## site, `2` lifts the wing under the cursor, `3` cycles which figure a wing Swell will hand over,
 ## `4` lifts a placeholder stool from "inventory", `5` buys a ring Swell, `6` lifts a shrine from
-## stock, `7` grants adherents, `8` empties the vessel of the shrine under the cursor and `9` lifts
-## a Standing Stone, so Stone influence can exist.
+## stock, `7` grants adherents, `8` empties the vessel of the shrine under the cursor, `9` lifts
+## a Standing Stone, so Stone influence can exist, and `0` refills the tile material stock.
 ##
 ## They are on digits and not function keys because **F5 to F8 are the Godot editor's own run
 ## controls** — Play, Play Scene, Pause and Stop. This scene is reached with F6, so the editor is
@@ -44,6 +44,10 @@ const RING_LABELS := {
 	&"summon": "Summon", &"fire": "Fire", &"lustre": "Lustre", &"carry": "Carry"
 }
 const NOT_AVAILABLE_YET := "Not available yet"
+## The placeholder tile roster and bag rules the realm's tile state is built from.
+## https://github.com/snackpackgames/cosmicparade/issues/240
+const TILE_ROSTER := preload("res://data/tiles/tile_roster/placeholder.tres")
+const BAG_RULES := preload("res://data/tiles/bag_rules/default.tres")
 const WING_SHAPES: Array[WingShape] = [
 	preload("res://data/realm/wing_shape/disc.tres"),
 	preload("res://data/realm/wing_shape/rhombus.tres"),
@@ -59,6 +63,12 @@ var swell := Swell.new(state, balance)
 ## Which influence reading layers are showing: session state only, and carrying never changes it.
 ## https://github.com/snackpackgames/cosmicparade/issues/195
 var influence_layers := BoardMaterial.LAYERS_ALL
+## The realm owns the tile state: the tiles the player has, the materials they hold, and the kiln
+## that turns one into the other. Nothing global does.
+## https://github.com/snackpackgames/cosmicparade/issues/240
+var cabinet := Cabinet.new(BAG_RULES)
+var stock := MaterialStock.starting(TILE_ROSTER)
+var kiln := Kiln.new(TILE_ROSTER, stock, cabinet)
 
 # Every coordinate the preview has touched since the carry began, so ending it puts back
 # exactly what it disturbed.
@@ -77,6 +87,8 @@ var _wing_figure := 0
 var _ring_actions: Dictionary = {}
 # The piece whose ring is open, so a chosen verb is handed the piece it was chosen on.
 var _ring_piece: BoardPiece
+# The piece the workbench was opened on, so a fired tile flies from it.
+var _workbench_piece: BoardPiece
 
 @onready var board: RealmBoard = $RealmBoard
 @onready var cursor: HexCursor = $HexCursor
@@ -87,6 +99,9 @@ var _ring_piece: BoardPiece
 @onready var readout: DebugReadout = $DebugReadout
 @onready var meld: MeldReadout = $MeldReadout
 @onready var action_ring: ActionRing = %ActionRing
+@onready var cabinet_indicator: CabinetIndicator = %CabinetIndicator
+@onready var workbench: Workbench = %Workbench
+@onready var flight_layer: Control = %FlightLayer
 
 
 func _ready() -> void:
@@ -99,9 +114,13 @@ func _ready() -> void:
 	register_ring_action(
 		&"summon", "Summon", Callable(), func() -> String: return "No entities to summon yet"
 	)
+	register_ring_action(&"fire", "Fire", _open_workbench.bind(&"fire"))
 	register_ring_action(&"carry", "Carry", _carry_from_ring)
 	action_ring.chosen.connect(_on_ring_chosen)
 	action_ring.closed.connect(_on_ring_closed)
+	cabinet.changed.connect(_on_cabinet_changed)
+	workbench.fired.connect(_on_fired)
+	cabinet_indicator.show_count(cabinet.total())
 	carry.lifted.connect(_on_lifted)
 	carry.aimed.connect(_on_aimed)
 	carry.placed.connect(_on_placed.unbind(1))
@@ -275,6 +294,43 @@ func empty_vessel_under_cursor() -> void:
 	_refresh_view()
 
 
+## DEBUG ONLY: every roster material goes back to its starting amount. Materials have no source
+## until the pageant pays them out, so without this the stock runs dry and stays dry.
+## https://github.com/snackpackgames/cosmicparade/issues/227
+func refill_stock() -> void:
+	stock.refill(TILE_ROSTER)
+
+
+## Whether the ring or the workbench has the player's attention, so the realm leaves its own
+## targeting, lift and rotate alone.
+func is_modal_open() -> bool:
+	return is_ring_open() or workbench.is_open()
+
+
+# The workbench reads the shrines as they stand now, every time it opens. The piece it was opened
+# on is where fired tiles fly from.
+func _open_workbench(piece: BoardPiece, tab: StringName) -> void:
+	_workbench_piece = piece
+	workbench.open(kiln, state.altar_reading(), tab)
+
+
+# One flight per firing call, however many tiles it made, from the Altar to the cabinet.
+func _on_fired(tiles: Array[Tile]) -> void:
+	if tiles.is_empty() or _workbench_piece == null:
+		return
+	TileFlight.launch(
+		flight_layer,
+		tiles[0],
+		camera.unproject_position(_workbench_piece.global_position),
+		cabinet_indicator.target_position(),
+		cabinet_indicator.pulse
+	)
+
+
+func _on_cabinet_changed() -> void:
+	cabinet_indicator.show_count(cabinet.total())
+
+
 func _ring_entry(action: StringName) -> ActionRingEntry:
 	var registered: Dictionary = _ring_actions.get(action, {})
 	var label: String = registered.get("label", RING_LABELS.get(action, str(action)))
@@ -308,7 +364,7 @@ func _carry_from_ring(piece: BoardPiece) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if is_ring_open():
+	if is_modal_open():
 		return
 	# First, so a layer toggles mid-carry without the carry eating the key.
 	if _toggle_influence_layer(event):
@@ -355,7 +411,7 @@ func _toggle_influence_layer(event: InputEvent) -> bool:
 	return true
 
 
-# DEBUG ONLY, in key order, `1` to `8`. Every affordance is a declared InputMap action, which is
+# DEBUG ONLY, in key order, `1` to `0`. Every affordance is a declared InputMap action, which is
 # what lets `test_project_settings.gd` pin its binding: the six that were raw keycodes had no test,
 # and that is how they came to sit on the editor's own run controls unnoticed.
 # https://github.com/snackpackgames/cosmicparade/issues/76
@@ -379,6 +435,8 @@ func _debug_input(event: InputEvent) -> void:
 		empty_vessel_under_cursor()
 	elif event.is_action_pressed("debug_lift_stone"):
 		lift_from_inventory(STANDING_STONE)
+	elif event.is_action_pressed("debug_refill_stock"):
+		refill_stock()
 
 
 # Rotating while idle over a piece lifts it, turned one step. Furniture only, never a wing:

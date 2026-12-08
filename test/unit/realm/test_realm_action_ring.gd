@@ -57,8 +57,8 @@ func test_summon_shows_disabled_with_its_reason() -> void:
 func test_unregistered_verbs_show_not_available_yet() -> void:
 	var realm := await _realm()
 	realm.open_ring_under_cursor()
-	assert_true(_ring_button(realm, "Fire").disabled)
-	assert_eq(_ring_button(realm, "Fire").tooltip_text, "Not available yet")
+	assert_true(_ring_button(realm, "Lustre").disabled)
+	assert_eq(_ring_button(realm, "Lustre").tooltip_text, "Not available yet")
 	assert_false(_ring_button(realm, "Carry").disabled)
 
 
