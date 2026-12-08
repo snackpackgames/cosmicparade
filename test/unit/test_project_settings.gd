@@ -58,6 +58,21 @@ const EXPECTED_LAYER_TOGGLE_ACTIONS := {
 	"realm_toggle_seams": KEY_C,
 }
 
+## The open bag's focus-navigation actions, on keyboard and controller alike.
+## https://github.com/snackpackgames/cosmicparade/issues/244
+const EXPECTED_BAG_KEYS := {
+	"bag_prev": KEY_Q,
+	"bag_next": KEY_E,
+	"bag_travel": KEY_T,
+	"bag_remove": KEY_BACKSPACE,
+}
+const EXPECTED_BAG_BUTTONS := {
+	"bag_prev": JOY_BUTTON_LEFT_SHOULDER,
+	"bag_next": JOY_BUTTON_RIGHT_SHOULDER,
+	"bag_travel": JOY_BUTTON_Y,
+	"bag_remove": JOY_BUTTON_X,
+}
+
 const EXPECTED_REALM_ACTIONS := [
 	"realm_lift_or_place", "realm_cancel", "realm_rotate",
 	"realm_target_left", "realm_target_right", "realm_target_forward", "realm_target_back",
@@ -172,3 +187,24 @@ func test_each_layer_toggle_is_a_declared_action_on_its_key() -> void:
 		var event := InputEventKey.new()
 		event.physical_keycode = EXPECTED_LAYER_TOGGLE_ACTIONS[action]
 		assert_true(InputMap.event_is_action(event, action), "%s should be on its key" % action)
+
+
+func test_each_bag_action_is_a_declared_action_on_its_key() -> void:
+	for action: String in EXPECTED_BAG_KEYS:
+		assert_true(
+			ProjectSettings.has_setting("input/%s" % action), "%s should be declared" % action
+		)
+		var event := InputEventKey.new()
+		event.physical_keycode = EXPECTED_BAG_KEYS[action]
+		event.pressed = true
+		assert_true(InputMap.event_is_action(event, action), "%s should be on its key" % action)
+
+
+func test_bag_actions_have_controller_buttons() -> void:
+	for action: String in EXPECTED_BAG_BUTTONS:
+		var event := InputEventJoypadButton.new()
+		event.button_index = EXPECTED_BAG_BUTTONS[action]
+		event.pressed = true
+		assert_true(
+			InputMap.event_is_action(event, action), "%s should be on its button" % action
+		)

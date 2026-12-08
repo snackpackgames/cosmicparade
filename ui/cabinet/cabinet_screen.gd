@@ -24,6 +24,8 @@ var _chips: Dictionary[StringName, Button] = {}
 var _body := VBoxContainer.new()
 var _boxes: BagBoxes
 var _shelves: CabinetShelves
+var _rail: BagRail
+var _contents: BagContents
 
 
 func _ready() -> void:
@@ -103,6 +105,16 @@ func opened_bag() -> Bag:
 	return _bag if page == &"bag" else null
 
 
+## The open bag's rail, while a bag is open; null otherwise.
+func bag_rail() -> BagRail:
+	return _rail
+
+
+## The open bag's contents panel, while a bag is open; null otherwise.
+func bag_contents() -> BagContents:
+	return _contents
+
+
 ## Fades the stacks the filter does not match. Nothing is redrawn, so the shelves keep their scroll.
 func set_filter(filter: StringName) -> void:
 	_filter = filter
@@ -123,11 +135,45 @@ func shelves() -> CabinetShelves:
 
 
 func _input(event: InputEvent) -> void:
-	if not visible:
+	if not visible or (_contents != null and _contents.confirm_dialog().visible):
 		return
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("realm_cancel"):
-		get_viewport().set_input_as_handled()
+		_handled()
 		close()
+	elif page != &"bag":
+		return
+	elif event.is_action_pressed("bag_prev"):
+		_handled()
+		_rail.select_next(-1)
+	elif event.is_action_pressed("bag_next"):
+		_handled()
+		_rail.select_next(1)
+	elif event.is_action_pressed("bag_travel"):
+		_handled()
+		_toggle_travel(_bag)
+	elif event.is_action_pressed("bag_remove"):
+		_handled()
+		_remove_focused()
+
+
+func _handled() -> void:
+	if is_inside_tree():
+		get_viewport().set_input_as_handled()
+
+
+func _toggle_travel(bag: Bag) -> void:
+	if bag.travelling:
+		_cabinet.unmark_travel(bag)
+	else:
+		_cabinet.mark_travel(bag)
+
+
+# Takes a copy of the focused shelf stack out of the open bag, if the bag lists it.
+func _remove_focused() -> void:
+	var focused := get_viewport().gui_get_focus_owner()
+	var tile: Tile = _shelves.tile_of(focused) if focused != null else null
+	if tile != null and _bag.listed_of(tile) > 0:
+		_cabinet.remove_from_bag(_bag, tile)
 
 
 # Redraws the page from the cabinet as it stands. A change made while drawing, such as a name
@@ -170,9 +216,18 @@ func _rebuild() -> void:
 
 
 func _show_bag() -> void:
+	var row := HBoxContainer.new()
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override("separation", 10)
+	_body.add_child(row)
+	_rail = BagRail.new()
+	row.add_child(_rail)
+	_rail.configure(_cabinet, _bag)
+	_rail.back_requested.connect(show_page.bind(&"bags"))
+	_rail.selected.connect(open_bag)
 	var middle := VBoxContainer.new()
 	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_body.add_child(middle)
+	row.add_child(middle)
 	var top := HBoxContainer.new()
 	middle.add_child(top)
 	CabinetStyle.label(top, "CABINET   ", 13, CabinetStyle.MUTED)
@@ -184,6 +239,9 @@ func _show_bag() -> void:
 	_shelves = _shelves_in(middle)
 	_shelves.configure(_cabinet, _roster, _bag)
 	_shelves.filter = _filter
+	_contents = BagContents.new()
+	row.add_child(_contents)
+	_contents.configure(_cabinet, _bag)
 
 
 func _shelves_in(parent: Node) -> CabinetShelves:
@@ -213,6 +271,8 @@ func _filter_bar(parent: Node) -> void:
 func _clear_body() -> void:
 	_boxes = null
 	_shelves = null
+	_rail = null
+	_contents = null
 	for child in _body.get_children():
 		_body.remove_child(child)
 		child.queue_free()
@@ -221,8 +281,9 @@ func _clear_body() -> void:
 # What the focused control stands for, so the same one can take focus after a redraw.
 func _focus_key() -> Variant:
 	var owner_control := get_viewport().gui_get_focus_owner()
-	if owner_control != null and is_ancestor_of(owner_control):
-		return owner_control.get_meta(&"focus_key", null)
+	if owner_control != null and is_ancestor_of(owner_control) \
+			and owner_control.has_meta(&"focus_key"):
+		return owner_control.get_meta(&"focus_key")
 	return null
 
 
@@ -230,6 +291,6 @@ func _restore_focus(focus_key: Variant) -> void:
 	if focus_key == null:
 		return
 	for child in _body.find_children("*", "Control", true, false):
-		if child.get_meta(&"focus_key", null) == focus_key:
+		if child.has_meta(&"focus_key") and child.get_meta(&"focus_key") == focus_key:
 			(child as Control).grab_focus.call_deferred()
 			return
