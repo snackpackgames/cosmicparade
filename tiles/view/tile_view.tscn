@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://1ooy4i18ogpm"]
+
+[ext_resource type="Script" path="res://tiles/view/tile_view.gd" id="1"]
+
+[node name="TileView" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Top" type="MeshInstance3D" parent="."]
+
+[node name="Bottom" type="MeshInstance3D" parent="."]
+
+[node name="Sides" type="MeshInstance3D" parent="."]
