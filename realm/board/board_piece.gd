@@ -80,6 +80,13 @@ func reader() -> InfluenceReader:
 	return get_node_or_null(NodePath(READER))
 
 
+## The ring verbs the recipe offers, in order: a copy, empty for a piece with no spec.
+func actions() -> Array[StringName]:
+	if definition == null or definition.actions == null:
+		return []
+	return definition.actions.actions.duplicate()
+
+
 ## Null for a piece that projects nothing, never an empty zone: the depth tally counts zones.
 ## https://github.com/snackpackgames/cosmicparade/issues/37
 func zone_over(occupied: Array[Vector2i]) -> InfluenceZone:

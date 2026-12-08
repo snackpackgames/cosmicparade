@@ -28,3 +28,8 @@ extends GameData
 ## The capability to read influence; at most one per piece. Its presence is the capability.
 ## https://github.com/snackpackgames/cosmicparade/issues/128
 @export var reading: InfluenceReadingSpec
+
+## The verbs it offers when selected, as an action ring; at most one per piece. Its presence is the
+## capability: a piece with a spec is selected into a ring and never lifted directly.
+## https://github.com/snackpackgames/cosmicparade/issues/239
+@export var actions: ActionRingSpec

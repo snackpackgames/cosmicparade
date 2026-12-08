@@ -40,6 +40,10 @@ const INFLUENCE_EFFECTS := preload("res://data/realm/influence_effect_table/boar
 ## The four authored wing figures, in order. Which one a wing Swell hands the player is a debug
 ## choice in M1, and the price never depends on it: all four are 6 or 7 hexes.
 ## https://github.com/snackpackgames/cosmicparade/issues/53
+const RING_LABELS := {
+	&"summon": "Summon", &"fire": "Fire", &"lustre": "Lustre", &"carry": "Carry"
+}
+const NOT_AVAILABLE_YET := "Not available yet"
 const WING_SHAPES: Array[WingShape] = [
 	preload("res://data/realm/wing_shape/disc.tres"),
 	preload("res://data/realm/wing_shape/rhombus.tres"),
@@ -68,6 +72,11 @@ var _carried_wing: Wing
 var _built_for_carry: Node
 # DEBUG ONLY: which of WING_SHAPES the next wing Swell hands over.
 var _wing_figure := 0
+# The ring's verbs by action: label, handler and an optional refusal callable. A verb a piece
+# offers with no entry here, or with an invalid handler, shows disabled.
+var _ring_actions: Dictionary = {}
+# The piece whose ring is open, so a chosen verb is handed the piece it was chosen on.
+var _ring_piece: BoardPiece
 
 @onready var board: RealmBoard = $RealmBoard
 @onready var cursor: HexCursor = $HexCursor
@@ -77,6 +86,7 @@ var _wing_figure := 0
 @onready var requirements: RequirementList = %RequirementList
 @onready var readout: DebugReadout = $DebugReadout
 @onready var meld: MeldReadout = $MeldReadout
+@onready var action_ring: ActionRing = %ActionRing
 
 
 func _ready() -> void:
@@ -86,6 +96,12 @@ func _ready() -> void:
 	board.effect_table = INFLUENCE_EFFECTS
 	board.set_influence_layers(influence_layers)
 	_lay_out_board()
+	register_ring_action(
+		&"summon", "Summon", Callable(), func() -> String: return "No entities to summon yet"
+	)
+	register_ring_action(&"carry", "Carry", _carry_from_ring)
+	action_ring.chosen.connect(_on_ring_chosen)
+	action_ring.closed.connect(_on_ring_closed)
 	carry.lifted.connect(_on_lifted)
 	carry.aimed.connect(_on_aimed)
 	carry.placed.connect(_on_placed.unbind(1))
@@ -93,6 +109,34 @@ func _ready() -> void:
 	cursor.targeted_hex_changed.connect(carry.aim)
 	cursor.targeted_hex_changed.connect(_on_hex_targeted)
 	_refresh_view()
+
+
+## Registers what choosing `action` on a ring does. `handler` takes the piece; `refusal`, when
+## valid, takes nothing and returns "" or a reason, and is evaluated each time the ring opens.
+func register_ring_action(
+	action: StringName, label: String, handler: Callable, refusal: Callable = Callable()
+) -> void:
+	_ring_actions[action] = {"label": label, "handler": handler, "refusal": refusal}
+
+
+func is_ring_open() -> bool:
+	return action_ring.is_open()
+
+
+## Opens the ring of the piece under the cursor. Does nothing, and returns false, while carrying,
+## over an empty hex, or over a piece that offers no actions.
+func open_ring_under_cursor() -> bool:
+	if carry.is_carrying() or action_ring.is_open():
+		return false
+	var occupant := state.occupant_at(cursor.targeted_hex)
+	if occupant == null or occupant.actions().is_empty():
+		return false
+	var entries: Array[ActionRingEntry] = []
+	for action in occupant.actions():
+		entries.append(_ring_entry(action))
+	_ring_piece = occupant
+	action_ring.open(camera.unproject_position(occupant.global_position), entries)
+	return true
 
 
 func lift_from_inventory(definition: PieceDefinition) -> void:
@@ -231,7 +275,41 @@ func empty_vessel_under_cursor() -> void:
 	_refresh_view()
 
 
+func _ring_entry(action: StringName) -> ActionRingEntry:
+	var registered: Dictionary = _ring_actions.get(action, {})
+	var label: String = registered.get("label", RING_LABELS.get(action, str(action)))
+	var refusal := ""
+	var refusal_callable: Callable = registered.get("refusal", Callable())
+	if refusal_callable.is_valid():
+		refusal = refusal_callable.call()
+	if refusal == "" and not registered.get("handler", Callable()).is_valid():
+		refusal = NOT_AVAILABLE_YET
+	return ActionRingEntry.make(action, label, refusal)
+
+
+func _on_ring_chosen(action: StringName) -> void:
+	var piece := _ring_piece
+	_ring_piece = null
+	var handler: Callable = _ring_actions.get(action, {}).get("handler", Callable())
+	if piece != null and handler.is_valid():
+		handler.call(piece)
+
+
+func _on_ring_closed() -> void:
+	_ring_piece = null
+
+
+# Carrying is the ring's verb for a piece that offers one, so the cursor is aimed at the piece
+# first and the existing lift runs unchanged.
+func _carry_from_ring(piece: BoardPiece) -> void:
+	if not piece.hexes.is_empty() and not piece.hexes.has(cursor.targeted_hex):
+		cursor.aim_at(piece.hexes[0])
+	lift_under_cursor()
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if is_ring_open():
+		return
 	# First, so a layer toggles mid-carry without the carry eating the key.
 	if _toggle_influence_layer(event):
 		return
@@ -246,14 +324,20 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("realm_lift_or_place"):
 		if carry.is_carrying():
 			carry.place()
-		else:
+		elif not open_ring_under_cursor():
 			lift_under_cursor()
 	elif event.is_action_pressed("realm_cancel"):
 		carry.cancel()
 	elif event.is_action_pressed("realm_rotate"):
-		_rotate()
+		if carry.is_carrying() or not _offers_ring_under_cursor():
+			_rotate()
 	elif OS.is_debug_build():
 		_debug_input(event)
+
+
+func _offers_ring_under_cursor() -> bool:
+	var occupant := state.occupant_at(cursor.targeted_hex)
+	return occupant != null and not occupant.actions().is_empty()
 
 
 func _toggle_influence_layer(event: InputEvent) -> bool:

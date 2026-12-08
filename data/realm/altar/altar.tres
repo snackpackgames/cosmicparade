@@ -6,6 +6,8 @@
 [ext_resource type="Script" uid="uid://s6a2c6e8gnx2" path="res://realm/influence/influence_reading_spec.gd" id="3_read"]
 [ext_resource type="Script" uid="uid://cupi7roidvn7y" path="res://realm/board/carriable_spec.gd" id="4_carry"]
 
+[ext_resource type="Script" path="res://realm/board/action_ring_spec.gd" id="5_ring"]
+
 [sub_resource type="Resource" id="2_level_inst"]
 script = ExtResource("2_level")
 
@@ -17,8 +19,13 @@ criteria = Array[ExtResource("2_crit")]([SubResource("2_level_inst")])
 [sub_resource type="Resource" id="3_read_inst"]
 script = ExtResource("3_read")
 
+[sub_resource type="Resource" id="5_ring_inst"]
+script = ExtResource("5_ring")
+actions = Array[StringName]([&"summon", &"fire", &"lustre", &"carry"])
+
 [resource]
 script = ExtResource("1_altar")
 piece_name = "Altar"
 carriable = SubResource("4_carry_inst")
 reading = SubResource("3_read_inst")
+actions = SubResource("5_ring_inst")
