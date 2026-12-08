@@ -28,7 +28,7 @@ Each behaviour node finds the root as its parent and owns one behaviour. The rea
   - **Moving:** forward moves along the camera's facing flattened to XZ, and right along the camera's x axis flattened to XZ.
   - **Turning:** `camera_rotate_left` *increases* `root.rotation.y`. A middle-drag to the right turns as `camera_rotate_right` does.
 - **The bounds' radius:**
-  - It is the largest `HexCoordinates.center_of(hex).length()` over `board.hexes()`, plus `sqrt(3) * HexCoordinates.CIRCUMRADIUS` (one hex step).
+  - It is the largest `HexCoordinates.center_of(hex).length()` over `board.hexes()`, plus `sqrt(3) * HexCoordinates.CIRCUMRADIUS` (one hex step), all times `CameraBounds.REACH = 0.6`.
   - The clamp keeps the root's XZ distance from the origin at or below the radius.
 - **Input actions (`project.godot`)**, with joypad device `-1` (all devices):
 

@@ -51,7 +51,7 @@ From the realm's fixed default view the player **cannot see the Mooring**. As wi
 **`CameraBounds`:**
 - It runs after the other behaviours each frame (`process_priority` higher than theirs).
 - It clamps the ground point's x/z position to within `radius` of the origin.
-- The realm sets `radius` whenever the board's layout changes: the furthest hex centre of the core, every wing and the Mooring pier, plus one hex. A Swell, a placed wing or the Mooring therefore widens it.
+- The realm sets `radius` whenever the board's layout changes: 60% of the furthest hex centre of the core, every wing and the Mooring pier, plus one hex. The camera sees well past its ground point, so this still brings the edges into view. A Swell, a placed wing or the Mooring therefore widens it.
 
 **Fitting it into the realm:**
 - `realm.tscn` instances `realm_camera.tscn` in place of its `Camera3D`.

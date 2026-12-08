@@ -11,7 +11,7 @@ func before_each() -> void:
 
 
 func test_radius_for_a_disc() -> void:
-	var expected := HexCoordinates.center_of(Vector2i(2, 0)).length() + sqrt(3.0)
+	var expected := (HexCoordinates.center_of(Vector2i(2, 0)).length() + sqrt(3.0)) * 0.6
 	assert_almost_eq(
 		CameraBounds.radius_for(HexCoordinates.disc(Vector2i.ZERO, 2)), expected, 0.0001
 	)

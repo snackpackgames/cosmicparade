@@ -28,12 +28,21 @@ func test_the_radius_covers_the_board() -> void:
 	)
 
 
-func test_the_radius_reaches_the_mooring() -> void:
+# The bound is 60% of the furthest hex's reach, so the camera stops well short of the pier; what
+# matters is that the pier can still be brought into view from as far as it may go.
+func test_the_mooring_can_be_brought_into_view() -> void:
 	var realm := _realm()
 	var mooring := realm.state.geometry.mooring
 	assert_not_null(mooring, "the realm opens with its Mooring")
+	var bounds := realm.camera_rig.bounds()
+	var furthest := 0.0
 	for hex in mooring.hexes():
-		assert_gt(realm.camera_rig.bounds().radius, HexCoordinates.center_of(hex).length())
+		var centre := HexCoordinates.center_of(hex)
+		furthest = maxf(furthest, centre.length())
+		realm.camera_rig.position = centre
+		bounds.apply()
+		assert_true(realm.camera.is_position_in_frustum(centre), "%s should be in view" % hex)
+	assert_lt(bounds.radius, furthest, "the bound stops short of the pier's tip")
 
 
 func test_the_radius_grows_with_the_realm() -> void:
