@@ -20,9 +20,10 @@ func test_highest_tier() -> void:
 	assert_eq(_list([1, 2, 2]).highest_tier(), 2)
 
 
-func test_a_lustre_describes_with_its_entity() -> void:
+func test_a_lustre_describes_with_its_spirit() -> void:
 	var lustre := Lustre.new()
 	lustre.ability = ManifestAction.new()
-	lustre.entity = LustreEntity.new()
-	lustre.entity.entity_name = "Moss Warden"
+	lustre.spirit = SpiritDefinition.new()
+	lustre.spirit.spirit_name = "Moss Warden"
 	assert_eq(lustre.describe(), "Manifest the Moss Warden's presence.")
+	assert_eq(ManifestAction.new().describe(), "Manifest the spirit's presence.")

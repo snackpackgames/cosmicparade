@@ -66,12 +66,12 @@ func test_project_names_where_the_influence_goes() -> void:
 	)
 
 
-func test_manifest_names_its_entity() -> void:
+func test_manifest_names_its_spirit() -> void:
 	var effect := _effect(
 		ManifestAction, TileWhere.Reach.THIS_TILE, TileWhose.Owner.ANY, TileWhose.Kinship.ANY
 	)
 	assert_eq(effect.describe("Moss Warden"), "Manifest the Moss Warden's presence.")
-	assert_eq(effect.describe(), "Manifest the entity's presence.")
+	assert_eq(effect.describe(), "Manifest the spirit's presence.")
 	assert_true(effect.lustre_only())
 
 

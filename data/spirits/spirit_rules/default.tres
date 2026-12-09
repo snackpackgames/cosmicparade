@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="SpiritRules" format=3 uid="uid://cmlsp0beq3aab"]
+
+[ext_resource type="Script" path="res://spirits/spirit_rules.gd" id="1_x"]
+
+[resource]
+script = ExtResource("1_x")
+tier_thresholds = Array[int]([0, 100, 300])

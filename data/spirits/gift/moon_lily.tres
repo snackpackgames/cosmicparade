@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="Gift" format=3 uid="uid://b3wea06uw0ucx"]
+
+[ext_resource type="Script" path="res://spirits/gift.gd" id="1_x"]
+
+[resource]
+script = ExtResource("1_x")
+gift_name = "Moon Lily"
+colour = Color(0.75, 0.8, 1, 1)

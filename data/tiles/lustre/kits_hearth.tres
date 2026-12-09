@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="Lustre" format=3 uid="uid://dar83p0xteext"]
+
+[ext_resource type="Script" uid="uid://bmp68xb0mj3sl" path="res://tiles/lustre.gd" id="1_x"]
+[ext_resource type="Script" uid="uid://bdraj7b2wmvwo" path="res://tiles/rules/tile_where.gd" id="2_x"]
+[ext_resource type="Script" uid="uid://dgvixyc1vnksg" path="res://tiles/rules/tile_whose.gd" id="3_x"]
+[ext_resource type="Script" uid="uid://cmmpbhf7f8c6x" path="res://tiles/rules/actions/manifest_action.gd" id="4_x"]
+[ext_resource type="Resource" path="res://data/spirits/spirit/ember_kit.tres" id="5_x"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("2_x")
+reach = 0
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("3_x")
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("4_x")
+where = SubResource("s1")
+whose = SubResource("s2")
+
+[resource]
+script = ExtResource("1_x")
+lustre_name = "Kit's hearth"
+tier = 3
+ability = SubResource("s3")
+spirit = ExtResource("5_x")

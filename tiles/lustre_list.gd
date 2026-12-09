@@ -1,9 +1,9 @@
 class_name LustreList
 extends GameData
-## The lustres one entity offers. Kept apart from the entity so no .tres refers to itself
+## The lustres one spirit offers. Kept apart from the spirit so no .tres refers to itself
 ## in a cycle.
 
-@export var entity: LustreEntity
+@export var spirit: SpiritDefinition
 @export var lustres: Array[Lustre] = []
 
 

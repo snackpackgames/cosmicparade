@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SpiritRoster" format=3 uid="uid://lspoh0bctwfn"]
+
+[ext_resource type="Script" path="res://spirits/spirit_roster.gd" id="1_x"]
+[ext_resource type="Script" path="res://spirits/spirit_definition.gd" id="2_x"]
+[ext_resource type="Script" path="res://tiles/lustre_list.gd" id="3_x"]
+[ext_resource type="Script" path="res://spirits/gift.gd" id="4_x"]
+[ext_resource type="Resource" path="res://data/spirits/spirit/moss_warden.tres" id="s0"]
+[ext_resource type="Resource" path="res://data/tiles/lustre_list/moss_warden.tres" id="l0"]
+[ext_resource type="Resource" path="res://data/spirits/spirit/ember_kit.tres" id="s1"]
+[ext_resource type="Resource" path="res://data/tiles/lustre_list/ember_kit.tres" id="l1"]
+[ext_resource type="Resource" path="res://data/spirits/spirit/cairn_owl.tres" id="s2"]
+[ext_resource type="Resource" path="res://data/tiles/lustre_list/cairn_owl.tres" id="l2"]
+[ext_resource type="Resource" path="res://data/spirits/gift/moon_lily.tres" id="g0"]
+[ext_resource type="Resource" path="res://data/spirits/gift/sun_daisy.tres" id="g1"]
+[ext_resource type="Resource" path="res://data/spirits/gift/ember_bloom.tres" id="g2"]
+
+[resource]
+script = ExtResource("1_x")
+spirits = Array[ExtResource("2_x")]([ExtResource("s0"), ExtResource("s1"), ExtResource("s2")])
+lustre_lists = Array[ExtResource("3_x")]([ExtResource("l0"), ExtResource("l1"), ExtResource("l2")])
+gifts = Array[ExtResource("4_x")]([ExtResource("g0"), ExtResource("g1"), ExtResource("g2")])

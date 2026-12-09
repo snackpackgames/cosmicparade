@@ -1,7 +1,0 @@
-[gd_resource type="Resource" script_class="LustreEntity" format=3 uid="uid://d0yakanf2c1ns"]
-
-[ext_resource type="Script" uid="uid://bubokacahnfws" path="res://tiles/lustre_entity.gd" id="1_x"]
-
-[resource]
-script = ExtResource("1_x")
-entity_name = "Moss Warden"

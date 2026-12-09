@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LustreList" format=3 uid="uid://bkdjc5g5riutx"]
+
+[ext_resource type="Script" uid="uid://bime6g3s6xvdk" path="res://tiles/lustre_list.gd" id="1_x"]
+[ext_resource type="Script" uid="uid://bmp68xb0mj3sl" path="res://tiles/lustre.gd" id="6_x"]
+[ext_resource type="Resource" path="res://data/spirits/spirit/ember_kit.tres" id="5_x"]
+[ext_resource type="Resource" path="res://data/tiles/lustre/ember_glow.tres" id="2_x"]
+[ext_resource type="Resource" path="res://data/tiles/lustre/kindling.tres" id="3_x"]
+[ext_resource type="Resource" path="res://data/tiles/lustre/kits_hearth.tres" id="4_x"]
+
+[resource]
+script = ExtResource("1_x")
+spirit = ExtResource("5_x")
+lustres = Array[ExtResource("6_x")]([ExtResource("2_x"), ExtResource("3_x"), ExtResource("4_x")])
