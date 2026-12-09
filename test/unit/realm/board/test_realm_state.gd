@@ -332,3 +332,23 @@ func test_the_altars_hexes_are_those_of_the_piece_with_a_reader() -> void:
 	var altar := _place_altar(state)
 	assert_not_null(altar.reader())
 	assert_eq(state.altar_hexes(), altar.hexes)
+
+
+func test_count_down_offerings_returns_the_lapsed_shrines() -> void:
+	var state := _state()
+	var short := _place_shrine(state, Vector2i(-2, 0), Domain.Kind.FOREST)
+	var long := _place_shrine(state, Vector2i(2, 0), Domain.Kind.FLAME)
+	short.vessel().accept_offering(_fruit(Domain.Kind.FOREST), 1)
+	long.vessel().accept_offering(_fruit(Domain.Kind.FLAME), 2)
+	assert_eq(state.count_down_offerings(), [short] as Array[BoardPiece])
+	assert_false(short.vessel().holds_offering())
+	assert_true(long.vessel().holds_offering())
+
+
+func test_boon_zones_count_as_influence_but_not_at_the_altar() -> void:
+	var state := _state()
+	state.boon_zones = [
+		InfluenceZone.project(Domain.Kind.FOREST, [Vector2i(1, 0)] as Array[Vector2i], 1)
+	] as Array[InfluenceZone]
+	assert_eq(Elevation.zone_counts(Vector2i(1, 0), state.zones()).get(Domain.Kind.FOREST, 0), 1)
+	assert_eq(state.shrine_zones().size(), 0)
