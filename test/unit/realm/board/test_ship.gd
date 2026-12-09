@@ -67,3 +67,73 @@ func test_the_wake_never_collides_or_shadows() -> void:
 	assert_not_null(material)
 	if material != null:
 		assert_eq(material.shader.resource_path, WAKE_SHADER)
+
+
+func _settle_sails() -> void:
+	await wait_seconds(Ship.UNFURL_SECONDS + 0.15)
+
+
+func _assert_sail_scale(ship: Ship, scale: float) -> void:
+	for sail_name in [&"SailLeft", &"SailRight"]:
+		var sail := ship.part(sail_name)
+		assert_almost_eq(sail.scale, Vector3.ONE * scale, Vector3.ONE * 0.01, String(sail_name))
+
+
+func test_the_ship_starts_with_its_sails_folded() -> void:
+	var ship := _ship()
+	assert_eq(ship.sail_open_amount(), 0.0)
+	assert_false(ship.is_unfurled())
+	_assert_sail_scale(ship, Ship.FOLDED_SCALE)
+
+
+func test_departing_opens_both_sails() -> void:
+	var ship := _ship()
+	ship.depart()
+	await _settle_sails()
+	assert_true(ship.is_unfurled())
+	_assert_sail_scale(ship, 1.0)
+
+
+func test_returning_folds_them_again() -> void:
+	var ship := _ship()
+	ship.depart()
+	await _settle_sails()
+	ship.return_to_berth()
+	await _settle_sails()
+	assert_false(ship.is_unfurled())
+	assert_almost_eq(ship.sail_open_amount(), 0.0, 0.001)
+	_assert_sail_scale(ship, Ship.FOLDED_SCALE)
+
+
+func test_departing_twice_does_not_restart_the_unfurl() -> void:
+	var ship := _ship()
+	ship.depart()
+	await wait_seconds(Ship.UNFURL_SECONDS / 2.0)
+	var halfway := ship.sail_open_amount()
+	assert_gt(halfway, 0.2, "the sails are on their way out")
+	ship.depart()
+	await get_tree().process_frame
+	assert_gte(ship.sail_open_amount(), halfway)
+
+
+func test_departing_once_open_keeps_them_open() -> void:
+	var ship := _ship()
+	ship.depart()
+	await _settle_sails()
+	ship.depart()
+	await get_tree().process_frame
+	assert_almost_eq(ship.sail_open_amount(), 1.0, 0.001)
+
+
+func test_returning_while_folded_stays_folded() -> void:
+	var ship := _ship()
+	ship.return_to_berth()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_almost_eq(ship.sail_open_amount(), 0.0, 0.001)
+	_assert_sail_scale(ship, Ship.FOLDED_SCALE)
+
+
+func test_the_unfurl_takes_its_time() -> void:
+	var player: AnimationPlayer = _ship().get_node("AnimationPlayer")
+	assert_almost_eq(player.get_animation(&"unfurl").length, Ship.UNFURL_SECONDS, 0.001)

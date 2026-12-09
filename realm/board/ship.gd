@@ -15,9 +15,25 @@ const BOB_PERIOD := 3.2
 const BOB_TILT_DEGREES := 2.0
 const PITCH_PERIOD := 4.7
 const ROLL_PERIOD := 5.9
+## The fins are solar sails: folded at the berth, swept back along the body at a quarter of their
+## size, and opened over `UNFURL_SECONDS` when the ship departs the realm. The open pose is the one
+## the model is authored in; the `unfurl` animation in `ship.tscn` runs from folded to open.
+const UNFURL_SECONDS := 1.6
+const FOLDED_SCALE := 0.25
+const UNFURL := &"unfurl"
 
 var _time := 0.0
 var _shown := 1.0
+# Where the sails rest once the animation stops (the player then has no position to read), and
+# where the one in flight is heading: 0 folded, 1 open.
+var _sails_rest := 0.0
+var _sails_heading := 0.0
+
+
+func _ready() -> void:
+	_sails().assigned_animation = UNFURL
+	_sails().seek(0.0, true)
+	_sails().animation_finished.connect(_on_sails_finished)
 
 
 func _process(delta: float) -> void:
@@ -40,6 +56,35 @@ func part(part_name: StringName) -> MeshInstance3D:
 	return $Body/Model.find_child(String(part_name), true, false) as MeshInstance3D
 
 
+## Opens the sails, from wherever they are; a ship already open, or opening, carries on.
+func depart() -> void:
+	if is_unfurled():
+		return
+	_sails_heading = 1.0
+	_sails().play(UNFURL)
+
+
+## Folds the sails, from wherever they are; a ship already folded stays folded.
+func return_to_berth() -> void:
+	if is_zero_approx(sail_open_amount()):
+		return
+	_sails_heading = 0.0
+	# `play_backwards` from the current position, never from the end: a ship still opening folds
+	# back from where its sails have reached.
+	_sails().play_backwards(UNFURL)
+
+
+func is_unfurled() -> bool:
+	return is_equal_approx(sail_open_amount(), 1.0)
+
+
+## How far open the sails are, 0 folded to 1 open, read from the animation's position.
+func sail_open_amount() -> float:
+	if not _sails().is_playing():
+		return _sails_rest
+	return clampf(_sails().current_animation_position / UNFURL_SECONDS, 0.0, 1.0)
+
+
 ## How shown the ship is, 0 to 1: every mesh in it, the wake included, fades together. Walked from
 ## the tree rather than a list, so a part added to the model later fades too.
 func set_shown(amount: float) -> void:
@@ -51,3 +96,11 @@ func set_shown(amount: float) -> void:
 
 func shown() -> float:
 	return _shown
+
+
+func _on_sails_finished(_animation: StringName) -> void:
+	_sails_rest = _sails_heading
+
+
+func _sails() -> AnimationPlayer:
+	return $AnimationPlayer
