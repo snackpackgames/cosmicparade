@@ -17,7 +17,7 @@ Each behaviour node finds the root as its parent and owns one behaviour. The rea
 
 ## Global Constraints
 
-- **The root (`RealmCamera`, a `Node3D`)** is the camera's ground point, at y = 0. It starts at `Vector3(-1.069, 0, -0.310)`, which is where today's camera looks, so the opening view is unchanged.
+- **The root (`RealmCamera`, a `Node3D`)** is the camera's ground point, at y = 0. It starts at `Vector3(2.2, 0, 3.1)`, halfway from where the old camera looked toward the Mooring's pier, so the opening view takes in the whole board and the pier at the old height and angle.
 - **The `Camera3D` child** keeps today's basis, a 40° downward tilt and 35° of yaw: `Basis(Vector3(0.819152, 0, -0.573576), Vector3(-0.3687, 0.766044, -0.52654), Vector3(0.43944, 0.642788, 0.627507))`. Its local origin is `Vector3(5.469, 8.0, 7.810)`.
 - **Only the root moves or turns.** The camera's local transform never changes. The root's position y stays 0, and its rotation x and z stay 0.
 - **Defaults**, all `@export`:
@@ -130,7 +130,8 @@ Each behaviour node finds the root as its parent and owns one behaviour. The rea
 
 - [ ] **Step 1: Write the failing tests** in `test_realm_camera.gd`:
   - `test_the_realm_camera_is_the_rig_camera`: `realm.camera == realm.camera_rig.camera()`.
-  - `test_the_opening_view_is_unchanged`: `realm.camera.global_transform.origin` is within 0.01 of `Vector3(4.4, 8, 7.5)`.
+  - `test_the_opening_view_shows_the_whole_board_and_its_mooring`: every board and pier hex centre is in the camera's frustum.
+  - `test_the_opening_view_starts_within_its_bound`: the rig's XZ position is within the bound's radius.
   - `test_the_radius_covers_the_board`: the radius equals `CameraBounds.radius_for(realm.board.hexes())`.
   - `test_the_radius_reaches_the_mooring`: the radius is at least `HexCoordinates.center_of(hex).length()` for every hex in `realm.state.geometry.mooring.hexes()`.
   - `test_the_radius_grows_with_a_wing`: place a wing as `test_swell.gd` does. The radius afterwards is larger than before.

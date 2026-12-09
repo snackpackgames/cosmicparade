@@ -14,11 +14,22 @@ func test_the_realm_camera_is_the_rig_camera() -> void:
 	assert_eq(realm.camera, realm.camera_rig.camera())
 
 
-func test_the_opening_view_is_unchanged() -> void:
+# The test viewport is square, narrower than the game's 16:9 at the same vertical field of view, so
+# a hex in view here is in view in the game too.
+func test_the_opening_view_shows_the_whole_board_and_its_mooring() -> void:
 	var realm := _realm()
-	assert_almost_eq(
-		realm.camera.global_transform.origin, Vector3(4.4, 8, 7.5), Vector3.ONE * 0.01
-	)
+	for hex in realm.board.hexes():
+		var centre := HexCoordinates.center_of(hex)
+		assert_true(realm.camera.is_position_in_frustum(centre), "%s should be in view" % hex)
+	for hex in realm.state.geometry.mooring.hexes():
+		var centre := HexCoordinates.center_of(hex)
+		assert_true(realm.camera.is_position_in_frustum(centre), "pier %s should be in view" % hex)
+
+
+func test_the_opening_view_starts_within_its_bound() -> void:
+	var realm := _realm()
+	var flat := realm.camera_rig.position * Vector3(1, 0, 1)
+	assert_lte(flat.length(), realm.camera_rig.bounds().radius)
 
 
 func test_the_radius_covers_the_board() -> void:
