@@ -32,6 +32,7 @@ const LID_MESH := "res://assets/realm/hex_lid.res"
 ## Where each bake writes, named once: `_baked_map` reads every map off one of these.
 const COBBLE := "res://assets/realm/cobble_%s.png"
 const GROUND := "res://assets/realm/ground_%s.png"
+const PLANKS := "res://assets/realm/planks_%s.png"
 const TEXTURE_SIZE := 8
 const GROUT_WIDTH := 0.04
 ## Wider than the lids': a riser is seen edge-on from the realm's camera, so its band
@@ -86,6 +87,28 @@ static func create_lid() -> ShaderMaterial:
 	material.set_shader_parameter("hex_inradius", lid_inradius())
 	material.set_shader_parameter("seam_floor", LID_SEAM_FLOOR)
 	material.set_shader_parameter("seam_rock_occlusion", SEAM_ROCK_OCCLUSION)
+	return material
+
+
+## The Mooring pier's deck: the plank bake on its own shader, banded and glazed like a lid, with
+## its boards turned per hex to run along the pier (`PierSpace.configure_deck`).
+## https://github.com/snackpackgames/cosmicparade/issues/285
+static func create_pier_deck() -> ShaderMaterial:
+	var material := _board_material("res://realm/board/pier_deck.gdshader", PLANKS, LID_UV_SCALE)
+	material.set_shader_parameter("grout_width", GROUT_WIDTH)
+	material.set_shader_parameter("hex_inradius", lid_inradius())
+	material.set_shader_parameter("seam_floor", LID_SEAM_FLOOR)
+	return material
+
+
+## The cut wood: a deck's edge and the posts under it. The planks laid triplanar, so a wall or a
+## post shows wood whichever way it faces, without a shader of its own.
+static func create_pier_edge() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = _baked_map(PLANKS, "albedo")
+	material.uv1_triplanar = true
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	material.roughness = 0.9
 	return material
 
 

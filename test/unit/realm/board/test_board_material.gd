@@ -188,3 +188,35 @@ func test_nothing_tints_the_seam_into_the_albedo_any_more() -> void:
 			"%s: replaced by seam_color, which is emissive" % path
 		)
 	assert_null(BoardMaterial.create_lid().get_shader_parameter("grout_color"))
+
+
+## The Mooring pier's deck wears its own plank bake on its own shader.
+## https://github.com/snackpackgames/cosmicparade/issues/285
+func test_the_pier_deck_wears_the_plank_bake_on_its_own_shader() -> void:
+	var deck := BoardMaterial.create_pier_deck()
+	assert_eq(deck.shader, load("res://realm/board/pier_deck.gdshader"))
+	for map: String in ["albedo", "normal", "orm"]:
+		var texture: Texture2D = deck.get_shader_parameter("%s_texture" % map)
+		assert_not_null(texture, map)
+		if texture != null:
+			assert_string_ends_with(texture.resource_path, "planks_%s.png" % map)
+
+
+func test_the_pier_deck_tiles_like_a_lid() -> void:
+	var deck := BoardMaterial.create_pier_deck()
+	assert_eq(deck.get_shader_parameter("uv_scale"), BoardMaterial.LID_UV_SCALE)
+	assert_eq(deck.get_shader_parameter("hex_inradius"), BoardMaterial.lid_inradius())
+
+
+# Instance uniforms are not in `get_shader_uniform_list`, so the source is read instead: the turn
+# is the deck's own, and the influence uniforms come with the glaze include every board face uses.
+func test_the_pier_deck_turns_and_reads_influence_per_instance() -> void:
+	var code := BoardMaterial.create_pier_deck().shader.code
+	assert_string_contains(code, "instance uniform float deck_turn")
+	assert_string_contains(code, '#include "res://realm/board/influence_glaze.gdshaderinc"')
+
+
+func test_the_pier_edge_is_the_planks_laid_triplanar() -> void:
+	var edge := BoardMaterial.create_pier_edge()
+	assert_string_ends_with(edge.albedo_texture.resource_path, "planks_albedo.png")
+	assert_true(edge.uv1_triplanar)
