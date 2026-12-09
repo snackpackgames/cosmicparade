@@ -220,3 +220,12 @@ func test_the_pier_edge_is_the_planks_laid_triplanar() -> void:
 	var edge := BoardMaterial.create_pier_edge()
 	assert_string_ends_with(edge.albedo_texture.resource_path, "planks_albedo.png")
 	assert_true(edge.uv1_triplanar)
+
+
+# Projected in world space at the deck's own scale, so a 0.15-thick edge and a post show boards the
+# size the deck does, not one tile crushed into a squashed wall; mipmapped, as the lid's maps are.
+func test_the_pier_edge_tiles_in_world_space_at_the_decks_scale() -> void:
+	var edge := BoardMaterial.create_pier_edge()
+	assert_true(edge.uv1_world_triplanar, "world space, so the riser's scale cannot squash it")
+	assert_eq(edge.uv1_scale, Vector3.ONE * BoardMaterial.LID_UV_SCALE)
+	assert_eq(edge.texture_filter, BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS)

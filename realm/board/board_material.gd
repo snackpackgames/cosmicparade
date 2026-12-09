@@ -102,12 +102,16 @@ static func create_pier_deck() -> ShaderMaterial:
 
 
 ## The cut wood: a deck's edge and the posts under it. The planks laid triplanar, so a wall or a
-## post shows wood whichever way it faces, without a shader of its own.
+## post shows wood whichever way it faces, without a shader of its own. Projected in world space at
+## the deck's own scale: in mesh space the riser's 0.15 scale would crush a whole tile into the
+## deck's edge, and a post's boards would be four times the deck's.
 static func create_pier_edge() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = _baked_map(PLANKS, "albedo")
 	material.uv1_triplanar = true
-	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	material.uv1_world_triplanar = true
+	material.uv1_scale = Vector3.ONE * LID_UV_SCALE
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 	material.roughness = 0.9
 	return material
 
