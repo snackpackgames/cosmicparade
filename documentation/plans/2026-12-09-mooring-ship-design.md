@@ -179,6 +179,9 @@ The maintainer picked **B**.
 - **Size, revised by the maintainer after the first pass:** the Mooring moors the ship at twice the
   model's authored size (`Mooring.SHIP_SCALE = 2.0`), hull, sails and wake together. The `.blend` keeps
   its own size.
+- **Berth and waterline, revised with the size:** the berth moves one hex off the pier's elbow to
+  `(2, 1)`, touching only the pier's far end. The waterline drops below the deck's underside
+  (`SHIP_HEIGHT = -0.25`), so the deck and the rock hide the wake where it reaches under them.
 - **Branch:** a new issue for the ship, and a `feature/288-mooring-ship` branch stacked on
   PR #286, which owns the Mooring's fade and posts. It is retargeted to `main` once #286 merges.
 - **Blender import:** the `.blend` lives in a `.gdignore`d `source/` folder, rather than turning

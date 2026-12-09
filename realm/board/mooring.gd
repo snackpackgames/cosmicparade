@@ -6,10 +6,12 @@ extends Node3D
 ## removed, only moved, and its fixture moves with it.
 ## https://github.com/snackpackgames/cosmicparade/issues/243
 
-## The berth the ship floats at, in the pier's unrotated frame: open water, never board.
-const SHIP_BERTH := Vector2i(1, 1)
-## The ship's waterline above the board's surface, where its wake lies.
-const SHIP_HEIGHT := 0.05
+## The berth the ship floats at, in the pier's unrotated frame: open water, never board, standing
+## off the pier so it touches only the pier's far end and the doubled ship has water round it.
+const SHIP_BERTH := Vector2i(2, 1)
+## The ship's waterline, measured from the board's surface: below the deck's underside, so the deck
+## and the rock hide the wake where it reaches under them instead of glowing over their tops.
+const SHIP_HEIGHT := -0.25
 ## How much larger than the model's authored size the ship is moored. Scaling the whole scene keeps
 ## hull, sails, wake and bob in proportion, and leaves the `.blend` at its own size.
 const SHIP_SCALE := 2.0
