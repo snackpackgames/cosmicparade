@@ -10,4 +10,5 @@ actions = Array[StringName]([&"parade", &"bags", &"move"])
 [resource]
 script = ExtResource("1_definition")
 piece_name = "Shipyard Mooring"
+draws_body = false
 actions = SubResource("ring_spec")

@@ -71,3 +71,111 @@ func test_the_attach_rule_follows_the_geometry() -> void:
 	var none: Array[Vector2i] = []
 	assert_true(rule.judge(none, 2, Vector2i(4, -2)).allowed)
 	assert_false(rule.judge(none, 5, Vector2i(4, -2)).allowed, "a stem pointing inward")
+
+
+# --- Posts and cosmic puddles. https://github.com/snackpackgames/cosmicparade/issues/285
+
+func _key(point: Vector3) -> Vector2i:
+	return Vector2i(roundi(point.x * 1000.0), roundi(point.z * 1000.0))
+
+
+func _corners(hexes: Array[Vector2i]) -> Dictionary:
+	var corners := {}
+	for hex in hexes:
+		for offset in HexCoordinates.corner_offsets():
+			corners[_key(HexCoordinates.center_of(hex) + offset)] = true
+	return corners
+
+
+func _flat_tops(pier: PlacedWing) -> Dictionary[Vector2i, float]:
+	var tops: Dictionary[Vector2i, float] = {}
+	for hex in pier.hexes():
+		tops[hex] = 0.0
+	return tops
+
+
+func _laid(tops_for: Callable, board_hexes: Array[Vector2i]) -> Mooring:
+	var board := _board()
+	var pier := _pier()
+	board.set_layout(CORE, [] as Array[PlacedWing], null, pier)
+	var node := board.mooring_node()
+	node.lay_posts(tops_for.call(pier), board_hexes)
+	return node
+
+
+func _post_top(post: MeshInstance3D) -> float:
+	return post.global_position.y + (post.mesh as CylinderMesh).height / 2.0
+
+
+func _post_bottom(post: MeshInstance3D) -> float:
+	return post.global_position.y - (post.mesh as CylinderMesh).height / 2.0
+
+
+func test_a_lone_pier_has_a_post_on_every_unique_corner() -> void:
+	var pier := _pier()
+	var node := _laid(_flat_tops, pier.hexes())
+	var seen := {}
+	for post in node.posts():
+		var key := _key(post.global_position)
+		assert_false(seen.has(key), "one post per corner")
+		seen[key] = true
+	assert_eq(node.posts().size(), _corners(pier.hexes()).size())
+
+
+func test_no_post_stands_against_the_rock() -> void:
+	var pier := _pier()
+	var rock := HexCoordinates.disc(Vector2i.ZERO, 3)
+	var board_hexes: Array[Vector2i] = rock.duplicate()
+	board_hexes.append_array(pier.hexes())
+	var node := _laid(_flat_tops, board_hexes)
+	assert_gt(node.posts().size(), 0)
+	var rock_corners := _corners(rock)
+	for post in node.posts():
+		assert_false(rock_corners.has(_key(post.global_position)), "no post at the rock")
+	assert_lt(node.posts().size(), _corners(pier.hexes()).size(), "the root's rock side has none")
+
+
+func test_every_post_reaches_the_board_base() -> void:
+	var node := _laid(_flat_tops, _pier().hexes())
+	for post in node.posts():
+		assert_almost_eq(_post_bottom(post), HexSpace.BASE_Y, 0.001)
+		assert_almost_eq(_post_top(post), -PierSpace.DECK_THICKNESS, 0.001)
+
+
+func test_a_post_meets_the_highest_deck_at_its_corner() -> void:
+	var pier := _pier()
+	var raised := pier.hexes()[2]
+	var tops := func(placed: PlacedWing) -> Dictionary[Vector2i, float]:
+		var result := _flat_tops(placed)
+		result[raised] = 0.5
+		return result
+	var node := _laid(tops, pier.hexes())
+	var raised_corners := _corners([raised] as Array[Vector2i])
+	var checked := 0
+	for post in node.posts():
+		if raised_corners.has(_key(post.global_position)):
+			assert_almost_eq(_post_top(post), 0.5 - PierSpace.DECK_THICKNESS, 0.001)
+			checked += 1
+	assert_eq(checked, 6, "all six of the raised hex's corners")
+
+
+func test_every_post_stands_in_a_puddle() -> void:
+	var node := _laid(_flat_tops, _pier().hexes())
+	assert_eq(node.puddles().size(), node.posts().size())
+	var feet := {}
+	for post in node.posts():
+		feet[_key(post.global_position)] = true
+	for puddle in node.puddles():
+		assert_true(feet.has(_key(puddle.global_position)), "under a post")
+		assert_almost_eq(puddle.global_position.y, HexSpace.BASE_Y - 0.01, 0.001)
+		assert_eq(puddle.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+
+
+func test_laying_again_replaces_the_posts() -> void:
+	var pier := _pier()
+	var node := _laid(_flat_tops, pier.hexes())
+	var first := node.posts().size()
+	node.lay_posts(_flat_tops(pier), pier.hexes())
+	await wait_process_frames(1)
+	assert_eq(node.posts().size(), first)
+	assert_eq(node.get_node("Posts").get_child_count(), first * 2, "posts and puddles, once")

@@ -367,3 +367,19 @@ func test_a_piece_with_no_carriable_is_inert_rather_than_a_crash() -> void:
 	assert_eq(piece.grab_offset_at(Vector2i(3, 3)), Vector2i.ZERO)
 	var survey := PlacementRules.survey(piece, _state())
 	assert_false(survey.placeable)
+
+
+# A piece whose recipe draws no body still stands on its footprint, but shows nothing there: the
+# Mooring's fixture, whose look is the pier itself.
+# https://github.com/snackpackgames/cosmicparade/issues/285
+func test_a_piece_that_draws_no_body_shows_no_prisms() -> void:
+	var definition := _bench_definition()
+	definition.draws_body = false
+	var piece := _piece(definition)
+	piece.set_pose(0, [Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0)] as Array[Vector2i])
+	piece.redraw([] as Array[InfluenceZone])
+	assert_eq(_prisms(piece).prism_count(), 0)
+
+
+func test_a_piece_draws_its_body_unless_told_not_to() -> void:
+	assert_true(PieceDefinition.new().draws_body)

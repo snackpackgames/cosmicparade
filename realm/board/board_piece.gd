@@ -130,6 +130,9 @@ func grab_offset_at(hex: Vector2i) -> Vector2i:
 
 ## Placed: solid, on the furniture layer (adr/0001).
 func redraw(zones: Array[InfluenceZone]) -> void:
+	if not definition.draws_body:
+		_prism_stack().clear()
+		return
 	if _material == null:
 		_material = BoardMaterial.create()
 	_prism_stack().collision_layer = FURNITURE_LAYER
