@@ -4,7 +4,7 @@
 [ext_resource type="Script" uid="uid://bdraj7b2wmvwo" path="res://tiles/rules/tile_where.gd" id="2_x"]
 [ext_resource type="Script" uid="uid://dgvixyc1vnksg" path="res://tiles/rules/tile_whose.gd" id="3_x"]
 [ext_resource type="Script" uid="uid://btwhlnn5ti5fr" path="res://tiles/rules/actions/stay_action.gd" id="4_x"]
-[ext_resource type="Resource" path="res://data/tiles/lustre_entity/moss_warden.tres" id="5_x"]
+[ext_resource type="Resource" path="res://data/spirits/spirit/moss_warden.tres" id="5_x"]
 
 [sub_resource type="Resource" id="s1"]
 script = ExtResource("2_x")
@@ -23,4 +23,4 @@ script = ExtResource("1_x")
 lustre_name = "Deep roots"
 tier = 2
 ability = SubResource("s3")
-entity = ExtResource("5_x")
+spirit = ExtResource("5_x")

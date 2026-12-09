@@ -48,19 +48,20 @@ func test_stacks_read_their_name_and_count() -> void:
 	assert_eq(bench.stack_button(_tile(0)).text, "%s ×2" % _tile(0).display_name())
 
 
-func test_tier_two_lustres_show_disabled_at_bond_one() -> void:
+func test_higher_tier_lustres_show_disabled_at_bond_one() -> void:
 	_cabinet.add(_tile(0))
 	var bench := _bench()
 	var grove := bench.lustre_button(_lustre("Warden's grove"))
-	assert_eq(grove.text, "Warden's grove (tier 2)")
+	assert_eq(grove.text, "Warden's grove (tier 3)")
 	assert_true(grove.disabled)
-	assert_eq(grove.tooltip_text, "Needs bond tier II")
+	assert_eq(grove.tooltip_text, "Needs bond tier III")
 	assert_false(bench.lustre_button(_lustre("Sap glow")).disabled)
 
 
 func test_raising_bond_enables_them() -> void:
 	_cabinet.add(_tile(0))
 	var bench := _bench()
+	_kiln.raise_bond()
 	_kiln.raise_bond()
 	bench.refresh()
 	assert_false(bench.lustre_button(_lustre("Warden's grove")).disabled)

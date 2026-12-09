@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SpiritDefinition" format=3 uid="uid://colakldlc0k0c"]
+
+[ext_resource type="Script" path="res://spirits/spirit_definition.gd" id="1_x"]
+[ext_resource type="Script" path="res://spirits/attraction_condition.gd" id="2_x"]
+[ext_resource type="Script" path="res://spirits/gift.gd" id="3_x"]
+[ext_resource type="Script" path="res://realm/fruit.gd" id="4_x"]
+[ext_resource type="Resource" path="res://data/spirits/gift/moon_lily.tres" id="g10"]
+[ext_resource type="Resource" path="res://data/spirits/gift/sun_daisy.tres" id="g11"]
+[ext_resource type="Resource" path="res://data/realm/fruit/moss_plum.tres" id="f12"]
+
+[sub_resource type="Resource" id="cond"]
+script = ExtResource("2_x")
+fruits = Array[ExtResource("4_x")]([ExtResource("f12")])
+minimums = Dictionary[int, int]({0: 1})
+
+[resource]
+script = ExtResource("1_x")
+spirit_name = "Moss Warden"
+domain = 0
+colour = Color(0.45, 0.8, 0.4, 1)
+attraction = SubResource("cond")
+liked = Array[ExtResource("3_x")]([ExtResource("g10")])
+loved = Array[ExtResource("3_x")]([ExtResource("g11")])
+parting_seed = ExtResource("f12")

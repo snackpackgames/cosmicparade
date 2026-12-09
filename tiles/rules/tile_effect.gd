@@ -9,8 +9,8 @@ extends GameData
 @export var for_each: TileTally
 
 
-func describe(entity_name: String = "") -> String:
-	return _sentence(entity_name)
+func describe(spirit_name: String = "") -> String:
+	return _sentence(spirit_name)
 
 
 func glyph_name() -> StringName:
@@ -25,7 +25,7 @@ func is_valid() -> bool:
 	return where != null and whose != null
 
 
-func _sentence(_entity_name: String) -> String:
+func _sentence(_spirit_name: String) -> String:
 	return _verb_phrase() + TilePhrase.tally(for_each) + "."
 
 
