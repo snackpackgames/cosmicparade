@@ -6,3 +6,6 @@ extends GameData
 
 @export var fruit_name: String = ""
 @export var domain: Domain.Kind = Domain.Kind.FOREST
+
+## How many parades an offering of this fruit lasts before its vessel empties.
+@export var lasts: int = 3

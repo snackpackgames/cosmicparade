@@ -19,6 +19,10 @@ var shrine_capacity: int = STARTING_SHRINE_CAPACITY
 ## the pier is moored.
 ## https://github.com/snackpackgames/cosmicparade/issues/243
 var mooring_fixture: BoardPiece = null
+## Zones a spirit's boon projects. They count as influence for `zones()` and so feed arrivals, but
+## `shrine_zones()` never includes them, so they never reach the Altar's clay gate.
+## https://github.com/snackpackgames/cosmicparade/issues/272
+var boon_zones: Array[InfluenceZone] = []
 
 # Which piece stands on a hex, keyed by hex. One index over furniture, shrines and the Altar
 # alike: footprints never overlap is one rule, not three.
@@ -41,6 +45,7 @@ func zones() -> Array[InfluenceZone]:
 		var zone := piece.zone()
 		if zone != null:
 			result.append(zone)
+	result.append_array(boon_zones)
 	return result
 
 
@@ -65,6 +70,16 @@ func vessel_placements() -> Array[BoardPiece]:
 		if piece.vessel() != null:
 			result.append(piece)
 	return result
+
+
+## One parade passes over every offering. Returns the shrines whose offering lapsed.
+## https://github.com/snackpackgames/cosmicparade/issues/272
+func count_down_offerings() -> Array[BoardPiece]:
+	var lapsed: Array[BoardPiece] = []
+	for piece in vessel_placements():
+		if piece.vessel().count_down():
+			lapsed.append(piece)
+	return lapsed
 
 
 ## Shrines the player owns but has not placed. Derived: capacity minus what stands on the board.
