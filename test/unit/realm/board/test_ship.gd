@@ -137,3 +137,47 @@ func test_returning_while_folded_stays_folded() -> void:
 func test_the_unfurl_takes_its_time() -> void:
 	var player: AnimationPlayer = _ship().get_node("AnimationPlayer")
 	assert_almost_eq(player.get_animation(&"unfurl").length, Ship.UNFURL_SECONDS, 0.001)
+
+
+func _shader_of(ship: Ship, part_name: StringName) -> String:
+	var material := ship.part(part_name).material_override as ShaderMaterial
+	if material == null:
+		return ""
+	return material.shader.resource_path
+
+
+func test_each_part_wears_its_own_shader() -> void:
+	var ship := _ship()
+	assert_eq(_shader_of(ship, &"Shell"), "res://realm/board/porcelain.gdshader")
+	assert_eq(_shader_of(ship, &"Head"), "res://realm/board/whale_skin.gdshader")
+	assert_eq(_shader_of(ship, &"SailLeft"), "res://realm/board/solar_sail.gdshader")
+	assert_eq(_shader_of(ship, &"SailRight"), "res://realm/board/solar_sail.gdshader")
+
+
+func test_the_eyes_are_dark_and_glossy() -> void:
+	var ship := _ship()
+	for eye_name in [&"EyeLeft", &"EyeRight"]:
+		var material := ship.part(eye_name).material_override as StandardMaterial3D
+		assert_not_null(material, String(eye_name))
+		if material != null:
+			assert_lt(material.albedo_color.v, 0.2)
+			assert_lt(material.roughness, 0.3)
+
+
+func _sail_glow(ship: Ship, sail_name: StringName) -> float:
+	var material := ship.part(sail_name).material_override as ShaderMaterial
+	return material.get_shader_parameter("unfurl") if material != null else -1.0
+
+
+func test_an_open_sail_glows() -> void:
+	var ship := _ship()
+	ship.depart()
+	await _settle_sails()
+	for sail_name in [&"SailLeft", &"SailRight"]:
+		assert_almost_eq(_sail_glow(ship, sail_name), 1.0, 0.01, String(sail_name))
+
+
+func test_a_folded_sail_is_dim() -> void:
+	var ship := _ship()
+	for sail_name in [&"SailLeft", &"SailRight"]:
+		assert_almost_eq(_sail_glow(ship, sail_name), 0.0, 0.01, String(sail_name))
