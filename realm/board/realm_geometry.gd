@@ -8,10 +8,10 @@ extends RefCounted
 
 const CORE_START_RADIUS := 3
 const CORE_MAX_RADIUS := 5
-## Where a fresh realm's Shipyard Mooring stands: rooted just outside the middle of the rim edge
-## nearest the default camera, its stem pointing along (1, 0). (#232)
-const MOORING_START_ANCHOR := Vector2i(2, 2)
-const MOORING_START_STEPS := 1
+## Where a fresh realm's Shipyard Mooring stands: rooted just outside the middle of a rim edge, one
+## edge to the right of the one nearest the default camera, its stem pointing along (1, -1). (#232)
+const MOORING_START_ANCHOR := Vector2i(4, -2)
+const MOORING_START_STEPS := 2
 ## The pier's stem in its shape's unrotated frame.
 const _STEM := Vector2i(0, 1)
 

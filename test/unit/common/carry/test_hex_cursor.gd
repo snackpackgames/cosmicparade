@@ -114,3 +114,26 @@ func test_a_pointer_ray_masked_off_the_hexes_layer_returns_null() -> void:
 	await wait_physics_frames(2)
 	var viewport_center := camera.get_viewport().get_visible_rect().size / 2.0
 	assert_null(cursor.hex_under_pointer(camera, viewport_center))
+
+
+func test_the_pointer_over_open_ground_finds_the_hex_on_the_ground_plane() -> void:
+	var cursor: HexCursor = add_child_autofree(HexCursor.new())
+	var target := Vector2i(7, -3)
+	var centre := HexCoordinates.center_of(target)
+	var camera: Camera3D = add_child_autofree(Camera3D.new())
+	camera.position = Vector3(centre.x, 5, centre.z)
+	camera.rotation_degrees = Vector3(-90, 0, 0)
+	await wait_physics_frames(2)
+	var viewport_center := camera.get_viewport().get_visible_rect().size / 2.0
+	assert_null(cursor.hex_under_pointer(camera, viewport_center), "no board there")
+	assert_eq(cursor.hex_on_ground(camera, viewport_center), target)
+
+
+func test_a_pointer_above_the_horizon_finds_no_ground() -> void:
+	var cursor: HexCursor = add_child_autofree(HexCursor.new())
+	var camera: Camera3D = add_child_autofree(Camera3D.new())
+	camera.position = Vector3(0, 5, 0)
+	camera.rotation_degrees = Vector3(30, 0, 0)
+	await wait_physics_frames(1)
+	var viewport_center := camera.get_viewport().get_visible_rect().size / 2.0
+	assert_null(cursor.hex_on_ground(camera, viewport_center))

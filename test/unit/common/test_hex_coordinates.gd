@@ -100,3 +100,18 @@ func test_a_ring_holds_six_n_hexes_and_a_radius_zero_ring_is_its_centre() -> voi
 func test_a_ring_is_exactly_the_hexes_that_far_out() -> void:
 	for hex: Vector2i in HexCoordinates.ring(Vector2i.ZERO, 3):
 		assert_eq(HexCoordinates.distance(Vector2i.ZERO, hex), 3)
+
+
+func test_a_hex_centre_resolves_to_its_own_hex() -> void:
+	for hex in [Vector2i.ZERO, Vector2i(3, -1), Vector2i(-4, 2), Vector2i(6, -5), Vector2i(-2, -3)]:
+		assert_eq(HexCoordinates.hex_at(HexCoordinates.center_of(hex)), hex)
+
+
+func test_a_point_off_centre_resolves_to_the_hex_it_lies_in() -> void:
+	var hex := Vector2i(2, -3)
+	var centre := HexCoordinates.center_of(hex)
+	for corner in HexCoordinates.corner_offsets():
+		assert_eq(HexCoordinates.hex_at(centre + corner * 0.8), hex, "near corner %s" % corner)
+	assert_eq(
+		HexCoordinates.hex_at(centre + Vector3(0, 4, 0)), hex, "height does not change the hex"
+	)

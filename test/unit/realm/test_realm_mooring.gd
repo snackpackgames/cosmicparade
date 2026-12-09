@@ -4,7 +4,7 @@ extends GutTest
 
 const REALM_SCENE := preload("res://realm/realm.tscn")
 const START_HEXES: Array[Vector2i] = [
-	Vector2i(2, 2), Vector2i(3, 2), Vector2i(4, 2), Vector2i(5, 1), Vector2i(4, 3)
+	Vector2i(4, -2), Vector2i(5, -3), Vector2i(6, -4), Vector2i(6, -5), Vector2i(7, -4)
 ]
 ## Rooted outside the west rim with the stem running along (-1, 0).
 const WEST_ANCHOR := Vector2i(-4, 2)
@@ -57,14 +57,14 @@ func test_a_new_realm_has_the_pier_and_its_fixture() -> void:
 
 func test_selecting_a_pier_hex_opens_parade_bags_and_move() -> void:
 	var realm := await _realm()
-	realm.cursor.aim_at(Vector2i(4, 2))
+	realm.cursor.aim_at(Vector2i(6, -4))
 	assert_true(realm.open_ring_under_cursor())
 	assert_eq(_labels(realm), ["Parade", "Bags", "Move"] as Array[String])
 
 
 func test_parade_shows_disabled_with_its_reason() -> void:
 	var realm := await _realm()
-	realm.cursor.aim_at(Vector2i(4, 2))
+	realm.cursor.aim_at(Vector2i(6, -4))
 	realm.open_ring_under_cursor()
 	var parade := _ring_button(realm, "Parade")
 	assert_true(parade.disabled)
@@ -75,7 +75,7 @@ func test_parade_shows_disabled_with_its_reason() -> void:
 
 func test_move_lifts_the_pier_and_a_legal_place_moves_it_with_its_fixture() -> void:
 	var realm := await _realm()
-	realm.cursor.aim_at(Vector2i(4, 2))
+	realm.cursor.aim_at(Vector2i(6, -4))
 	realm.open_ring_under_cursor()
 	realm.action_ring.chosen.emit(&"move")
 	assert_true(realm.carry.is_carrying())
@@ -87,14 +87,14 @@ func test_move_lifts_the_pier_and_a_legal_place_moves_it_with_its_fixture() -> v
 	assert_true(realm.carry.place())
 	assert_eq(realm.state.geometry.mooring.anchor, WEST_ANCHOR)
 	assert_eq(realm.state.occupant_at(WEST_ANCHOR), realm.state.mooring_fixture)
-	assert_null(realm.state.occupant_at(Vector2i(2, 2)))
+	assert_null(realm.state.occupant_at(Vector2i(4, -2)))
 	assert_true(realm.board.hexes().has(WEST_ANCHOR))
-	assert_false(realm.board.hexes().has(Vector2i(2, 2)))
+	assert_false(realm.board.hexes().has(Vector2i(4, -2)))
 
 
 func test_an_illegal_place_is_refused_and_keeps_it_in_hand() -> void:
 	var realm := await _realm()
-	realm.cursor.aim_at(Vector2i(4, 2))
+	realm.cursor.aim_at(Vector2i(6, -4))
 	realm.lift_mooring_under_cursor()
 	_aim_root(realm, Vector2i(9, 0), 1)
 	assert_false(realm.carry.place())
@@ -103,7 +103,7 @@ func test_an_illegal_place_is_refused_and_keeps_it_in_hand() -> void:
 
 func test_cancelling_a_move_puts_the_pier_back() -> void:
 	var realm := await _realm()
-	realm.cursor.aim_at(Vector2i(4, 2))
+	realm.cursor.aim_at(Vector2i(6, -4))
 	realm.lift_mooring_under_cursor()
 	_aim_root(realm, WEST_ANCHOR, WEST_STEPS)
 	_press(realm, &"realm_cancel")
@@ -117,7 +117,7 @@ func test_cancelling_a_move_puts_the_pier_back() -> void:
 func test_no_furniture_can_stand_on_the_pier() -> void:
 	var realm := await _realm()
 	realm.lift_from_inventory(Realm.DEBUG_PIECE)
-	realm.cursor.aim_at(Vector2i(3, 2))
+	realm.cursor.aim_at(Vector2i(5, -3))
 	assert_false(realm.carry.verdict().allowed)
 	realm.carry.cancel()
 
@@ -126,7 +126,53 @@ func test_a_ring_swell_carries_the_pier_and_its_fixture_on_the_board() -> void:
 	var realm := await _realm()
 	realm.balance.grant(1000)
 	realm.take_ring()
-	assert_eq(realm.state.geometry.mooring.anchor, Vector2i(3, 2))
-	assert_eq(realm.state.occupant_at(Vector2i(3, 2)), realm.state.mooring_fixture)
-	assert_eq(realm.board.mooring_node().drawn_at(), Vector2i(3, 2))
-	assert_eq(realm.board.hex_space(Vector2i(3, 2)).get_parent(), realm.board.mooring_node())
+	assert_eq(realm.state.geometry.mooring.anchor, Vector2i(5, -3))
+	assert_eq(realm.state.occupant_at(Vector2i(5, -3)), realm.state.mooring_fixture)
+	assert_eq(realm.board.mooring_node().drawn_at(), Vector2i(5, -3))
+	assert_eq(realm.board.hex_space(Vector2i(5, -3)).get_parent(), realm.board.mooring_node())
+
+
+func _ship(realm: Realm) -> MeshInstance3D:
+	return realm.board.mooring_node().get_node("Ship")
+
+
+func _settle() -> void:
+	await wait_seconds(Mooring.SHIP_FADE_SECONDS + 0.1)
+
+
+func test_lifting_the_pier_fades_its_ship_out() -> void:
+	var realm := await _realm()
+	realm.cursor.aim_at(Vector2i(6, -4))
+	realm.lift_mooring_under_cursor()
+	await _settle()
+	assert_false(_ship(realm).visible, "the ship is gone while its pier is in hand")
+
+
+func test_setting_the_pier_down_fades_its_ship_in_at_the_new_berth() -> void:
+	var realm := await _realm()
+	realm.cursor.aim_at(Vector2i(6, -4))
+	realm.lift_mooring_under_cursor()
+	await _settle()
+	_aim_root(realm, WEST_ANCHOR, WEST_STEPS)
+	assert_true(realm.carry.place())
+	var ship := _ship(realm)
+	assert_gt(ship.transparency, 0.5, "it comes back from faded, not with a pop")
+	await _settle()
+	assert_true(ship.visible)
+	assert_almost_eq(ship.transparency, 0.0, 0.001)
+	var berth := HexCoordinates.center_of(
+		WEST_ANCHOR + HexCoordinates.rotate(Mooring.SHIP_BERTH, WEST_STEPS)
+	)
+	assert_almost_eq(ship.global_position.x, berth.x, 0.001)
+	assert_almost_eq(ship.global_position.z, berth.z, 0.001)
+
+
+func test_cancelling_a_move_fades_the_ship_back_in() -> void:
+	var realm := await _realm()
+	realm.cursor.aim_at(Vector2i(6, -4))
+	realm.lift_mooring_under_cursor()
+	await _settle()
+	_press(realm, &"realm_cancel")
+	await _settle()
+	assert_true(_ship(realm).visible)
+	assert_almost_eq(_ship(realm).transparency, 0.0, 0.001)

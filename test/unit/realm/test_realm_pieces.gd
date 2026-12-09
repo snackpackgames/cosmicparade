@@ -84,7 +84,7 @@ func test_carrying_over_the_rim_draws_the_spill_without_refusing_the_placement()
 	# https://github.com/snackpackgames/cosmicparade/issues/59
 	var realm := await _realm()
 	realm.lift_from_inventory(_stool())
-	realm.carry.aim(Vector2i(3, -1))
+	realm.carry.aim(Vector2i(-3, 1))
 	assert_true(realm.carry.verdict().allowed)
 	assert_eq(_held_piece(realm).projector().spilled_hexes().size(), 2, "the piece spills it")
 	assert_eq(realm.board.refused_hexes(), [] as Array[Vector2i])

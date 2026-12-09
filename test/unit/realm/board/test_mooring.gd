@@ -69,5 +69,5 @@ func test_the_attach_rule_follows_the_geometry() -> void:
 	geometry.lift_mooring()
 	var rule := MooringAttachRule.new(geometry)
 	var none: Array[Vector2i] = []
-	assert_true(rule.judge(none, 1, Vector2i(2, 2)).allowed)
-	assert_false(rule.judge(none, 4, Vector2i(2, 2)).allowed, "a stem pointing inward")
+	assert_true(rule.judge(none, 2, Vector2i(4, -2)).allowed)
+	assert_false(rule.judge(none, 5, Vector2i(4, -2)).allowed, "a stem pointing inward")
