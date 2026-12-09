@@ -94,3 +94,30 @@ func test_the_deck_follows_the_reading_layers() -> void:
 		(lid.material_override as ShaderMaterial).get_shader_parameter("influence_layers"),
 		BoardMaterial.LAYER_GLAZE
 	)
+
+
+# Furniture's influence can raise a pier hex; its posts lengthen on the rebuild, not at the next
+# layout.
+func test_a_raised_pier_hex_lengthens_its_posts_on_rebuild() -> void:
+	var pier := _start_pier()
+	var board := _moored_board(pier)
+	var raised := pier.hexes()[2]
+	var zones: Array[InfluenceZone] = []
+	for i in 3:
+		zones.append(InfluenceZone.new(Domain.Kind.STONE, [raised]))
+	board.zones = zones
+	board.rebuild([raised] as Array[Vector2i])
+	var top := board.hex_space(raised).top_height()
+	assert_gt(top, 0.0, "the zones raised it")
+	var corners := {}
+	for offset in HexCoordinates.corner_offsets():
+		var corner := HexCoordinates.center_of(raised) + offset
+		corners[Vector2i(roundi(corner.x * 1000.0), roundi(corner.z * 1000.0))] = true
+	var checked := 0
+	for post in board.mooring_node().posts():
+		var at := post.global_position
+		if corners.has(Vector2i(roundi(at.x * 1000.0), roundi(at.z * 1000.0))):
+			var post_top := at.y + (post.mesh as CylinderMesh).height / 2.0
+			assert_almost_eq(post_top, top - PierSpace.DECK_THICKNESS, 0.001)
+			checked += 1
+	assert_gt(checked, 0)

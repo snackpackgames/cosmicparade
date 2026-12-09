@@ -176,3 +176,60 @@ func test_cancelling_a_move_fades_the_ship_back_in() -> void:
 	await _settle()
 	assert_true(_ship(realm).visible)
 	assert_almost_eq(_ship(realm).transparency, 0.0, 0.001)
+
+
+func _corner_keys(hexes: Array[Vector2i]) -> Dictionary:
+	var keys := {}
+	for hex in hexes:
+		for offset in HexCoordinates.corner_offsets():
+			var corner := HexCoordinates.center_of(hex) + offset
+			keys[Vector2i(roundi(corner.x * 1000.0), roundi(corner.z * 1000.0))] = true
+	return keys
+
+
+func _post_key(post: MeshInstance3D) -> Vector2i:
+	return Vector2i(roundi(post.global_position.x * 1000.0), roundi(post.global_position.z * 1000.0))
+
+
+func test_the_posts_follow_a_move() -> void:
+	var realm := await _realm()
+	realm.cursor.aim_at(Vector2i(6, -4))
+	realm.lift_mooring_under_cursor()
+	_aim_root(realm, WEST_ANCHOR, WEST_STEPS)
+	assert_true(realm.carry.place())
+	await wait_process_frames(1)
+	var posts := realm.board.mooring_node().posts()
+	assert_gt(posts.size(), 0)
+	var west := _corner_keys(realm.state.geometry.mooring_hexes())
+	var start := _corner_keys(START_HEXES)
+	for post in posts:
+		assert_true(west.has(_post_key(post)), "on the pier where it now stands")
+		assert_false(start.has(_post_key(post)), "nothing left where it stood")
+
+
+func test_posts_fade_with_the_ship() -> void:
+	var realm := await _realm()
+	realm.cursor.aim_at(Vector2i(6, -4))
+	realm.lift_mooring_under_cursor()
+	await _settle()
+	for post in realm.board.mooring_node().posts():
+		assert_false(post.visible, "gone while the pier is in hand")
+	_aim_root(realm, WEST_ANCHOR, WEST_STEPS)
+	realm.carry.place()
+	await _settle()
+	for post in realm.board.mooring_node().posts():
+		assert_true(post.visible)
+		assert_almost_eq(post.transparency, 0.0, 0.001)
+
+
+func test_posts_laid_mid_fade_take_the_fade() -> void:
+	var realm := await _realm()
+	realm.cursor.aim_at(Vector2i(6, -4))
+	realm.lift_mooring_under_cursor()
+	await _settle()
+	_aim_root(realm, WEST_ANCHOR, WEST_STEPS)
+	realm.carry.place()
+	var posts := realm.board.mooring_node().posts()
+	assert_gt(posts.size(), 0)
+	for post in posts:
+		assert_gt(post.transparency, 0.5, "faded in with the ship, not popped in")

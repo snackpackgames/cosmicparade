@@ -24,3 +24,5 @@ script = ExtResource("3_prisms")
 
 [node name="Ship" type="MeshInstance3D" parent="."]
 mesh = SubResource("ship_mesh")
+
+[node name="Posts" type="Node3D" parent="."]

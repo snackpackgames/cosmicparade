@@ -121,6 +121,7 @@ func set_layout(
 			_spaces[hex].queue_free()
 			_spaces.erase(hex)
 	_retire_wings_other_than(wings, carried)
+	_lay_pier_posts()
 	rebuilt.emit()
 
 
@@ -176,6 +177,7 @@ func rebuild(changed_hexes: Array[Vector2i]) -> void:
 		if space != null:
 			space.set_depth(Elevation.depth_at(hex, zones))
 			_apply_influence(space, hex)
+	_lay_pier_posts()
 	rebuilt.emit()
 
 
@@ -370,3 +372,18 @@ func _dress(space: HexSpace, frame: Vector2i) -> void:
 		space.configure(space.hex, _pier_deck_material, _pier_edge_material, frame, _cover_material)
 	else:
 		space.configure(space.hex, _lid_material, _riser_material, frame, _cover_material)
+
+
+## Hands the Mooring the pier's deck heights and the board's hexes, so it can stand its posts. Left
+## alone while the pier is in hand: the old posts stay, faded out with the ship, until it lands.
+func _lay_pier_posts() -> void:
+	if _mooring_node == null:
+		return
+	var deck_tops: Dictionary[Vector2i, float] = {}
+	for hex: Vector2i in _spaces.keys():
+		var space := _spaces[hex] as PierSpace
+		if space != null:
+			deck_tops[hex] = space.top_height()
+	if deck_tops.is_empty():
+		return
+	_mooring_node.lay_posts(deck_tops, hexes())

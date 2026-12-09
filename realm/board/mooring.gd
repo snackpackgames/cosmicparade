@@ -10,7 +10,18 @@ extends Node3D
 const SHIP_BERTH := Vector2i(1, 1)
 const SHIP_HEIGHT := 0.2
 ## How long the ship takes to fade out when its pier is lifted, and back in when it is set down.
+## The posts and their puddles fade with it.
 const SHIP_FADE_SECONDS := 0.3
+## The posts the deck stands on, one per corner of the pier that the rock does not already hold
+## up, each reaching the board's base and standing in a cosmic puddle there.
+## https://github.com/snackpackgames/cosmicparade/issues/285
+const POST_RADIUS := 0.06
+const PUDDLE_DIAMETER := 0.5
+## How far under the board's base a puddle lies, so it never fights the post's foot for depth.
+const PUDDLE_DROP := 0.01
+const PUDDLE_SHADER := preload("res://realm/board/cosmic_puddle.gdshader")
+## Corners are matched to a thousandth of a world unit, well under any real distance on the board.
+const CORNER_PRECISION := 1000.0
 
 var mooring: PlacedWing
 
@@ -21,6 +32,13 @@ var _origin_anchor := Vector2i.ZERO
 var _origin_steps := 0
 var _detached := false
 var _ship_fade: Tween
+# How shown the ship, posts and puddles are, 0 to 1: the one value the fade animates, which posts
+# laid mid-fade read so they join it rather than popping in.
+var _shown := 1.0
+var _posts: Array[MeshInstance3D] = []
+var _puddles: Array[MeshInstance3D] = []
+var _post_material: StandardMaterial3D
+var _puddle_material: ShaderMaterial
 
 
 func configure(placed: PlacedWing) -> void:
@@ -117,15 +135,115 @@ func _on_restored() -> void:
 
 
 # The ship has no berth while its pier is in hand, so it fades out on the lift and back in once the
-# pier is down; the board re-poses it at the new berth while it is still faded.
+# pier is down; the board re-poses it at the new berth while it is still faded. The posts and
+# puddles ride the same fade.
 func _fade_ship(shown: bool) -> void:
-	var ship := $Ship as MeshInstance3D
 	if _ship_fade != null:
 		_ship_fade.kill()
 	_ship_fade = create_tween()
-	if shown:
-		ship.visible = true
-		_ship_fade.tween_property(ship, "transparency", 0.0, SHIP_FADE_SECONDS)
-	else:
-		_ship_fade.tween_property(ship, "transparency", 1.0, SHIP_FADE_SECONDS)
-		_ship_fade.tween_callback(ship.hide)
+	_ship_fade.tween_method(_set_shown, _shown, 1.0 if shown else 0.0, SHIP_FADE_SECONDS)
+
+
+func _set_shown(amount: float) -> void:
+	_shown = amount
+	var faded: Array[MeshInstance3D] = [$Ship as MeshInstance3D]
+	faded.append_array(_posts)
+	faded.append_array(_puddles)
+	for mesh in faded:
+		mesh.transparency = 1.0 - amount
+		mesh.visible = amount > 0.0
+
+
+## The posts under the deck and their puddles, rebuilt from scratch. `deck_tops` is each pier hex's
+## top height, by board hex; `board_hexes` is every hex on the board, so a corner the rock shares
+## is left to the rock. The board calls this on every layout and every rebuild, which is how a
+## move, a Swell and a hex raised by influence all reach the posts.
+func lay_posts(deck_tops: Dictionary[Vector2i, float], board_hexes: Array[Vector2i]) -> void:
+	_clear_posts()
+	var pier: Array[Vector2i] = []
+	pier.assign(deck_tops.keys())
+	if _post_material == null:
+		_post_material = BoardMaterial.create_pier_edge()
+		_puddle_material = ShaderMaterial.new()
+		_puddle_material.shader = PUDDLE_SHADER
+	var reach := HexCoordinates.CIRCUMRADIUS + 0.01
+	for corner in post_corners(pier, board_hexes):
+		var deck := -INF
+		for hex in pier:
+			if HexCoordinates.center_of(hex).distance_to(corner) <= reach:
+				deck = maxf(deck, deck_tops[hex])
+		var top := deck - PierSpace.DECK_THICKNESS
+		var local := corner - Vector3(position.x, 0.0, position.z)
+		_posts.append(_post(local, top))
+		_puddles.append(_puddle(local))
+	_set_shown(_shown)
+
+
+## The posts' corners in board space at y = 0: every corner of a pier hex, once, except those a
+## board hex outside the pier also has.
+static func post_corners(pier: Array[Vector2i], board_hexes: Array[Vector2i]) -> Array[Vector3]:
+	var rock := {}
+	for hex in board_hexes:
+		if not pier.has(hex):
+			for offset in HexCoordinates.corner_offsets():
+				rock[_corner_key(HexCoordinates.center_of(hex) + offset)] = true
+	var seen := {}
+	var corners: Array[Vector3] = []
+	for hex in pier:
+		for offset in HexCoordinates.corner_offsets():
+			var corner := HexCoordinates.center_of(hex) + offset
+			var key := _corner_key(corner)
+			if seen.has(key) or rock.has(key):
+				continue
+			seen[key] = true
+			corners.append(Vector3(corner.x, 0.0, corner.z))
+	return corners
+
+
+func posts() -> Array[MeshInstance3D]:
+	return _posts
+
+
+func puddles() -> Array[MeshInstance3D]:
+	return _puddles
+
+
+static func _corner_key(point: Vector3) -> Vector2i:
+	return Vector2i(roundi(point.x * CORNER_PRECISION), roundi(point.z * CORNER_PRECISION))
+
+
+func _clear_posts() -> void:
+	var holder := $Posts as Node3D
+	for child in holder.get_children():
+		holder.remove_child(child)
+		child.queue_free()
+	_posts.clear()
+	_puddles.clear()
+
+
+func _post(at: Vector3, top: float) -> MeshInstance3D:
+	var length := top - HexSpace.BASE_Y
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = POST_RADIUS
+	mesh.bottom_radius = POST_RADIUS
+	mesh.height = length
+	mesh.radial_segments = 6
+	mesh.rings = 1
+	var post := MeshInstance3D.new()
+	post.mesh = mesh
+	post.material_override = _post_material
+	post.position = Vector3(at.x, HexSpace.BASE_Y + length / 2.0, at.z)
+	($Posts as Node3D).add_child(post)
+	return post
+
+
+func _puddle(at: Vector3) -> MeshInstance3D:
+	var mesh := PlaneMesh.new()
+	mesh.size = Vector2(PUDDLE_DIAMETER, PUDDLE_DIAMETER)
+	var puddle := MeshInstance3D.new()
+	puddle.mesh = mesh
+	puddle.material_override = _puddle_material
+	puddle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	puddle.position = Vector3(at.x, HexSpace.BASE_Y - PUDDLE_DROP, at.z)
+	($Posts as Node3D).add_child(puddle)
+	return puddle
