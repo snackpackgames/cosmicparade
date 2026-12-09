@@ -63,6 +63,48 @@ func test_the_ship_stands_on_its_berth_off_the_pier() -> void:
 	assert_almost_eq(ship.global_position.z, expected.z, 0.001)
 
 
+func test_the_berth_holds_a_ship() -> void:
+	var board := _board()
+	board.set_layout(CORE, [] as Array[PlacedWing], null, _pier())
+	assert_true(board.mooring_node().ship() is Ship)
+
+
+# The berth stands off the pier, touching only its far end, so the doubled ship has water round it.
+func test_the_berth_stands_off_the_pier() -> void:
+	var pier := PIER.offsets
+	var touching := 0
+	for direction in HexCoordinates.DIRECTIONS:
+		if pier.has(Mooring.SHIP_BERTH + direction):
+			touching += 1
+	assert_false(pier.has(Mooring.SHIP_BERTH), "the berth is open water")
+	assert_eq(touching, 1, "it touches the pier at one hex only")
+
+
+# The ship floats below the deck's underside, so the deck and the rock hide its wake where the wake
+# reaches under them, rather than the wake's glow washing over their tops.
+func test_the_waterline_lies_below_the_deck() -> void:
+	assert_lt(Mooring.SHIP_HEIGHT, -PierSpace.DECK_THICKNESS)
+
+
+# Moored at twice the model's authored size, hull, sails and wake together.
+func test_the_ship_is_moored_at_double_size() -> void:
+	var board := _board()
+	board.set_layout(CORE, [] as Array[PlacedWing], null, _pier())
+	var ship := board.mooring_node().ship()
+	assert_almost_eq(ship.scale, Vector3.ONE * 2.0, Vector3.ONE * 0.001)
+	assert_eq(Mooring.SHIP_SCALE, 2.0)
+
+
+# The ship's own forward is +Z, so at every turn of the pier it heads out along the stem.
+func test_the_ship_faces_along_the_stem() -> void:
+	for steps in 6:
+		var board := _board()
+		board.set_layout(CORE, [] as Array[PlacedWing], null, _pier(steps, Vector2i(4, 4)))
+		var heading := board.mooring_node().ship().global_basis.z.normalized()
+		var stem := HexCoordinates.center_of(HexCoordinates.rotate(Vector2i(0, 1), steps))
+		assert_almost_eq(heading, stem.normalized(), Vector3.ONE * 0.01, "turned %d" % steps)
+
+
 func test_the_attach_rule_follows_the_geometry() -> void:
 	var geometry := RealmGeometry.new()
 	geometry.moor(PIER, RealmGeometry.MOORING_START_STEPS, RealmGeometry.MOORING_START_ANCHOR)

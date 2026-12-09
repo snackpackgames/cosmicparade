@@ -9,6 +9,7 @@ directly: each source is opened and edited by a person, and a script turns it in
 | `ground.ptex` | `ground_{albedo,normal,orm}.png` | `scripts/bake-materials.sh` |
 | `planks.ptex` | `planks_{albedo,normal,orm}.png` (the Mooring pier's deck) | `scripts/bake-materials.sh` |
 | `hex_prism_source.tscn` | `hex_lid.res`, `hex_riser.res` | `scripts/bake-meshes.sh` |
+| `ship/source/ship.blend` | `ship/ship.glb` (the Mooring's ship; `source/` is `.gdignore`d so Godot never imports the `.blend` itself) | `scripts/bake-ship.sh` |
 
 ## `hex_prism_source.tscn`
 

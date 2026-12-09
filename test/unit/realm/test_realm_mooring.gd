@@ -132,8 +132,8 @@ func test_a_ring_swell_carries_the_pier_and_its_fixture_on_the_board() -> void:
 	assert_eq(realm.board.hex_space(Vector2i(5, -3)).get_parent(), realm.board.mooring_node())
 
 
-func _ship(realm: Realm) -> MeshInstance3D:
-	return realm.board.mooring_node().get_node("Ship")
+func _ship(realm: Realm) -> Ship:
+	return realm.board.mooring_node().ship()
 
 
 func _settle() -> void:
@@ -145,7 +145,7 @@ func test_lifting_the_pier_fades_its_ship_out() -> void:
 	realm.cursor.aim_at(Vector2i(6, -4))
 	realm.lift_mooring_under_cursor()
 	await _settle()
-	assert_false(_ship(realm).visible, "the ship is gone while its pier is in hand")
+	assert_eq(_ship(realm).shown(), 0.0, "the ship is gone while its pier is in hand")
 
 
 func test_setting_the_pier_down_fades_its_ship_in_at_the_new_berth() -> void:
@@ -156,10 +156,9 @@ func test_setting_the_pier_down_fades_its_ship_in_at_the_new_berth() -> void:
 	_aim_root(realm, WEST_ANCHOR, WEST_STEPS)
 	assert_true(realm.carry.place())
 	var ship := _ship(realm)
-	assert_gt(ship.transparency, 0.5, "it comes back from faded, not with a pop")
+	assert_lt(ship.shown(), 0.5, "it comes back from faded, not with a pop")
 	await _settle()
-	assert_true(ship.visible)
-	assert_almost_eq(ship.transparency, 0.0, 0.001)
+	assert_almost_eq(ship.shown(), 1.0, 0.001)
 	var berth := HexCoordinates.center_of(
 		WEST_ANCHOR + HexCoordinates.rotate(Mooring.SHIP_BERTH, WEST_STEPS)
 	)
@@ -174,8 +173,7 @@ func test_cancelling_a_move_fades_the_ship_back_in() -> void:
 	await _settle()
 	_press(realm, &"realm_cancel")
 	await _settle()
-	assert_true(_ship(realm).visible)
-	assert_almost_eq(_ship(realm).transparency, 0.0, 0.001)
+	assert_almost_eq(_ship(realm).shown(), 1.0, 0.001)
 
 
 func _corner_keys(hexes: Array[Vector2i]) -> Dictionary:
@@ -242,3 +240,14 @@ func test_the_fixture_draws_nothing_on_the_pier() -> void:
 	assert_eq((fixture.get_node("Prisms") as PrismStack).prism_count(), 0)
 	realm.cursor.aim_at(Vector2i(6, -4))
 	assert_true(realm.open_ring_under_cursor(), "and still opens its ring")
+
+
+# DEBUG ONLY: `=` opens the ship's sails, as a departure will, and folds them again.
+func test_the_debug_key_opens_and_folds_the_sails() -> void:
+	var realm := await _realm()
+	_press(realm, &"debug_toggle_sails")
+	await wait_seconds(Ship.UNFURL_SECONDS + 0.15)
+	assert_true(_ship(realm).is_unfurled())
+	_press(realm, &"debug_toggle_sails")
+	await wait_seconds(Ship.UNFURL_SECONDS + 0.15)
+	assert_almost_eq(_ship(realm).sail_open_amount(), 0.0, 0.001)

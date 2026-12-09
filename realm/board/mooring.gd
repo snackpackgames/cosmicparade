@@ -1,14 +1,20 @@
 class_name Mooring
 extends Node3D
 ## The Shipyard Mooring's pier, as a node: it groups the pier's hex spaces the way a `Wing` groups
-## a wing's, draws the placeholder ship at its berth, and carries the pier. The pier is board, so
+## a wing's, moors the ship at its berth, and carries the pier. The pier is board, so
 ## like a wing it projects nothing and asks nothing of the ground. Unlike a wing it can never be
 ## removed, only moved, and its fixture moves with it.
 ## https://github.com/snackpackgames/cosmicparade/issues/243
 
-## The berth the placeholder ship stands on, in the pier's unrotated frame: open water, never board.
-const SHIP_BERTH := Vector2i(1, 1)
-const SHIP_HEIGHT := 0.2
+## The berth the ship floats at, in the pier's unrotated frame: open water, never board, standing
+## off the pier so it touches only the pier's far end and the doubled ship has water round it.
+const SHIP_BERTH := Vector2i(2, 1)
+## The ship's waterline, measured from the board's surface: below the deck's underside, so the deck
+## and the rock hide the wake where it reaches under them instead of glowing over their tops.
+const SHIP_HEIGHT := -0.25
+## How much larger than the model's authored size the ship is moored. Scaling the whole scene keeps
+## hull, sails, wake and bob in proportion, and leaves the `.blend` at its own size.
+const SHIP_SCALE := 2.0
 ## How long the ship takes to fade out when its pier is lifted, and back in when it is set down.
 ## The posts and their puddles fade with it.
 const SHIP_FADE_SECONDS := 0.3
@@ -46,13 +52,19 @@ func configure(placed: PlacedWing) -> void:
 	# The node sits at the root so its hexes are placed in pier-local space, as a wing's are.
 	position = HexCoordinates.center_of(placed.anchor)
 	_drawn_anchor = placed.anchor
-	var ship := $Ship as Node3D
-	ship.position = (
+	var moored := ship()
+	moored.position = (
 		HexCoordinates.center_of(HexCoordinates.rotate(SHIP_BERTH, placed.steps))
 		+ Vector3(0.0, SHIP_HEIGHT, 0.0)
 	)
 	var along := HexCoordinates.center_of(HexCoordinates.rotate(Vector2i(0, 1), placed.steps))
-	ship.rotation = Vector3(0.0, atan2(along.x, along.z), 0.0)
+	moored.rotation = Vector3(0.0, atan2(along.x, along.z), 0.0)
+	moored.scale = Vector3.ONE * SHIP_SCALE
+
+
+## The ship moored at the berth.
+func ship() -> Ship:
+	return $Ship
 
 
 ## Where the node stands, as against where the pier now says it belongs.
@@ -146,7 +158,8 @@ func _fade_ship(shown: bool) -> void:
 
 func _set_shown(amount: float) -> void:
 	_shown = amount
-	var faded: Array[MeshInstance3D] = [$Ship as MeshInstance3D]
+	ship().set_shown(amount)
+	var faded: Array[MeshInstance3D] = []
 	faded.append_array(_posts)
 	faded.append_array(_puddles)
 	for mesh in faded:

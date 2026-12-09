@@ -355,6 +355,17 @@ func raise_bond() -> void:
 	workbench.refresh()
 
 
+## DEBUG ONLY: opens the moored ship's solar sails, as a departure will, or folds them again. The
+## Parade that departs for real is not built yet, so without this the sails are never seen.
+## https://github.com/snackpackgames/cosmicparade/issues/288
+func toggle_sails() -> void:
+	var ship := board.mooring_node().ship()
+	if ship.is_unfurled():
+		ship.return_to_berth()
+	else:
+		ship.depart()
+
+
 # Keys a modal screen owns (Q and E on the cabinet screen) must not also steer the camera. This
 # runs before the rig's movers each frame only because the realm is their ancestor at the same
 # `process_priority`; give the realm a priority and the first frame after a modal opens leaks.
@@ -521,13 +532,16 @@ func _debug_input(event: InputEvent) -> void:
 		lift_from_inventory(STANDING_STONE)
 
 
-# DEBUG ONLY: the tile keys, `0` and `-`. True when the event was one of them.
+# DEBUG ONLY: the tile keys, `0` and `-`, and the sails on `=`. True when the event was one.
 func _tile_debug_input(event: InputEvent) -> bool:
 	if event.is_action_pressed("debug_refill_stock"):
 		refill_stock()
 		return true
 	if event.is_action_pressed("debug_raise_bond"):
 		raise_bond()
+		return true
+	if event.is_action_pressed("debug_toggle_sails"):
+		toggle_sails()
 		return true
 	return false
 

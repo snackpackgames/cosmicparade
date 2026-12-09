@@ -40,6 +40,7 @@ const EXPECTED_DEBUG_ACTIONS := {
 	"debug_lift_stone": KEY_9,
 	"debug_refill_stock": KEY_0,
 	"debug_raise_bond": KEY_MINUS,
+	"debug_toggle_sails": KEY_EQUAL,
 }
 
 ## The whole function row is off limits to a debug affordance, so a future remap cannot walk back
