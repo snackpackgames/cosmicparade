@@ -49,7 +49,8 @@ user.*
 ~*
 *.tmp
 
-# Blender incremental saves (the .blend itself IS committed — Godot 4 imports it directly)
+# Blender incremental saves. The .blend itself IS committed, in a `.gdignore`d folder so Godot
+# never imports it: the game loads the glb `scripts/bake-ship.sh` exports from it.
 *.blend[0-9]
 
 # Node dependencies for CI scripts
