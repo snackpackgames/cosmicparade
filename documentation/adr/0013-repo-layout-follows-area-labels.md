@@ -1,7 +1,7 @@
 # The repo layout follows the `area:` labels
 
 The project has one system vocabulary: the `area:` label set — `realm`, `parade`,
-`tiles`, `entities`, `terrain`, `scoring`, `save`, `ui`, `audio`, `multiplayer`. A
+`tiles`, `spirits`, `terrain`, `scoring`, `save`, `ui`, `audio`, `multiplayer`. A
 system directory is named after a label, and the same name runs across the issue label,
 the source directory, `test/unit/<name>/`, `data/<name>/` and `assets/<name>/`. Someone
 who knows what to call a system already knows where its code, tests, authored data and
