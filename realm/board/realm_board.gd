@@ -20,6 +20,9 @@ extends Node3D
 signal rebuilt
 
 const HEX_SPACE := preload("res://realm/board/hex_space.tscn")
+## The Mooring's pier hexes: a plank deck on posts, still a `HexSpace` to everything that reads the
+## board. https://github.com/snackpackgames/cosmicparade/issues/285
+const PIER_SPACE := preload("res://realm/board/pier_space.tscn")
 const WING := preload("res://realm/board/wing.tscn")
 const MOORING := preload("res://realm/board/mooring.tscn")
 
@@ -56,6 +59,8 @@ var _wing_nodes: Dictionary[PlacedWing, Wing] = {}
 var _mooring_node: Mooring
 var _lid_material: ShaderMaterial
 var _riser_material: ShaderMaterial
+var _pier_deck_material: ShaderMaterial
+var _pier_edge_material: StandardMaterial3D
 var _cover_material: ShaderMaterial
 var _influence_layers := BoardMaterial.LAYERS_ALL
 
@@ -109,7 +114,8 @@ func set_layout(
 		var pier := _mooring_node_for(mooring)
 		for hex in mooring.hexes():
 			wanted[hex] = true
-			_place_space(hex, pier, mooring.anchor)
+			_place_space(hex, pier, mooring.anchor, true)
+			(_spaces[hex] as PierSpace).configure_deck(mooring.steps)
 	for hex: Vector2i in _spaces.keys():
 		if not wanted.has(hex):
 			_spaces[hex].queue_free()
@@ -181,6 +187,7 @@ func set_influence_layers(mask: int) -> void:
 	_lid_material.set_shader_parameter("influence_layers", mask)
 	_riser_material.set_shader_parameter("influence_layers", mask)
 	_cover_material.set_shader_parameter("influence_layers", mask)
+	_pier_deck_material.set_shader_parameter("influence_layers", mask)
 
 
 func influence_layers() -> int:
@@ -235,7 +242,11 @@ func _build_materials() -> void:
 	_lid_material = BoardMaterial.create_lid()
 	_riser_material = BoardMaterial.create_riser()
 	_cover_material = BoardMaterial.create_cover()
-	for material: ShaderMaterial in [_lid_material, _riser_material, _cover_material]:
+	_pier_deck_material = BoardMaterial.create_pier_deck()
+	_pier_edge_material = BoardMaterial.create_pier_edge()
+	for material: ShaderMaterial in [
+		_lid_material, _riser_material, _cover_material, _pier_deck_material
+	]:
 		material.set_shader_parameter("influence_layers", _influence_layers)
 
 
@@ -281,7 +292,7 @@ func _reframe_spaces(node: Node3D, anchor: Vector2i) -> void:
 	for child in node.get_children():
 		var space := child as HexSpace
 		if space != null:
-			space.configure(space.hex, _lid_material, _riser_material, anchor, _cover_material)
+			_dress(space, anchor)
 
 
 ## Puts the space for one hex under the group that holds it, or leaves it where it is if it is
@@ -290,18 +301,27 @@ func _reframe_spaces(node: Node3D, anchor: Vector2i) -> void:
 ## own mesh and collision shape through `@onready`, so neither `configure` nor `set_depth` can
 ## run before it is in the tree.
 ## https://github.com/snackpackgames/cosmicparade/issues/148
-func _place_space(hex: Vector2i, group: Node3D, frame: Vector2i) -> void:
+##
+## A hex that changes kind -- the old pier root a ring Swell turns into core -- is a new node: a
+## pier deck and a stone prism are different scenes, and a node keeps its scene for life.
+func _place_space(hex: Vector2i, group: Node3D, frame: Vector2i, pier := false) -> void:
 	var space: HexSpace = _spaces.get(hex)
+	if space != null and (space is PierSpace) != pier:
+		space.get_parent().remove_child(space)
+		space.queue_free()
+		_spaces.erase(hex)
+		space = null
 	if space != null and space.get_parent() == group:
 		return
 	if space == null:
-		space = HEX_SPACE.instantiate()
+		space = (PIER_SPACE if pier else HEX_SPACE).instantiate()
 	else:
 		# The same hex in a different group: it keeps its node and changes frame, so the one
 		# thing that must not move is the only thing that does not.
 		space.get_parent().remove_child(space)
 	group.add_child(space)
-	space.configure(hex, _lid_material, _riser_material, frame, _cover_material)
+	space.hex = hex
+	_dress(space, frame)
 	_spaces[hex] = space
 	space.set_depth(Elevation.depth_at(hex, zones))
 	_apply_influence(space, hex)
@@ -340,3 +360,13 @@ func _retire_wings_other_than(wings: Array[PlacedWing], carried: PlacedWing) -> 
 		if not kept.has(placed):
 			_wing_nodes[placed].queue_free()
 			_wing_nodes.erase(placed)
+
+
+## The one place a space is handed its materials: the plank deck and its edge for a pier hex, the
+## weathered lid and the cut riser for any other. Both `_place_space` and `_reframe_spaces` dress
+## through here, so a re-framed pier hex never comes back in stone.
+func _dress(space: HexSpace, frame: Vector2i) -> void:
+	if space is PierSpace:
+		space.configure(space.hex, _pier_deck_material, _pier_edge_material, frame, _cover_material)
+	else:
+		space.configure(space.hex, _lid_material, _riser_material, frame, _cover_material)
