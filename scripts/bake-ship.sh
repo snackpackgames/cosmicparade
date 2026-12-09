@@ -11,8 +11,9 @@
 # Blender is not configured (CI) and builds a second, competing ship scene wherever it is.
 #
 # The export takes no materials and no animations: the ship's look is Godot shaders and its motion
-# is Godot animation, both in `realm/board/ship.tscn`. It keeps each part's origin, which is what
-# the sails fold about (`documentation/plans/2026-12-09-mooring-ship-design.md`).
+# is Godot animation, both in `realm/board/ship.tscn`. Modifiers are applied, so a Subdivision or
+# Screw added in Blender reaches the game; transforms are not, so each part keeps its origin, which
+# is what the sails fold about (`documentation/plans/2026-12-09-mooring-ship-design.md`).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -48,7 +49,7 @@ bpy.ops.export_scene.gltf(
     export_yup=True,
     export_materials='NONE',
     export_animations=False,
-    export_apply=False,
+    export_apply=True,
 )
 " >/dev/null || die "Blender could not export the ship; the committed model is unchanged."
 [[ -s "$staging" ]] || die "the export wrote nothing; the committed model is unchanged."
