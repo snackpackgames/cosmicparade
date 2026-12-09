@@ -63,6 +63,22 @@ func test_the_ship_stands_on_its_berth_off_the_pier() -> void:
 	assert_almost_eq(ship.global_position.z, expected.z, 0.001)
 
 
+func test_the_berth_holds_a_ship() -> void:
+	var board := _board()
+	board.set_layout(CORE, [] as Array[PlacedWing], null, _pier())
+	assert_true(board.mooring_node().ship() is Ship)
+
+
+# The ship's own forward is +Z, so at every turn of the pier it heads out along the stem.
+func test_the_ship_faces_along_the_stem() -> void:
+	for steps in 6:
+		var board := _board()
+		board.set_layout(CORE, [] as Array[PlacedWing], null, _pier(steps, Vector2i(4, 4)))
+		var heading := board.mooring_node().ship().global_basis.z.normalized()
+		var stem := HexCoordinates.center_of(HexCoordinates.rotate(Vector2i(0, 1), steps))
+		assert_almost_eq(heading, stem.normalized(), Vector3.ONE * 0.01, "turned %d" % steps)
+
+
 func test_the_attach_rule_follows_the_geometry() -> void:
 	var geometry := RealmGeometry.new()
 	geometry.moor(PIER, RealmGeometry.MOORING_START_STEPS, RealmGeometry.MOORING_START_ANCHOR)
