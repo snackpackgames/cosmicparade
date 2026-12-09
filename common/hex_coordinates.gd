@@ -29,6 +29,25 @@ static func center_of(hex: Vector2i) -> Vector3:
 	)
 
 
+## The hex a world point lies in, read on the XZ plane: the inverse of `center_of`, rounded through
+## cube coordinates so a point near an edge lands in the hex it is actually inside.
+static func hex_at(point: Vector3) -> Vector2i:
+	var q := point.x / (CIRCUMRADIUS * 1.5)
+	var r := point.z / (CIRCUMRADIUS * sqrt(3.0)) - q * 0.5
+	var s := -q - r
+	var rounded_q := roundf(q)
+	var rounded_r := roundf(r)
+	var rounded_s := roundf(s)
+	var q_error := absf(rounded_q - q)
+	var r_error := absf(rounded_r - r)
+	var s_error := absf(rounded_s - s)
+	if q_error > r_error and q_error > s_error:
+		rounded_q = -rounded_r - rounded_s
+	elif r_error > s_error:
+		rounded_r = -rounded_q - rounded_s
+	return Vector2i(int(rounded_q), int(rounded_r))
+
+
 static func corner_offsets() -> PackedVector3Array:
 	var offsets := PackedVector3Array()
 	for i in 6:

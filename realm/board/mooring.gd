@@ -9,6 +9,8 @@ extends Node3D
 ## The berth the placeholder ship stands on, in the pier's unrotated frame: open water, never board.
 const SHIP_BERTH := Vector2i(1, 1)
 const SHIP_HEIGHT := 0.2
+## How long the ship takes to fade out when its pier is lifted, and back in when it is set down.
+const SHIP_FADE_SECONDS := 0.3
 
 var mooring: PlacedWing
 
@@ -18,6 +20,7 @@ var _state: RealmState
 var _origin_anchor := Vector2i.ZERO
 var _origin_steps := 0
 var _detached := false
+var _ship_fade: Tween
 
 
 func configure(placed: PlacedWing) -> void:
@@ -81,6 +84,7 @@ func _on_detached() -> void:
 		return
 	_state.follow_mooring()
 	_detached = true
+	_fade_ship(false)
 
 
 func _on_held(held_hexes: Array[Vector2i], verdict: CarryVerdict) -> void:
@@ -98,6 +102,7 @@ func _on_committed(
 		return
 	_state.follow_mooring()
 	_detached = false
+	_fade_ship(true)
 
 
 ## Cancel means nothing happened: the pier goes back where it was lifted from.
@@ -108,3 +113,19 @@ func _on_restored() -> void:
 	_state.geometry.remoor(_origin_steps, _origin_anchor)
 	_state.follow_mooring()
 	_detached = false
+	_fade_ship(true)
+
+
+# The ship has no berth while its pier is in hand, so it fades out on the lift and back in once the
+# pier is down; the board re-poses it at the new berth while it is still faded.
+func _fade_ship(shown: bool) -> void:
+	var ship := $Ship as MeshInstance3D
+	if _ship_fade != null:
+		_ship_fade.kill()
+	_ship_fade = create_tween()
+	if shown:
+		ship.visible = true
+		_ship_fade.tween_property(ship, "transparency", 0.0, SHIP_FADE_SECONDS)
+	else:
+		_ship_fade.tween_property(ship, "transparency", 1.0, SHIP_FADE_SECONDS)
+		_ship_fade.tween_callback(ship.hide)

@@ -63,3 +63,16 @@ func hex_under_pointer(camera: Camera3D, screen_point: Vector2) -> Variant:
 		return null
 	var collider: Object = hit["collider"]
 	return collider.get(hex_property) if hex_property in collider else null
+
+
+## The hex on the ground plane under a screen point, board or not, or null when the pointer looks
+## above the horizon. For a carry, whose piece may be set down beside the board where there is no
+## hex to hit.
+func hex_on_ground(camera: Camera3D, screen_point: Vector2) -> Variant:
+	var ground := Plane(Vector3.UP, 0.0)
+	var hit: Variant = ground.intersects_ray(
+		camera.project_ray_origin(screen_point), camera.project_ray_normal(screen_point)
+	)
+	if hit == null:
+		return null
+	return HexCoordinates.hex_at(hit)

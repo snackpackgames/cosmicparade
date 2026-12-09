@@ -6,7 +6,7 @@ const PIER := preload("res://data/realm/wing_shape/mooring_pier.tres")
 const FIXTURE := preload("res://data/realm/mooring/mooring_fixture.tres")
 const ALTAR := preload("res://data/realm/altar/altar.tres")
 const START_HEXES: Array[Vector2i] = [
-	Vector2i(2, -4), Vector2i(2, -5), Vector2i(2, -6), Vector2i(1, -6), Vector2i(3, -7)
+	Vector2i(4, -2), Vector2i(5, -3), Vector2i(6, -4), Vector2i(6, -5), Vector2i(7, -4)
 ]
 
 
@@ -50,7 +50,7 @@ func test_following_a_moved_pier_moves_the_fixture() -> void:
 	state.geometry.lift_mooring()
 	state.geometry.remoor(4, Vector2i(-4, 2))
 	state.follow_mooring()
-	assert_null(state.occupant_at(Vector2i(2, -4)))
+	assert_null(state.occupant_at(Vector2i(4, -2)))
 	assert_eq(state.occupant_at(Vector2i(-4, 2)), state.mooring_fixture)
 	assert_eq(state.mooring_fixture.orientation, 4)
 	assert_eq(state.placements.count(state.mooring_fixture), 1, "placed once, never twice")

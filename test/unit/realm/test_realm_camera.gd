@@ -14,16 +14,35 @@ func test_the_realm_camera_is_the_rig_camera() -> void:
 	assert_eq(realm.camera, realm.camera_rig.camera())
 
 
-# The test viewport is square, narrower than the game's 16:9 at the same vertical field of view, so
-# a hex in view here is in view in the game too.
+# The headless test viewport is square, so the view is judged through the game window's own aspect
+# instead: the camera's vertical field of view over the project's viewport width and height.
+func _in_game_view(camera: Camera3D, point: Vector3) -> bool:
+	var aspect := (
+		float(ProjectSettings.get_setting("display/window/size/viewport_width"))
+		/ float(ProjectSettings.get_setting("display/window/size/viewport_height"))
+	)
+	var projection := Projection.create_perspective(camera.fov, aspect, camera.near, camera.far)
+	var view := camera.global_transform.affine_inverse() * point
+	var clip := projection * Vector4(view.x, view.y, view.z, 1.0)
+	if clip.w <= 0.0:
+		return false
+	return absf(clip.x / clip.w) <= 1.0 and absf(clip.y / clip.w) <= 1.0
+
+
 func test_the_opening_view_shows_the_whole_board_and_its_mooring() -> void:
 	var realm := _realm()
 	for hex in realm.board.hexes():
 		var centre := HexCoordinates.center_of(hex)
-		assert_true(realm.camera.is_position_in_frustum(centre), "%s should be in view" % hex)
+		assert_true(_in_game_view(realm.camera, centre), "%s should be in view" % hex)
 	for hex in realm.state.geometry.mooring.hexes():
 		var centre := HexCoordinates.center_of(hex)
-		assert_true(realm.camera.is_position_in_frustum(centre), "pier %s should be in view" % hex)
+		assert_true(_in_game_view(realm.camera, centre), "pier %s should be in view" % hex)
+
+
+func test_a_point_behind_the_camera_is_not_in_view() -> void:
+	var realm := _realm()
+	var behind := realm.camera.global_position + realm.camera.global_basis.z * 5.0
+	assert_false(_in_game_view(realm.camera, behind))
 
 
 func test_the_opening_view_starts_within_its_bound() -> void:
@@ -117,4 +136,30 @@ func test_a_stick_aimed_cursor_stays_put_when_the_camera_moves() -> void:
 	var aimed := realm.cursor.targeted_hex
 	realm.camera_rig.position += Vector3(3, 0, 0)
 	realm._process(0.0)
+	assert_eq(realm.cursor.targeted_hex, aimed)
+
+
+# The Mooring's pier and a wing both stand off the board, where there is no hex to hit, so a carry
+# follows the mouse onto open ground; an idle cursor stays on the board.
+func _point_over(realm: Realm, hex: Vector2i) -> Vector2:
+	return realm.camera.unproject_position(HexCoordinates.center_of(hex))
+
+
+func test_a_carry_follows_the_mouse_off_the_board() -> void:
+	var realm := _realm()
+	await wait_physics_frames(2)
+	var off_board := Vector2i(-5, 0)
+	assert_false(realm.board.hexes().has(off_board))
+	realm.cursor.aim_at(RealmGeometry.MOORING_START_ANCHOR)
+	realm.lift_mooring_under_cursor()
+	assert_true(realm.carry.is_carrying())
+	realm._unhandled_input(_motion_at(_point_over(realm, off_board)))
+	assert_eq(realm.cursor.targeted_hex, off_board)
+
+
+func test_an_idle_cursor_stays_on_the_board() -> void:
+	var realm := _realm()
+	await wait_physics_frames(2)
+	var aimed := realm.cursor.targeted_hex
+	realm._unhandled_input(_motion_at(_point_over(realm, Vector2i(-5, 0))))
 	assert_eq(realm.cursor.targeted_hex, aimed)

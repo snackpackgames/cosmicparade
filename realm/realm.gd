@@ -541,8 +541,12 @@ func _rotate() -> void:
 		carry.rotate_once()
 
 
+# A carry may be set down beside the board, where there is no hex to hit, so while carrying the
+# pointer falls back to the ground plane; an idle cursor stays on the board.
 func _aim_from_mouse() -> void:
 	var hex: Variant = cursor.hex_under_pointer(camera, _mouse_point)
+	if hex == null and carry.is_carrying():
+		hex = cursor.hex_on_ground(camera, _mouse_point)
 	if hex != null:
 		cursor.aim_at(hex)
 

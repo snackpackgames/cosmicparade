@@ -17,7 +17,7 @@ Each behaviour node finds the root as its parent and owns one behaviour. The rea
 
 ## Global Constraints
 
-- **The root (`RealmCamera`, a `Node3D`)** is the camera's ground point, at y = 0. It starts at the board's centre, `Vector3.ZERO`, so the opening view takes in the whole board and the Mooring's pier, which starts two rim edges to the camera's right of the edge nearest it.
+- **The root (`RealmCamera`, a `Node3D`)** is the camera's ground point, at y = 0. It starts at the board's centre, `Vector3.ZERO`, so the opening view takes in the whole board and the Mooring's pier, which starts one rim edge to the camera's right of the edge nearest it.
 - **The `Camera3D` child** keeps today's basis, a 40° downward tilt and 35° of yaw: `Basis(Vector3(0.819152, 0, -0.573576), Vector3(-0.3687, 0.766044, -0.52654), Vector3(0.43944, 0.642788, 0.627507))`. Its local origin is `Vector3(5.469, 8.0, 7.810)`.
 - **Only the root moves or turns.** The camera's local transform never changes. The root's position y stays 0, and its rotation x and z stay 0.
 - **Defaults**, all `@export`:
