@@ -14,6 +14,7 @@
 [ext_resource type="PackedScene" path="res://ui/cabinet/cabinet_screen.tscn" id="16_cabinet_screen"]
 [ext_resource type="Script" path="res://terrain/terrain.gd" id="11_terrain"]
 [ext_resource type="Script" path="res://terrain/terrain_readout.gd" id="12_terrain_readout"]
+[ext_resource type="PackedScene" uid="uid://bmj0eaoiii6vn" path="res://realm/camera/realm_camera.tscn" id="13_realm_camera"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
@@ -91,8 +92,7 @@ script = ExtResource("12_terrain_readout")
 board = NodePath("../RealmBoard")
 cursor = NodePath("../HexCursor")
 
-[node name="Camera3D" type="Camera3D" parent="." unique_id=1123218589]
-transform = Transform3D(0.819152, -0.3687, 0.43944, 0, 0.766044, 0.642788, -0.573576, -0.52654, 0.627507, 4.4, 8, 7.5)
+[node name="RealmCamera" parent="." unique_id=1123218589 instance=ExtResource("13_realm_camera")]
 
 [node name="Sun" type="DirectionalLight3D" parent="." unique_id=56322186]
 transform = Transform3D(0.788011, 0.44287, -0.427674, 0, 0.694658, 0.71934, 0.615662, -0.566848, 0.547398, 0, 5, 0)

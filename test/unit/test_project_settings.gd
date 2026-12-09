@@ -79,6 +79,26 @@ const EXPECTED_REALM_ACTIONS := [
 ]
 
 
+## The realm camera: keys and the right stick move it, Q/E and the triggers turn it.
+## https://github.com/snackpackgames/cosmicparade/issues/280
+const EXPECTED_CAMERA_KEYS := {
+	"camera_move_left": [KEY_A, KEY_LEFT],
+	"camera_move_right": [KEY_D, KEY_RIGHT],
+	"camera_move_forward": [KEY_W, KEY_UP],
+	"camera_move_back": [KEY_S, KEY_DOWN],
+	"camera_rotate_left": [KEY_Q],
+	"camera_rotate_right": [KEY_E],
+}
+const EXPECTED_CAMERA_AXES := {
+	"camera_move_left": [JOY_AXIS_RIGHT_X, -1.0],
+	"camera_move_right": [JOY_AXIS_RIGHT_X, 1.0],
+	"camera_move_forward": [JOY_AXIS_RIGHT_Y, -1.0],
+	"camera_move_back": [JOY_AXIS_RIGHT_Y, 1.0],
+	"camera_rotate_left": [JOY_AXIS_TRIGGER_LEFT, 1.0],
+	"camera_rotate_right": [JOY_AXIS_TRIGGER_RIGHT, 1.0],
+}
+
+
 func test_main_scene_is_the_title_screen() -> void:
 	assert_eq(
 		ProjectSettings.get_setting("application/run/main_scene"), "res://ui/title/title.tscn"
@@ -208,3 +228,30 @@ func test_bag_actions_have_controller_buttons() -> void:
 		assert_true(
 			InputMap.event_is_action(event, action), "%s should be on its button" % action
 		)
+
+
+func test_each_camera_action_is_on_its_keys() -> void:
+	for action: String in EXPECTED_CAMERA_KEYS:
+		assert_true(
+			ProjectSettings.has_setting("input/%s" % action), "%s should be declared" % action
+		)
+		for keycode: Key in EXPECTED_CAMERA_KEYS[action]:
+			var event := InputEventKey.new()
+			event.physical_keycode = keycode
+			event.pressed = true
+			assert_true(InputMap.event_is_action(event, action), "%s should be on its key" % action)
+
+
+func test_each_camera_action_is_on_its_axis() -> void:
+	for action: String in EXPECTED_CAMERA_AXES:
+		var event := InputEventJoypadMotion.new()
+		event.axis = EXPECTED_CAMERA_AXES[action][0]
+		event.axis_value = EXPECTED_CAMERA_AXES[action][1]
+		assert_true(InputMap.event_is_action(event, action), "%s should be on its axis" % action)
+
+
+func test_cursor_stepping_is_left_stick_only() -> void:
+	for action in ["realm_target_left", "realm_target_right",
+			"realm_target_forward", "realm_target_back"]:
+		for event in ProjectSettings.get_setting("input/%s" % action)["events"]:
+			assert_false(event is InputEventKey, "%s should have no key" % action)

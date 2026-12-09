@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://bmj0eaoiii6vn"]
+
+[ext_resource type="Script" path="res://realm/camera/realm_camera.gd" id="1_rig"]
+[ext_resource type="Script" path="res://realm/camera/camera_move.gd" id="2_move"]
+[ext_resource type="Script" path="res://realm/camera/camera_rotate.gd" id="3_rotate"]
+[ext_resource type="Script" path="res://realm/camera/camera_bounds.gd" id="4_bounds"]
+
+[node name="RealmCamera" type="Node3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.069, 0, -0.31)
+script = ExtResource("1_rig")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(0.819152, -0.3687, 0.43944, 0, 0.766044, 0.642788, -0.573576, -0.52654, 0.627507, 5.469, 8, 7.81)
+
+[node name="CameraMove" type="Node" parent="."]
+script = ExtResource("2_move")
+
+[node name="CameraRotate" type="Node" parent="."]
+script = ExtResource("3_rotate")
+
+[node name="CameraBounds" type="Node" parent="."]
+process_priority = 10
+script = ExtResource("4_bounds")
