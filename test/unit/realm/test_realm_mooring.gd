@@ -233,3 +233,12 @@ func test_posts_laid_mid_fade_take_the_fade() -> void:
 	assert_gt(posts.size(), 0)
 	for post in posts:
 		assert_gt(post.transparency, 0.5, "faded in with the ship, not popped in")
+
+
+# The pier is the Mooring's look; its fixture keeps it clear and opens its ring, and draws nothing.
+func test_the_fixture_draws_nothing_on_the_pier() -> void:
+	var realm := await _realm()
+	var fixture := realm.state.mooring_fixture
+	assert_eq((fixture.get_node("Prisms") as PrismStack).prism_count(), 0)
+	realm.cursor.aim_at(Vector2i(6, -4))
+	assert_true(realm.open_ring_under_cursor(), "and still opens its ring")

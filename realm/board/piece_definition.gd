@@ -11,6 +11,11 @@ extends GameData
 
 @export var piece_name: String = ""
 
+## Whether it draws a body on its footprint. False for a piece that only holds ground, like the
+## Shipyard Mooring's fixture: it keeps the pier clear and opens its ring, and the pier is its look.
+## https://github.com/snackpackgames/cosmicparade/issues/285
+@export var draws_body := true
+
 ## The footprint it occupies, the hex it arrives under and the gates on where it may be placed.
 @export var carriable: CarriableSpec
 
