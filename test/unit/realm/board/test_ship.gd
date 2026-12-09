@@ -181,3 +181,13 @@ func test_a_folded_sail_is_dim() -> void:
 	var ship := _ship()
 	for sail_name in [&"SailLeft", &"SailRight"]:
 		assert_almost_eq(_sail_glow(ship, sail_name), 0.0, 0.01, String(sail_name))
+
+
+# A shader's `ALPHA` starts as the instance's fade (`GeometryInstance3D.transparency`); a sail that
+# assigned it outright would stay fully drawn through the whole fade and vanish at the end. No test
+# can read a shader's output, so this reads how the sail shader writes it.
+func test_the_sails_keep_the_fade_they_are_given() -> void:
+	var code := (load("res://realm/board/solar_sail.gdshader") as Shader).code
+	assert_true(code.contains("ALPHA *="), "the sail scales the fade it was given")
+	var assigns := RegEx.create_from_string("ALPHA\\s*=[^=]").search(code)
+	assert_null(assigns, "the sail never overwrites ALPHA")

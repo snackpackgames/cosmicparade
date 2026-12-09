@@ -36,5 +36,6 @@ void fragment() {
 	ALBEDO = mix(film * 0.6, vec3(0.08, 0.07, 0.14), rib * 0.7);
 	ROUGHNESS = 0.3;
 	EMISSION = film * (1.0 - rib * 0.6) * unfurl * glow;
-	ALPHA = mix(membrane_alpha, 1.0, rib);
+	// Scaled, never assigned: `ALPHA` arrives holding the ship's fade.
+	ALPHA *= mix(membrane_alpha, 1.0, rib);
 }
