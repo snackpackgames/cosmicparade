@@ -1,0 +1,69 @@
+extends GutTest
+## The Mooring's ship as a scene: its parts, its bob, its wake and its fade.
+## https://github.com/snackpackgames/cosmicparade/issues/288
+
+const SHIP := preload("res://realm/board/ship.tscn")
+const PARTS: Array[StringName] = [
+	&"Shell", &"Head", &"EyeLeft", &"EyeRight", &"SailLeft", &"SailRight"
+]
+const WAKE_SHADER := "res://realm/board/wake.gdshader"
+
+
+func _ship() -> Ship:
+	var ship: Ship = SHIP.instantiate()
+	add_child_autofree(ship)
+	return ship
+
+
+func _meshes(ship: Ship) -> Array[Node]:
+	return ship.find_children("*", "GeometryInstance3D", true, false)
+
+
+func test_the_ship_finds_every_part() -> void:
+	var ship := _ship()
+	for part_name in PARTS:
+		assert_not_null(ship.part(part_name), "%s is missing" % part_name)
+
+
+# The Mooring poses the ship; the bob is the body's own, so a re-pose never fights it.
+func test_bobbing_moves_only_the_body() -> void:
+	var ship := _ship()
+	ship.position = Vector3(2.0, 0.05, -1.0)
+	var posed := ship.transform
+	var heights: Array[float] = []
+	for i in 20:
+		await get_tree().process_frame
+		assert_lte(absf(ship.body().position.y), Ship.BOB_HEIGHT + 0.001)
+		assert_eq(ship.transform, posed, "the bob never moves the ship off its berth")
+		heights.append(ship.body().position.y)
+	assert_ne(heights.min(), heights.max(), "the body rises and falls")
+
+
+func test_set_shown_hides_every_mesh_and_the_wake() -> void:
+	var ship := _ship()
+	ship.set_shown(0.0)
+	assert_eq(ship.shown(), 0.0)
+	var meshes := _meshes(ship)
+	assert_true(meshes.has(ship.get_node("Wake")), "the wake fades with the ship")
+	for mesh: GeometryInstance3D in meshes:
+		assert_false(mesh.visible, "%s still shows" % mesh.name)
+
+
+func test_set_shown_restores_every_mesh() -> void:
+	var ship := _ship()
+	ship.set_shown(0.0)
+	ship.set_shown(1.0)
+	assert_eq(ship.shown(), 1.0)
+	for mesh: GeometryInstance3D in _meshes(ship):
+		assert_true(mesh.visible, "%s stays hidden" % mesh.name)
+		assert_almost_eq(mesh.transparency, 0.0, 0.001)
+
+
+func test_the_wake_never_collides_or_shadows() -> void:
+	var wake: MeshInstance3D = _ship().get_node("Wake")
+	assert_eq(wake.find_children("*", "CollisionObject3D", true, false).size(), 0)
+	assert_eq(wake.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	var material := wake.material_override as ShaderMaterial
+	assert_not_null(material)
+	if material != null:
+		assert_eq(material.shader.resource_path, WAKE_SHADER)

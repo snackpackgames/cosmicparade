@@ -1,0 +1,29 @@
+[gd_scene format=3 uid="uid://b3ighxub00syh"]
+
+[ext_resource type="Script" path="res://realm/board/ship.gd" id="1_ship"]
+[ext_resource type="PackedScene" uid="uid://t6xdl7kckeg2" path="res://assets/realm/ship/ship.glb" id="2_model"]
+[ext_resource type="Shader" path="res://realm/board/wake.gdshader" id="3_wake"]
+
+[sub_resource type="ShaderMaterial" id="wake_material"]
+render_priority = 0
+shader = ExtResource("3_wake")
+
+[sub_resource type="PlaneMesh" id="wake_mesh"]
+size = Vector2(2.4, 3.2)
+
+[node name="Ship" type="Node3D"]
+script = ExtResource("1_ship")
+
+[node name="Body" type="Node3D" parent="."]
+
+[node name="Model" parent="Body" instance=ExtResource("2_model")]
+
+[node name="Wake" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.005, -0.8)
+cast_shadow = 0
+mesh = SubResource("wake_mesh")
+material_override = SubResource("wake_material")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+
+[editable path="Body/Model"]
