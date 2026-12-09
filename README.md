@@ -21,7 +21,7 @@ made become a bag you play against other gods for influence and loot.
 
 ## Influences
 
-- **Sonic Chao Garden** — entities you raise, gift, and watch wander
+- **Sonic Chao Garden** — spirits you raise, gift, and watch wander
 - **Viva Piñata** — a garden whose arrangement determines who shows up
 - **Pokémon** — collection and bonding
 - **Spelljammer (D&D)** — cosmic sailing ships, floating rock realms
@@ -55,12 +55,12 @@ sprites on a plane.
           │                  shrines (offer fruit)
           │                         │
           │                         ▼
-          │                  entities arrive, wander, bond
+          │                  spirits arrive, wander, bond
           │                         │
           │                         ▼
-          │              Altar: SUMMON entities / FIRE tiles /
+          │              Altar: SUMMON spirits / FIRE tiles /
           │              LUSTRE a tile
-          │                         │   (a bonded entity lustres a tile,
+          │                         │   (a bonded spirit lustres a tile,
           │                         │    lending their effect + presence)
           │                         ▼
           │                  tiles ──► cabinet ──► bags
@@ -77,10 +77,10 @@ sprites on a plane.
           └───────────────────┬──────────────────────────────┘
                               ▼
                     Swell the realm, unlock recipes,
-                    attract stronger entities ──► loop
+                    attract stronger spirits ──► loop
 ```
 
-Progression pressure comes from the top end: stronger entities demand better
+Progression pressure comes from the top end: stronger spirits demand better
 offerings, which demand more specific fused domains, which demand more furniture and
 a bigger realm, which demands more pageant winnings.
 
@@ -100,7 +100,7 @@ pinned here.
 | **Cabinet** | Everything you own: every fired tile, kept as counts per tile, with no capacity (`adr/0026`). |
 | **Bag** | A named loadout that lists tiles from the cabinet, picked before a pageant. Tiles are drawn from a bag during a pageant. |
 | **Domain** | One of six themed influence types: Forest, Grassland, Wetland, Stone, Flame, Gale. Projected as an area. |
-| **Avatar** | The player's chosen look and skybox palette. Purely cosmetic. *Also used in the design for a summoned entity's manifested form — see open questions.* |
+| **Avatar** | The player's chosen look and skybox palette. Purely cosmetic. |
 | **Kit** | A starting loadout, one per domain: typed furniture and designs, fruit, seeds, early reward weighting. Chosen separately from the avatar. |
 | **Domain influence** | The area a furniture piece, shrine, or tile projects its domain over. Always qualified as *domain* influence to keep it distinct from the pageant currency. |
 | **Influence effect** | What projected domain influence makes a hex show — an authored, purely visual effect (a shader or particle effect), read from a lookup table keyed by the domains covering the hex. `adr/0004`'s "fusion look" is an influence effect. |
@@ -108,11 +108,11 @@ pinned here.
 | **Burgeon** | What happens when the *same* domain influence overlaps itself — it intensifies. The counterpart to Meld. |
 | **Swell** | Spending adherents to enlarge your realm and raise its shrine capacity. |
 | **Adherents** | The currency. The audience a pageant wins you, spent on Swell. |
-| **Entity** | A spirit you attract, feed, bond with, summon, and who lustres your tiles. |
+| **Spirit** | A spirit you attract with offerings, befriend with gifts, summon at the Altar, and who lustres your tiles. |
 | **Clay** | A tile's body. Sets its domain (one or two) and, on the bare back face, its intrinsic effect and trigger. |
 | **Glaze** | A tile's mineral coating. Sets the front face's effect and trigger. Carries no domain. Not to be confused with the realm's lid-glaze influence layer, which is purely visual. |
 | **Atmosphere** | Oxidation or reduction: what a firing's fuel produces, and which of a glaze's two variants comes out. |
-| **Lustre** | An ability a bonded entity imparts into a finished tile in a separate lustring at the Altar, drawn from its bond-gated list: an iridescent sheen over the glaze. It carries the entity's presence as well as its effect, and acts only while the glazed face is up. |
+| **Lustre** | An ability a summoned spirit imparts into a finished tile in a separate lustring at the Altar, drawn from its bond-gated list: an iridescent sheen over the glaze. It carries the spirit's presence as well as its effect, and acts only while the glazed face is up. |
 | **Biome** | The interior of any domain-influence region, clipped to the board. An area. |
 | **Feature** | A distinct terrain object — waterfall, arch, geyser — spawning on a domain *boundary* where its conditions are met. An event, not an area. |
 | **Viewer demand** | A structure a pageant's audience rewards (a meld, a chain, a burgeon stack). Domain-agnostic. The source of all points. |
@@ -220,11 +220,11 @@ the influence of **shrines**, which further shapes the outcome of everything don
 here. Selecting it raises an **action ring** of its verbs, with **Carry** among them, so
 opening it and lifting it never collide. Three actions:
 
-- **Summon** — burn offerings to summon the avatar of a lesser entity. It wanders
-  your garden for a set number of parades, then returns.
+- **Summon** — burn a flower arrangement to summon a met spirit for 3 parades; it
+  lustres tiles while it stays (`adr/0029`).
 - **Fire** — load a clay, a glaze and a fuel into the great grail to create a new tile,
   immediately. Shrines reaching the Altar gate which clays can be fired (`adr/0025`).
-- **Lustre** — a bonded entity imparts both an effect and its own presence into a
+- **Lustre** — a bonded spirit imparts both an effect and its own presence into a
   finished tile, consenting to a future summoning in exchange for a place in the
   pageantry (`adr/0025`).
 
@@ -265,7 +265,7 @@ tile influence, and any effects granted by tiles.
 - Tiles are two-faced. **After a tile flips twice** — back to its starting face — it
   is removed from the board and returned to the **bag** in play, unless the tile says
   otherwise.
-- **Player interaction happens through tiles, never through combat.** Entities do not
+- **Player interaction happens through tiles, never through combat.** Spirits do not
   fight each other. Choose a tile to advance your own goal, to create interactions
   with tiles on the board (including opponents'), or to disrupt an opponent's plan.
 - The pageant ends once at least one player's **game end condition** triggers. End
@@ -276,7 +276,7 @@ tile influence, and any effects granted by tiles.
 
 A **blight** is spreading through the cosmic expanse, causing realms to decay. You
 overcome its influence by playing tiles that cast spells and summon friendly
-entities. Summoned entities act as **seeds**, affecting the landscape in
+spirits. Summoned spirits act as **seeds**, affecting the landscape in
 predetermined ways — you are building a mosaic.
 
 The interest is in how lingering effects **fuse and influence each other** to create
@@ -320,14 +320,14 @@ recolouring it.
 
 ### Cosmic Fruits and Seeds
 
-Feeding and offering fruit to entities is how you attract them into your realm
+Feeding and offering fruit to spirits is how you attract them into your realm
 through shrines.
 
 - Fruit-bearing flora **grows from seeds**, provided the realm currently has the
   domain influences that plant requires.
-- More advanced entities are attracted by **combinations** of fruit — a fruit salad.
-  **Cooking** may be the system that turns ingredients into the specific food an
-  entity prefers.
+- A spirit is drawn **per shrine**: the fruit offered picks the pool of spirits, and the
+  influence on the shrine's hex picks within it (`adr/0029`). **Cooking** may later turn
+  ingredients into the specific food a spirit prefers.
 - **Flowers** grow too, on biome ground, and are picked. They are a realm-only material
   and never go into a tile. Their expected role is **divine gifts** that raise bond,
   with **flower arranging** as the way to make a better gift (`adr/0022`).
@@ -343,7 +343,7 @@ tile is **clay + glaze + fuel**, with an optional **lustre** (`adr/0022`):
   waterfall, for example) and sets the tile's effect.
 - **Fuel** is consumed. It sets the kiln's atmosphere, oxidation or reduction, which
   decides which of the glaze's two variants comes out. It never makes a tile stronger.
-- **Lustre** is a bonded entity's ability, imparted in a separate lustring at the Altar
+- **Lustre** is a bonded spirit's ability, imparted in a separate lustring at the Altar
   as a sheen over the glaze. A tile carries at most one, permanently (`adr/0025`).
 
 Firing is **deterministic and immediate**: one clay, glaze and fuel make one tile and are
@@ -356,12 +356,18 @@ has its own effect and its own flip trigger: the glaze's on the front, the clay'
 back. Lustre acts only while the front is up, and only a lustre can keep a tile on the
 board after its second flip.
 
-### Entities and Bonds
+### Spirits and Bonds
 
-You can see your entity friends roaming the garden and interact with them. **Divine
-gifts** grow their power and your bond with them, unlocking new abilities and
-attracting new entity friends who see the effort and want to contribute to your
-growing cosmic influence.
+You can see your spirit friends roaming the garden and interact with them. **Divine
+gifts** grow your bond with each spirit, unlocking new abilities and attracting new
+spirit friends who see the effort and want to contribute to your growing cosmic
+influence.
+
+A spirit is unmet, visiting, summoned or away (`adr/0029`). A visitor stays while its
+shrine still holds its fruit, and leaves a parting seed when it goes. While it is
+present it lends a **boon** of ordinary influence. Bond is per spirit, rises by gifts
+(one a parade, tastes discovered by giving), and a summoned spirit lustres tiles, at
+most its bond tier per parade (`adr/0031`).
 
 ## First-Pass Scope
 
@@ -409,18 +415,18 @@ Decided; the document above reflects them. These are ADR candidates.
   and consuming (largest authored subset first, ties on file order), a one-domain
   entry is the fallback, and depth amplifies an effect rather than selecting one
   (`adr/0004`, `adr/0017`).
-- **A lustre comes from a bond-gated ability list per entity.** Each entity owns a
+- **A lustre comes from a bond-gated ability list per spirit.** Each spirit owns a
   tiered list of lustres; giving gifts raises bond and unlocks the higher tiers, and
   the player chooses which unlocked lustre to apply when firing (`adr/0007`, renamed by
   `adr/0022`). This follows the
   design's own line that gifts "grow their power and your bond, unlocking new
-  abilities" — plural and bond-tied — and it keeps entities characterful individuals
+  abilities" — plural and bond-tied — and it keeps spirits characterful individuals
   rather than interchangeable reagents, which the pet-raising pillar needs. The cost
-  is content: an ability list per entity.
+  is content: an ability list per spirit.
 - **Tiles are assembled from slots, not from a recipe list.** A tile *is* its
   components: **clay** sets the domain, a mineral **glaze** sets the effect, **fuel**
   sets the atmosphere that picks the glaze's variant, and an optional **lustre** adds
-  the bonded entity's ability and presence. There is no authored recipe table, and a
+  the bonded spirit's ability and presence. There is no authored recipe table, and a
   tile's parts are readable as its rules. Progression unlocks **new clays and glazes**,
   not recipes — so the word
   *recipe* should be retired from the design, since nothing looks one up. Discovery
@@ -443,7 +449,7 @@ Decided; the document above reflects them. These are ADR candidates.
   clay's intrinsic one on the back. So the face that is showing always states what it
   does and what flips it. A lustre acts only while the front is up and never changes a
   trigger. Only a lustre can keep a tile on the board after its second flip, letting it
-  manifest its entity as a zone of influence, and it is never spent doing so. The tile
+  manifest its spirit as a zone of influence, and it is never spent doing so. The tile
   counts as its clay's domain on both faces (`adr/0023`).
 - **Furniture: pageants teach, the realm builds.** Pageant rewards drop *designs* for
   new furniture; the pieces themselves are built from realm materials — wood from the
@@ -463,14 +469,14 @@ Decided; the document above reflects them. These are ADR candidates.
   gives the waterfall its edge and its fall, and keeps blocking geometry out of zone
   interiors so a decorated garden stays walkable. Per-feature spawn conditions are
   authoring work still to be done.
-- **The parade is the only unit of time.** Offerings last a number of parades, entity
+- **The parade is the only unit of time.** Offerings last a number of parades, spirit
   visits last a number of parades, plants grow over parades. **Nothing advances while
   the player is in their realm** — decorating, rearranging, replanting and watching
   your friends are all free, and the clock ticks only when you choose to sail out.
   This protects the activity the game is built to encourage: a realm you want to hang
   around in cannot also punish you for hanging around. *Day* is retired as a unit.
   Note that this removes idle **decay**, not idle **motion** — the shifting skybox and
-  roaming entities animate continuously as cosmetic life, decoupled from the clock.
+  roaming spirits animate continuously as cosmetic life, decoupled from the clock.
 - **The blight is a spreading board condition, not an opponent.** A solo parade ground
   starts blighted and the rot creeps outward each round by a fixed rule; your tiles
   cleanse and claim it back. **No AI opponent is written** — which matters, because an
@@ -563,18 +569,6 @@ The sketch: colours, with fused domains mixing into new colours, plus swirling e
 also covers how influence reads on terrain that has height and may occlude itself.
 The realm half is answered by `adr/0021`; the parade-tile half stays open.
 
-**Lustre economy.** The ability list is settled; its supply is not. How many tiles can
-an entity lustre per summoned visit? Does lustring spend the visit, or can one entity
-lustre several tiles before returning? How long is
-the bond ladder, and how many lustres sit on it? These decide whether a lustred tile is
-commonplace or precious, and the whole firing economy keys off that.
-
-**"Avatar" is overloaded.** It now formally means the player's cosmetic look, but the
-Summon action also describes burning offerings to call "the **avatar** of a lesser
-entity" — its manifested form. Two different things in one word, in a project where
-both appear in the same save file. One of them needs a different name; *vessel*,
-*aspect*, *effigy* or *shade* all fit the entity side.
-
 **What ends a solo pageant?** Multiplayer ends when a drafted secret objective
 triggers. Solo has no equivalent: options are a cleansing threshold (restore X% of the
 board), a round limit, an objective draft of its own, or the blight being fully pushed
@@ -601,7 +595,7 @@ mechanics **do** fire there, and a tile that forces one has something to do.
 
 Lustring then largely settles the rest. Bond-gated lustres can include effects like
 *meld without adjacency* — forcing a meld becomes something a player **earns by
-bonding with an entity**, which is a better home for it than a tile everyone starts
+bonding with a spirit**, which is a better home for it than a tile everyone starts
 with. That points at retiring the Meld starting tile rather than defining it.
 
 ## Related Docs
@@ -623,7 +617,7 @@ with. That points at retiring the Meld starting tile rather than defining it.
   | 0004 | Fusion looks are authored, not computed |
   | 0005 | Six domains |
   | 0006 | Tiles are assembled from slots, not from recipes |
-  | 0007 | Glazes come from bond-gated per-entity ability lists (renamed lustre by 0022) |
+  | 0007 | Glazes come from bond-gated per-spirit ability lists (renamed lustre by 0022) |
   | 0008 | Biomes fill interiors; features spawn on boundaries |
   | 0009 | The parade is the only unit of time |
   | 0010 | The blight is a board condition, not an AI opponent |
@@ -641,5 +635,9 @@ with. That points at retiring the Meld starting tile rather than defining it.
   | 0025 | Firing and lustring are two actions at the Altar |
   | 0026 | The cabinet holds tiles, and bags are loadouts |
   | 0027 | The Mooring is the one wing a rule knows |
+  | 0028 | Spirit replaces Entity |
+  | 0029 | Spirits are drawn by fruit and called by Summon |
+  | 0030 | A parade passing is one ordered call |
+  | 0031 | Bond is per spirit and lustres come from a summon |
 - `documentation/plans/` — implementation plans for features in progress.
 - `notes/` — working material. Not authoritative.

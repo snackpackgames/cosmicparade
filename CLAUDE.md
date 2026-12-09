@@ -13,11 +13,11 @@ played against other gods.
 
 **Core loop:** arrange furniture → furniture projects domain influence → overlapping
 influence melds or burgeons into fused biomes and terrain → grow fruit and flowers →
-offer fruit at shrines → entities arrive, wander and bond → at the Altar, summon
-entities, fire tiles and lustre them → tiles fill the cabinet and bags → parade out to play a
+offer fruit at shrines → spirits arrive, wander and bond → at the Altar, summon
+spirits, fire tiles and lustre them → tiles fill the cabinet and bags → parade out to play a
 pageant → win adherents and materials → Swell the realm, unlock new clays and glazes,
-attract stronger entities. Progression pressure comes from the top end: stronger
-entities want better offerings, which want more specific fused domains, which want more
+attract stronger spirits. Progression pressure comes from the top end: stronger
+spirits want better offerings, which want more specific fused domains, which want more
 furniture and a bigger realm.
 
 **Art direction:** pixel art styled to look like laid mosaic tile — a higher pixel
@@ -100,7 +100,7 @@ See `CONTRIBUTING.md → AI Tooling` for full setup including optional Godot MCP
 ## Architecture
 
 The layout follows one vocabulary: the `area:` labels (`realm`, `parade`, `tiles`,
-`entities`, `terrain`, `scoring`, `save`, `ui`, `audio`, `multiplayer`). A **system
+`spirits`, `terrain`, `scoring`, `save`, `ui`, `audio`, `multiplayer`). A **system
 directory** is named after a label and holds gameplay code; the same name runs across
 `test/unit/<name>/`, `data/<name>/` and `assets/<name>/`. **Structural directories** are
 a closed list — adding one is a documented decision, not a PR-time judgement call.
@@ -125,6 +125,7 @@ Screens live under `ui/` (`ui/title/`, `ui/character_creation/`); `realm/realm.t
 Board code lives in `realm/board/` and influence code in `realm/influence/`; the carry verb is shared in `common/carry/` (`adr/0020`).
 Tile data and rules live in `tiles/`; it reads realm types and realm reads tiles only from the scene layer.
 Terrain code lives in `terrain/`; it reads realm types and realm never reads terrain (`adr/0021`).
+Spirit code lives in `spirits/`; it reads realm and tile types, and realm reads spirits only from the scene layer (`adr/0028`).
 
 The realm board is a `Core` node plus one `Wing` node per placed wing; a hex space's position is
 measured from a frame its parent supplies (`Vector2i.ZERO` for the core, the anchor for a wing), while
@@ -178,7 +179,7 @@ unclaimed.
 | 3 | `fixture` | realm | Shrines and the Altar | `realm_space`, `fixture` |
 | 9 | `biome_ground` | terrain | An interior hex's own `HexSpace` body, beside `realm_space` (`adr/0021`) | — (passive target) |
 | 10 | `terrain_feature` | terrain | Each feature scene's `StaticBody3D` (authored shape) (`adr/0021`) | — (passive target) |
-| 17 | `entity` | entities | Roaming entity avatars | `biome_ground`, `terrain_feature` |
+| 17 | `spirit` | spirits | Roaming spirits | `biome_ground`, `terrain_feature` |
 | 25 | `parade_space` | parade | Each space of a parade ground | — (passive target) |
 | 26 | `tile` | tiles | Tiles placed on a parade ground (`adr/0002`) | `parade_space` |
 
@@ -194,7 +195,7 @@ coordinates per domain — grid data, not `Area3D` volumes — because `adr/0008
 overlap interior and boundary as set and adjacency operations. Do not fill the gap with
 an ad-hoc bit; the "many simultaneous overlaps" constraint applies to the grid data
 structure, not to physics. Pointer and camera picking also get no bit: build the query's
-`collision_mask` per context (realm: `realm_space | furniture | fixture | entity`;
+`collision_mask` per context (realm: `realm_space | furniture | fixture | spirit`;
 parade ground: `parade_space | tile`).
 
 Godot gives 3D physics its own 32 layers, independent of the 2D set. `Area3D`,
