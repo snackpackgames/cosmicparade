@@ -7,6 +7,7 @@ directly: each source is opened and edited by a person, and a script turns it in
 |---|---|---|
 | `cobble.ptex` | `cobble_{albedo,normal,orm,emission}.png` | `scripts/bake-materials.sh` |
 | `ground.ptex` | `ground_{albedo,normal,orm}.png` | `scripts/bake-materials.sh` |
+| `planks.ptex` | `planks_{albedo,normal,orm}.png` (the Mooring pier's deck) | `scripts/bake-materials.sh` |
 | `hex_prism_source.tscn` | `hex_lid.res`, `hex_riser.res` | `scripts/bake-meshes.sh` |
 
 ## `hex_prism_source.tscn`

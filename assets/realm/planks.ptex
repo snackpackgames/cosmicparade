@@ -1,0 +1,436 @@
+{
+ "connections": [
+  {
+   "from": "planks",
+   "from_port": 1,
+   "to": "wood_tint",
+   "to_port": 0
+  },
+  {
+   "from": "gap_tint",
+   "from_port": 0,
+   "to": "albedo",
+   "to_port": 0
+  },
+  {
+   "from": "wood_tint",
+   "from_port": 0,
+   "to": "albedo",
+   "to_port": 1
+  },
+  {
+   "from": "planks",
+   "from_port": 0,
+   "to": "albedo",
+   "to_port": 2
+  },
+  {
+   "from": "albedo",
+   "from_port": 0,
+   "to": "Material",
+   "to_port": 0
+  },
+  {
+   "from": "planks",
+   "from_port": 0,
+   "to": "Material",
+   "to_port": 1
+  },
+  {
+   "from": "planks",
+   "from_port": 4,
+   "to": "Material",
+   "to_port": 2
+  },
+  {
+   "from": "planks",
+   "from_port": 2,
+   "to": "normal_map_0",
+   "to_port": 0
+  },
+  {
+   "from": "normal_map_0",
+   "from_port": 0,
+   "to": "Material",
+   "to_port": 4
+  },
+  {
+   "from": "planks",
+   "from_port": 3,
+   "to": "Material",
+   "to_port": 5
+  },
+  {
+   "from": "planks",
+   "from_port": 2,
+   "to": "Material",
+   "to_port": 6
+  }
+ ],
+ "label": "Graph",
+ "name": "planks",
+ "node_position": {
+  "x": 0,
+  "y": 0
+ },
+ "nodes": [
+  {
+   "name": "planks",
+   "node_position": {
+    "x": -760,
+    "y": 0
+   },
+   "parameters": {
+    "ao_strength": 0.45,
+    "boards": 8,
+    "gap": 0.05,
+    "joint": 0.012,
+    "lengths": 2,
+    "roughness": 0.86,
+    "tones": 5
+   },
+   "seed_int": 11,
+   "shader_model": {
+    "code": [
+     "// Which board, and where across it. Boards run along V.",
+     "float $(name_uv)_board = floor($uv.x * $boards);",
+     "float $(name_uv)_across = fract($uv.x * $boards);",
+     "// Each board is cut into $lengths lengths per tile, shifted by its own draw so the end",
+     "// joints stagger between neighbours rather than lining up across the deck.",
+     "float $(name_uv)_along_raw = $uv.y * $lengths + mmp_hash(vec2($(name_uv)_board, $seed));",
+     "float $(name_uv)_length = mod(floor($(name_uv)_along_raw), $lengths);",
+     "float $(name_uv)_along = fract($(name_uv)_along_raw);",
+     "vec2 $(name_uv)_plank = vec2($(name_uv)_board, $(name_uv)_length);",
+     "float $(name_uv)_side_gap = step($(name_uv)_across, $gap) + step(1.0 - $gap, $(name_uv)_across);",
+     "float $(name_uv)_end_gap = step($(name_uv)_along, $joint);",
+     "float $(name_uv)_mask = min(1.0, $(name_uv)_side_gap + $(name_uv)_end_gap);",
+     "",
+     "// Grain: fine across the board, long along it, drawn per plank so neighbours differ.",
+     "float $(name_uv)_grain = 0.6 * mmp_noise($uv + vec2(0.0, mmp_hash($(name_uv)_plank + 3.0)),",
+     "\t\tvec2($boards * 8.0, 3.0), $seed + 5.0)",
+     "\t\t+ 0.4 * mmp_noise($uv, vec2($boards * 16.0, 6.0), $seed + 9.0);",
+     "float $(name_uv)_draw = mmp_hash($(name_uv)_plank + $seed + 7.0);",
+     "// The tessera rule: one scalar per tile of wood, quantized before the palette reads it.",
+     "float $(name_uv)_tone = floor(clamp(0.7 * $(name_uv)_draw + 0.3 * $(name_uv)_grain, 0.0, 0.999)",
+     "\t\t* $tones) / $tones;",
+     "",
+     "// Height: each board sits a touch proud or sunk, rounded at its edges, with grain relief.",
+     "float $(name_uv)_edge = min($(name_uv)_across, 1.0 - $(name_uv)_across);",
+     "float $(name_uv)_round = smoothstep($gap, $gap + 0.12, $(name_uv)_edge)",
+     "\t\t* smoothstep($joint, $joint + 0.04, $(name_uv)_along);",
+     "float $(name_uv)_height = (1.0 - $(name_uv)_mask) * (0.55 + ($(name_uv)_draw - 0.5) * 0.06",
+     "\t\t+ ($(name_uv)_grain - 0.5) * 0.04) * (0.7 + 0.3 * $(name_uv)_round);",
+     "float $(name_uv)_occlusion = mix(1.0 - $ao_strength * (1.0 - $(name_uv)_round), 0.35,",
+     "\t\t$(name_uv)_mask);",
+     "float $(name_uv)_roughness = $roughness + ($(name_uv)_grain - 0.5) * 0.1;"
+    ],
+    "global": [
+     "// Plank structure for the Mooring pier's deck: long boards running along V, eight across U,",
+     "// with staggered end joints, gaps between them, and grain streaked along each board. Written",
+     "// out because the stock library's bricks cannot stagger per column and seam on both axes at",
+     "// once. Everything a person would want to recolour lives in the gradient downstream.",
+     "float mmp_hash(vec2 cell) {",
+     "\treturn fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);",
+     "}",
+     "",
+     "// Tileable value noise with its own period on each axis, so grain can streak along a board.",
+     "float mmp_noise(vec2 uv, vec2 wrap, float seed) {",
+     "\tvec2 p = uv * wrap;",
+     "\tvec2 cell = floor(p);",
+     "\tvec2 f = fract(p);",
+     "\tf = f * f * (3.0 - 2.0 * f);",
+     "\tfloat a = mmp_hash(mod(cell, wrap) + seed);",
+     "\tfloat b = mmp_hash(mod(cell + vec2(1.0, 0.0), wrap) + seed);",
+     "\tfloat c = mmp_hash(mod(cell + vec2(0.0, 1.0), wrap) + seed);",
+     "\tfloat d = mmp_hash(mod(cell + vec2(1.0, 1.0), wrap) + seed);",
+     "\treturn mix(mix(a, b, f.x), mix(c, d, f.x), f.y);",
+     "}"
+    ],
+    "inputs": [],
+    "instance": "",
+    "longdesc": "Plank structure for the Mooring pier's deck.",
+    "name": "Planks",
+    "outputs": [
+     {
+      "f": "$(name_uv)_mask",
+      "longdesc": "Gap mask: 1 between boards. Rides in the ORM map's metallic channel.",
+      "shortdesc": "Gap mask: 1 between boards. Rides in the ORM map's metallic channel.",
+      "type": "f"
+     },
+     {
+      "f": "$(name_uv)_tone",
+      "longdesc": "Which wood tone a plank tessera is, quantized",
+      "shortdesc": "Which wood tone a plank tessera is, quantized",
+      "type": "f"
+     },
+     {
+      "f": "$(name_uv)_height",
+      "longdesc": "Height",
+      "shortdesc": "Height",
+      "type": "f"
+     },
+     {
+      "f": "$(name_uv)_occlusion",
+      "longdesc": "Occlusion",
+      "shortdesc": "Occlusion",
+      "type": "f"
+     },
+     {
+      "f": "$(name_uv)_roughness",
+      "longdesc": "Roughness",
+      "shortdesc": "Roughness",
+      "type": "f"
+     }
+    ],
+    "parameters": [
+     {
+      "control": "None",
+      "default": 8,
+      "label": "Boards across the tile, which spans four world units",
+      "longdesc": "Boards across the tile, which spans four world units",
+      "max": 32,
+      "min": 2,
+      "name": "boards",
+      "shortdesc": "Boards across the tile, which spans four world units",
+      "step": 1,
+      "type": "float"
+     },
+     {
+      "control": "None",
+      "default": 2,
+      "label": "Lengths each board is cut into per tile",
+      "longdesc": "Lengths each board is cut into per tile",
+      "max": 8,
+      "min": 1,
+      "name": "lengths",
+      "shortdesc": "Lengths each board is cut into per tile",
+      "step": 1,
+      "type": "float"
+     },
+     {
+      "control": "None",
+      "default": 0.05,
+      "label": "Gap between boards, as a share of a board's width",
+      "longdesc": "Gap between boards, as a share of a board's width",
+      "max": 0.3,
+      "min": 0.0,
+      "name": "gap",
+      "shortdesc": "Gap between boards, as a share of a board's width",
+      "step": 0.005,
+      "type": "float"
+     },
+     {
+      "control": "None",
+      "default": 0.012,
+      "label": "End-joint gap, as a share of a length",
+      "longdesc": "End-joint gap, as a share of a length",
+      "max": 0.2,
+      "min": 0.0,
+      "name": "joint",
+      "shortdesc": "End-joint gap, as a share of a length",
+      "step": 0.002,
+      "type": "float"
+     },
+     {
+      "control": "None",
+      "default": 5,
+      "label": "How many wood tones the palette is read at",
+      "longdesc": "How many wood tones the palette is read at",
+      "max": 12,
+      "min": 2,
+      "name": "tones",
+      "shortdesc": "How many wood tones the palette is read at",
+      "step": 1,
+      "type": "float"
+     },
+     {
+      "control": "None",
+      "default": 0.45,
+      "label": "How dark a board's rounded edge gets",
+      "longdesc": "How dark a board's rounded edge gets",
+      "max": 1,
+      "min": 0,
+      "name": "ao_strength",
+      "shortdesc": "How dark a board's rounded edge gets",
+      "step": 0.01,
+      "type": "float"
+     },
+     {
+      "control": "None",
+      "default": 0.86,
+      "label": "Wood roughness",
+      "longdesc": "Wood roughness",
+      "max": 1,
+      "min": 0,
+      "name": "roughness",
+      "shortdesc": "Wood roughness",
+      "step": 0.01,
+      "type": "float"
+     }
+    ],
+    "shortdesc": "Planks"
+   },
+   "type": "shader"
+  },
+  {
+   "name": "wood_tint",
+   "node_position": {
+    "x": -460,
+    "y": -200
+   },
+   "parameters": {
+    "gradient": {
+     "interpolation": 1,
+     "points": [
+      {
+       "a": 1,
+       "b": 0.27,
+       "g": 0.28,
+       "pos": 0.0,
+       "r": 0.33
+      },
+      {
+       "a": 1,
+       "b": 0.27,
+       "g": 0.28,
+       "pos": 0.19990000000000002,
+       "r": 0.33
+      },
+      {
+       "a": 1,
+       "b": 0.31,
+       "g": 0.34,
+       "pos": 0.2,
+       "r": 0.4
+      },
+      {
+       "a": 1,
+       "b": 0.31,
+       "g": 0.34,
+       "pos": 0.39990000000000003,
+       "r": 0.4
+      },
+      {
+       "a": 1,
+       "b": 0.35,
+       "g": 0.39,
+       "pos": 0.4,
+       "r": 0.46
+      },
+      {
+       "a": 1,
+       "b": 0.35,
+       "g": 0.39,
+       "pos": 0.5999,
+       "r": 0.46
+      },
+      {
+       "a": 1,
+       "b": 0.37,
+       "g": 0.35,
+       "pos": 0.6,
+       "r": 0.38
+      },
+      {
+       "a": 1,
+       "b": 0.37,
+       "g": 0.35,
+       "pos": 0.7999,
+       "r": 0.38
+      },
+      {
+       "a": 1,
+       "b": 0.4,
+       "g": 0.45,
+       "pos": 0.8,
+       "r": 0.52
+      },
+      {
+       "a": 1,
+       "b": 0.4,
+       "g": 0.45,
+       "pos": 0.9999,
+       "r": 0.52
+      }
+     ],
+     "type": "Gradient"
+    }
+   },
+   "type": "colorize"
+  },
+  {
+   "name": "gap_tint",
+   "node_position": {
+    "x": -460,
+    "y": -340
+   },
+   "parameters": {
+    "color": {
+     "a": 1.0,
+     "b": 0.105,
+     "g": 0.045,
+     "r": 0.055,
+     "type": "Color"
+    }
+   },
+   "type": "uniform"
+  },
+  {
+   "name": "albedo",
+   "node_position": {
+    "x": -220,
+    "y": -260
+   },
+   "parameters": {
+    "amount": 1,
+    "blend_type": 0
+   },
+   "type": "blend"
+  },
+  {
+   "name": "normal_map_0",
+   "node_position": {
+    "x": -460,
+    "y": 200
+   },
+   "parameters": {
+    "amount": 0.35,
+    "param0": 11,
+    "param1": 0.99,
+    "param2": 0,
+    "param3": 0,
+    "param4": 1,
+    "size": 11
+   },
+   "type": "normal_map"
+  },
+  {
+   "name": "Material",
+   "node_position": {
+    "x": 220,
+    "y": 0
+   },
+   "parameters": {
+    "albedo_color": {
+     "a": 1.0,
+     "b": 1,
+     "g": 1,
+     "r": 1,
+     "type": "Color"
+    },
+    "ao_light_affect": 1,
+    "depth_scale": 0.5,
+    "emission_energy": 1.0,
+    "metallic": 1,
+    "normal_scale": 1,
+    "resolution": 1,
+    "roughness": 1,
+    "size": 11,
+    "subsurf_scatter_strength": 0
+   },
+   "type": "material"
+  }
+ ],
+ "parameters": {},
+ "type": "graph"
+}
