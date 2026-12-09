@@ -10,6 +10,9 @@ extends Node3D
 const SHIP_BERTH := Vector2i(1, 1)
 ## The ship's waterline above the board's surface, where its wake lies.
 const SHIP_HEIGHT := 0.05
+## How much larger than the model's authored size the ship is moored. Scaling the whole scene keeps
+## hull, sails, wake and bob in proportion, and leaves the `.blend` at its own size.
+const SHIP_SCALE := 2.0
 ## How long the ship takes to fade out when its pier is lifted, and back in when it is set down.
 ## The posts and their puddles fade with it.
 const SHIP_FADE_SECONDS := 0.3
@@ -54,6 +57,7 @@ func configure(placed: PlacedWing) -> void:
 	)
 	var along := HexCoordinates.center_of(HexCoordinates.rotate(Vector2i(0, 1), placed.steps))
 	moored.rotation = Vector3(0.0, atan2(along.x, along.z), 0.0)
+	moored.scale = Vector3.ONE * SHIP_SCALE
 
 
 ## The ship moored at the berth.

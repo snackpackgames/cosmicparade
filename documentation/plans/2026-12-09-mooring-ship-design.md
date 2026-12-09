@@ -176,6 +176,9 @@ The maintainer picked **B**.
 - **Materials:** all are Godot shaders, not Blender materials, so the tessera look matches the
   board and nothing depends on the glTF material import.
 - **Size:** about 1.7 × 1.2, within one hex at the berth, the same footprint as today's box.
+- **Size, revised by the maintainer after the first pass:** the Mooring moors the ship at twice the
+  model's authored size (`Mooring.SHIP_SCALE = 2.0`), hull, sails and wake together. The `.blend` keeps
+  its own size.
 - **Branch:** a new issue for the ship, and a `feature/288-mooring-ship` branch stacked on
   PR #286, which owns the Mooring's fade and posts. It is retargeted to `main` once #286 merges.
 - **Blender import:** the `.blend` lives in a `.gdignore`d `source/` folder, rather than turning

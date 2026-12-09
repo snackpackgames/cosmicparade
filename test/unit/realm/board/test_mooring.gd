@@ -69,6 +69,15 @@ func test_the_berth_holds_a_ship() -> void:
 	assert_true(board.mooring_node().ship() is Ship)
 
 
+# Moored at twice the model's authored size, hull, sails and wake together.
+func test_the_ship_is_moored_at_double_size() -> void:
+	var board := _board()
+	board.set_layout(CORE, [] as Array[PlacedWing], null, _pier())
+	var ship := board.mooring_node().ship()
+	assert_almost_eq(ship.scale, Vector3.ONE * 2.0, Vector3.ONE * 0.001)
+	assert_eq(Mooring.SHIP_SCALE, 2.0)
+
+
 # The ship's own forward is +Z, so at every turn of the pier it heads out along the stem.
 func test_the_ship_faces_along_the_stem() -> void:
 	for steps in 6:
