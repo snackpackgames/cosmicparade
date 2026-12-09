@@ -96,7 +96,7 @@ func test_an_invalid_travelling_bag_can_still_be_unmarked() -> void:
 func test_choosing_bags_on_the_ring_opens_the_screen() -> void:
 	var realm: Realm = add_child_autofree(REALM_SCENE.instantiate())
 	await wait_frames(1)
-	realm.cursor.aim_at(Vector2i(4, 2))
+	realm.cursor.aim_at(Vector2i(2, -6))
 	realm.open_ring_under_cursor()
 	realm.action_ring.chosen.emit(&"bags")
 	assert_true(realm.cabinet_screen.is_open())

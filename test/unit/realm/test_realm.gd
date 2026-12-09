@@ -297,7 +297,7 @@ func test_a_piece_straddling_a_relocated_wing_is_announced_as_returned() -> void
 	watch_signals(realm)
 	realm.cursor.aim_at(Vector2i(-7, 1))
 	realm.lift_wing_under_cursor()
-	realm.carry.aim(Vector2i(-1, -6))
+	realm.carry.aim(Vector2i(1, 6))
 	assert_true(realm.carry.place())
 	await wait_frames(1)
 	assert_signal_emitted(realm, "piece_returned")

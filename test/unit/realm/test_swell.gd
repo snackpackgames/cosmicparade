@@ -192,5 +192,5 @@ func test_a_ring_swell_carries_the_fixture_with_the_pier() -> void:
 		load("res://data/realm/mooring/mooring_fixture.tres")
 	))
 	assert_false(swell.take_ring().is_empty())
-	assert_eq(state.occupant_at(Vector2i(3, 2)), fixture)
-	assert_null(state.occupant_at(Vector2i(2, 2)))
+	assert_eq(state.occupant_at(Vector2i(2, -5)), fixture)
+	assert_null(state.occupant_at(Vector2i(2, -4)))

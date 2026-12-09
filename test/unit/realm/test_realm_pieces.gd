@@ -129,7 +129,7 @@ func test_a_straddler_is_announced_with_its_definition_and_freed() -> void:
 	watch_signals(realm)
 	realm.cursor.aim_at(Vector2i(-7, 1))
 	realm.lift_wing_under_cursor()
-	realm.carry.aim(Vector2i(-1, -6))
+	realm.carry.aim(Vector2i(1, 6))
 	assert_true(realm.carry.place())
 	await wait_process_frames(1)
 	assert_signal_emitted_with_parameters(realm, "piece_returned", [_bench()])

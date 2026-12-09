@@ -312,7 +312,7 @@ func test_a_relocated_wing_is_the_same_node_at_its_new_anchor() -> void:
 	assert_not_null(node, "the wing should be drawn as a node")
 	realm.cursor.aim_at(Vector2i(-7, 1))
 	realm.lift_wing_under_cursor()
-	realm.carry.aim(Vector2i(-1, -6))
+	realm.carry.aim(Vector2i(1, 6))
 	assert_true(realm.carry.place(), "the move should be allowed")
 	await wait_frames(1)
 	assert_eq(realm.board.wing_node(placed), node, "the wing came back as the same node")
