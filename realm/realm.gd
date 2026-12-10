@@ -97,6 +97,7 @@ var kiln := Kiln.new(TILE_ROSTER, stock, cabinet)
 var fruit_stock := FruitStock.starting(FRUITS, SPIRIT_RULES.starting_fruit)
 var spirit_stock := SpiritStock.starting(SPIRIT_ROSTER, SPIRIT_RULES)
 var circle := SpiritCircle.new(SPIRIT_ROSTER, SPIRIT_RULES, spirit_stock)
+var spirit_ground: SpiritGround
 
 # Every coordinate the preview has touched since the carry began, so ending it puts back
 # exactly what it disturbed.
@@ -128,6 +129,7 @@ var _offer_piece: BoardPiece
 @onready var cursor: HexCursor = $HexCursor
 @onready var carry: Carry = $Carry
 @onready var pieces: Node3D = %Pieces
+@onready var spirit_layer: SpiritLayer = %Spirits
 @onready var camera_rig: RealmCamera = $RealmCamera
 @onready var camera: Camera3D = camera_rig.camera()
 @onready var requirements: RequirementList = %RequirementList
@@ -142,6 +144,7 @@ var _offer_piece: BoardPiece
 
 
 func _ready() -> void:
+	spirit_ground = SpiritGround.new(board, state)
 	readout.visible = OS.is_debug_build()
 	meld.visible = OS.is_debug_build()
 	pieces.add_child(state.place_altar(ALTAR))
@@ -416,6 +419,7 @@ func pass_parade() -> void:
 	circle.judge(state.vessel_placements(), state.zones())
 	state.count_down_offerings()
 	refresh_boons()
+	spirit_layer.sync(circle, spirit_ground, state.altar_hexes())
 	parade_passed.emit()
 
 
