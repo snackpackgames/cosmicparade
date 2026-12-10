@@ -298,3 +298,74 @@ func test_progress_toward_the_next_tier() -> void:
 	record.bond = 300
 	assert_true(_circle.is_at_top_tier(record))
 	assert_eq(_circle.progress_of(record), 1.0)
+
+
+# Lustring belongs to a summoned spirit, up to its tier per parade.
+# https://github.com/snackpackgames/cosmicparade/issues/278
+func _lustre(lustre_name: String) -> Lustre:
+	for list in _roster.lustre_lists:
+		for candidate in list.lustres:
+			if candidate.lustre_name == lustre_name:
+				return candidate
+	return null
+
+
+func _kiln_with_a_tile() -> Array:
+	var tile_roster: TileRoster = load(TileRoster.PLACEHOLDER_PATH)
+	var cabinet := Cabinet.new(load(BagRules.DEFAULT_PATH))
+	var kiln := Kiln.new(tile_roster, MaterialStock.starting(tile_roster), cabinet)
+	var tile := Tile.create(tile_roster.clays[0], tile_roster.glazes[0], Atmosphere.Kind.OXIDATION)
+	cabinet.add(tile, 3)
+	return [kiln, tile]
+
+
+func _summoned_warden() -> SpiritRecord:
+	_warden_met_and_away()
+	var warden := _warden()
+	_circle.summon(warden)
+	return warden
+
+
+func test_lustre_refusals() -> void:
+	var warden := _warden()
+	assert_eq(_circle.lustre_refusal(warden, _lustre("Sap glow")), "Only a summoned spirit lustres")
+	_summoned_warden()
+	assert_eq(_circle.lustre_refusal(warden, _lustre("Sap glow")), "")
+	assert_eq(
+		_circle.lustre_refusal(warden, _lustre("Ember glow")),
+		"Only a summoned spirit lustres",
+		"another spirit's lustre"
+	)
+	assert_eq(_circle.lustre_refusal(warden, _lustre("Deep roots")), "Needs bond tier II")
+	warden.lustres_used = 1
+	assert_eq(_circle.lustre_refusal(warden, _lustre("Sap glow")), "No lustres left this parade")
+
+
+func test_lustring_spends_one_of_the_parade() -> void:
+	var warden := _summoned_warden()
+	var made := _kiln_with_a_tile()
+	var kiln: Kiln = made[0]
+	var tile: Tile = made[1]
+	var lustred := _circle.lustre(warden, kiln, tile, _lustre("Sap glow"))
+	assert_not_null(lustred)
+	assert_eq(lustred.lustre, _lustre("Sap glow"))
+	assert_eq(warden.lustres_used, 1)
+	assert_null(_circle.lustre(warden, kiln, tile, _lustre("Sap glow")), "spent")
+	assert_eq(kiln.cabinet.count(tile), 2)
+
+
+func test_a_refused_kiln_spends_nothing() -> void:
+	var warden := _summoned_warden()
+	var made := _kiln_with_a_tile()
+	var kiln: Kiln = made[0]
+	var tile: Tile = made[1]
+	var lustred := tile.with_lustre(_lustre("Sap glow"))
+	assert_null(_circle.lustre(warden, kiln, lustred, _lustre("Sap glow")))
+	assert_eq(warden.lustres_used, 0)
+
+
+func test_summoned_lists_summoned_records_in_roster_order() -> void:
+	assert_eq(_circle.summoned(), [] as Array[SpiritRecord])
+	var warden := _summoned_warden()
+	assert_eq(_circle.summoned(), [warden] as Array[SpiritRecord])
+	assert_eq(_circle.lustres_of(warden), _roster.lustre_list_for(warden.definition).lustres)

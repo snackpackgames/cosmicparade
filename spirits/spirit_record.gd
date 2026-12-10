@@ -32,6 +32,18 @@ func is_present() -> bool:
 	return state == State.VISITING or state == State.SUMMONED
 
 
+## One word for where it stands, as the summon picker and the roster list it.
+func state_word() -> String:
+	match state:
+		State.VISITING:
+			return "Visiting"
+		State.SUMMONED:
+			return "Summoned"
+		State.AWAY:
+			return "Away"
+	return "Not yet met"
+
+
 func taste_of(gift: Gift) -> Taste:
 	if gift in definition.loved:
 		return Taste.LOVED

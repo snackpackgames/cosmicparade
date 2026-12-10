@@ -7,6 +7,9 @@ var _stock: MaterialStock
 var _cabinet: Cabinet
 var _kiln: Kiln
 var _workbench: Workbench
+var _spirit_roster: SpiritRoster
+var _spirit_stock: SpiritStock
+var _circle: SpiritCircle
 
 
 func before_each() -> void:
@@ -16,6 +19,10 @@ func before_each() -> void:
 	_kiln = Kiln.new(_roster, _stock, _cabinet)
 	_workbench = load("res://ui/workbench/workbench.tscn").instantiate()
 	add_child_autofree(_workbench)
+	_spirit_roster = load(SpiritRoster.PLACEHOLDER_PATH)
+	var rules: SpiritRules = load(SpiritRules.DEFAULT_PATH)
+	_spirit_stock = SpiritStock.starting(_spirit_roster, rules)
+	_circle = SpiritCircle.new(_spirit_roster, rules, _spirit_stock)
 
 
 func _tile(glaze_index: int = 0) -> Tile:
@@ -23,14 +30,27 @@ func _tile(glaze_index: int = 0) -> Tile:
 
 
 func _lustre(lustre_name: String) -> Lustre:
-	for candidate in _roster.lustre_list.lustres:
+	for candidate in _spirit_roster.lustre_lists[0].lustres:
 		if candidate.lustre_name == lustre_name:
 			return candidate
 	return null
 
 
-func _bench() -> LustreBench:
-	_workbench.open(_kiln, AltarReading.of([] as Array[Vector2i], []), &"lustre")
+func _warden() -> SpiritRecord:
+	return _circle.record_for(load("res://data/spirits/spirit/moss_warden.tres"))
+
+
+# Summoned as the Altar leaves it, without the board that would draw it there.
+func _summoned(record: SpiritRecord) -> SpiritRecord:
+	record.state = SpiritRecord.State.SUMMONED
+	record.summon_left = 3
+	return record
+
+
+func _bench(summon_warden: bool = true) -> LustreBench:
+	if summon_warden:
+		_summoned(_warden())
+	_workbench.open(_kiln, AltarReading.of([] as Array[Vector2i], []), &"lustre", _circle)
 	return _workbench.lustre_bench()
 
 
@@ -61,8 +81,7 @@ func test_higher_tier_lustres_show_disabled_at_bond_one() -> void:
 func test_raising_bond_enables_them() -> void:
 	_cabinet.add(_tile(0))
 	var bench := _bench()
-	_kiln.raise_bond()
-	_kiln.raise_bond()
+	_circle.add_bond(_warden(), 300)
 	bench.refresh()
 	assert_false(bench.lustre_button(_lustre("Warden's grove")).disabled)
 
@@ -136,3 +155,62 @@ func test_debug_bond_needs_a_selected_spirit() -> void:
 	for record in realm.circle.records:
 		after.append(record.bond)
 	assert_eq(after, before)
+
+
+# Only a summoned spirit lustres, up to its tier per parade.
+# https://github.com/snackpackgames/cosmicparade/issues/278
+func test_the_lustre_tab_lists_summoned_spirits_first() -> void:
+	_cabinet.add(_tile(0))
+	var bench := _bench()
+	var first_column := bench.get_child(0)
+	assert_eq((first_column.get_child(0) as Label).text, "Summoned spirits")
+	var button := bench.spirit_button(_warden())
+	assert_eq(button.get_parent().get_parent(), first_column)
+	assert_eq(button.text, "Moss Warden · 1 left")
+	assert_false(button.disabled)
+
+
+func test_a_tier_two_lustre_needs_bond_tier_two() -> void:
+	_cabinet.add(_tile(0))
+	var bench := _bench()
+	var roots := bench.lustre_button(_lustre("Deep roots"))
+	assert_true(roots.disabled)
+	assert_eq(roots.tooltip_text, "Needs bond tier II")
+	_circle.add_bond(_warden(), 100)
+	bench.refresh()
+	assert_false(bench.lustre_button(_lustre("Deep roots")).disabled)
+
+
+func test_a_spent_spirit_cannot_lustre() -> void:
+	_cabinet.add(_tile(0), 3)
+	var bench := _bench()
+	bench.select(_tile(0), _lustre("Sap glow"))
+	assert_not_null(bench.lustre())
+	var button := bench.spirit_button(_warden())
+	assert_eq(button.text, "Moss Warden · 0 left")
+	assert_true(button.disabled)
+	assert_eq(button.tooltip_text, "No lustres left this parade")
+	assert_true(bench.lustre_action().disabled)
+	assert_null(_circle.lustre(_warden(), _kiln, _tile(0), _lustre("Sap glow")))
+	assert_eq(_cabinet.count(_tile(0)), 2)
+
+
+func test_a_new_parade_restores_the_lustres() -> void:
+	_cabinet.add(_tile(0), 3)
+	var bench := _bench()
+	bench.select(_tile(0), _lustre("Sap glow"))
+	bench.lustre()
+	_circle.begin_parade()
+	bench.refresh()
+	assert_false(bench.spirit_button(_warden()).disabled)
+	assert_false(bench.lustre_action().disabled)
+
+
+func test_with_none_summoned_the_tab_says_so() -> void:
+	_cabinet.add(_tile(0))
+	var bench := _bench(false)
+	assert_has(bench.notices(), "No summoned spirit. Summon one at the Altar.")
+	assert_null(bench.spirit_button(_warden()))
+	assert_null(bench.lustre_button(_lustre("Sap glow")))
+	bench.select(_tile(0), _lustre("Sap glow"))
+	assert_null(bench.lustre())

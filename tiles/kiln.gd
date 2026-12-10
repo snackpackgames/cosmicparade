@@ -1,14 +1,12 @@
 class_name Kiln
 extends RefCounted
 ## Fires tiles from the stock and lustres them in the cabinet. Firing is deterministic and
-## immediate (#219); shrines gate clays only (#220).
-
-const ROMAN := ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
+## immediate (#219); shrines gate clays only (#220). Who may lustre, and how often, is the spirit
+## circle's to say (#278); the kiln only moves the copy.
 
 var roster: TileRoster
 var stock: MaterialStock
 var cabinet: Cabinet
-var bond_tier: int
 var grail_capacity := 1
 
 
@@ -16,7 +14,6 @@ func _init(tile_roster: TileRoster, material_stock: MaterialStock, tile_cabinet:
 	roster = tile_roster
 	stock = material_stock
 	cabinet = tile_cabinet
-	bond_tier = tile_roster.starting_bond_tier
 
 
 func clay_refusal(clay: Clay, reading: AltarReading) -> String:
@@ -89,26 +86,12 @@ func fuel_for(atmosphere: Atmosphere.Kind) -> Fuel:
 	return first
 
 
-func lustre_refusal(candidate: Lustre) -> String:
-	if candidate.tier > bond_tier:
-		return "Needs bond tier %s" % _roman(candidate.tier)
-	return ""
-
-
 ## Moves one copy to the lustred stack, free of cost. Null when refused.
 func lustre(tile: Tile, chosen: Lustre) -> Tile:
-	if tile.lustre != null or cabinet.count(tile) < 1 or not lustre_refusal(chosen).is_empty():
+	if tile.lustre != null or cabinet.count(tile) < 1 or chosen == null:
 		return null
 	cabinet.take(tile)
 	var lustred := tile.with_lustre(chosen)
 	cabinet.add(lustred)
 	return lustred
 
-
-## The debug raise, capped at the highest tier the lustre list offers.
-func raise_bond() -> void:
-	bond_tier = mini(bond_tier + 1, roster.lustre_list.highest_tier())
-
-
-func _roman(value: int) -> String:
-	return ROMAN[value] if value < ROMAN.size() else str(value)

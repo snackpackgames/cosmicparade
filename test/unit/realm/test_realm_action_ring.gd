@@ -51,7 +51,7 @@ func test_summon_shows_disabled_with_its_reason() -> void:
 	assert_true(realm.open_ring_under_cursor())
 	var summon := _ring_button(realm, "Summon")
 	assert_true(summon.disabled)
-	assert_eq(summon.tooltip_text, "No entities to summon yet")
+	assert_eq(summon.tooltip_text, "No spirits met yet")
 
 
 func test_a_verb_without_a_handler_shows_not_available_yet() -> void:

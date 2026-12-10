@@ -25,7 +25,7 @@ func _glaze(glaze_name: String) -> Glaze:
 
 
 func _lustre(lustre_name: String) -> Lustre:
-	for lustre in _roster.lustre_list.lustres:
+	for lustre in (load(SpiritRoster.PLACEHOLDER_PATH) as SpiritRoster).lustre_lists[0].lustres:
 		if lustre.lustre_name == lustre_name:
 			return lustre
 	return null

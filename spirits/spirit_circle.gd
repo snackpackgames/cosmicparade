@@ -9,11 +9,13 @@ signal changed
 
 var records: Array[SpiritRecord] = []
 
+var _roster: SpiritRoster
 var _rules: SpiritRules
 var _stock: SpiritStock
 
 
 func _init(roster: SpiritRoster, rules: SpiritRules, stock: SpiritStock) -> void:
+	_roster = roster
 	_rules = rules
 	_stock = stock
 	for spirit in roster.spirits:
@@ -138,6 +140,46 @@ func lustres_left(record: SpiritRecord) -> int:
 	if record.state != SpiritRecord.State.SUMMONED:
 		return 0
 	return maxi(0, tier_of(record) - record.lustres_used)
+
+
+func summoned() -> Array[SpiritRecord]:
+	var result: Array[SpiritRecord] = []
+	for record in records:
+		if record.state == SpiritRecord.State.SUMMONED:
+			result.append(record)
+	return result
+
+
+## The lustres the spirit's list offers, at every tier.
+func lustres_of(record: SpiritRecord) -> Array[Lustre]:
+	var list := _roster.lustre_list_for(record.definition)
+	if list == null:
+		return []
+	return list.lustres
+
+
+func lustre_refusal(record: SpiritRecord, chosen: Lustre) -> String:
+	if record.state != SpiritRecord.State.SUMMONED or not chosen in lustres_of(record):
+		return "Only a summoned spirit lustres"
+	if chosen.tier > tier_of(record):
+		return "Needs bond tier %s" % SpiritRules.ROMAN[chosen.tier]
+	if lustres_left(record) <= 0:
+		return "No lustres left this parade"
+	return ""
+
+
+## One copy of the tile lustred by the spirit, spending one of this parade's lustres. Null when
+## the spirit or the kiln refuses, and then nothing is spent.
+## https://github.com/snackpackgames/cosmicparade/issues/278
+func lustre(record: SpiritRecord, kiln: Kiln, tile: Tile, chosen: Lustre) -> Tile:
+	if lustre_refusal(record, chosen) != "":
+		return null
+	var lustred := kiln.lustre(tile, chosen)
+	if lustred == null:
+		return null
+	record.lustres_used += 1
+	changed.emit()
+	return lustred
 
 
 ## A visitor's boon reaches out from its shrine and a summoned spirit's from the Altar. Absent

@@ -53,7 +53,7 @@ func _effects_and_triggers() -> Array:
 		rules.append(glaze.trigger)
 		rules.append(glaze.oxidation.effect)
 		rules.append(glaze.reduction.effect)
-	for lustre in _roster.lustre_list.lustres:
+	for lustre in (load(SpiritRoster.PLACEHOLDER_PATH) as SpiritRoster).lustre_lists[0].lustres:
 		rules.append(lustre.ability)
 	return rules
 
@@ -62,7 +62,7 @@ func test_the_roster_has_three_clays_three_glazes_two_fuels_and_three_lustres() 
 	assert_eq(_roster.clays.size(), 3)
 	assert_eq(_roster.glazes.size(), 3)
 	assert_eq(_roster.fuels.size(), 2)
-	assert_eq(_roster.lustre_list.lustres.size(), 3)
+	assert_eq((load(SpiritRoster.PLACEHOLDER_PATH) as SpiritRoster).lustre_lists[0].lustres.size(), 3)
 
 
 func test_every_placeholder_sentence() -> void:
@@ -75,7 +75,7 @@ func test_every_placeholder_sentence() -> void:
 			glaze.reduction.effect.describe(),
 		]
 		assert_eq(actual, EXPECTED[glaze.glaze_name])
-	for lustre in _roster.lustre_list.lustres:
+	for lustre in (load(SpiritRoster.PLACEHOLDER_PATH) as SpiritRoster).lustre_lists[0].lustres:
 		assert_eq([lustre.describe()], EXPECTED[lustre.lustre_name])
 
 
@@ -88,7 +88,7 @@ func test_every_rule_is_valid_and_no_slot_uses_a_lustre_only_action() -> void:
 		for variant in [glaze.oxidation, glaze.reduction]:
 			assert_true(variant.effect.is_valid(), variant.look_name)
 			assert_false(variant.effect.lustre_only(), variant.look_name)
-	for lustre in _roster.lustre_list.lustres:
+	for lustre in (load(SpiritRoster.PLACEHOLDER_PATH) as SpiritRoster).lustre_lists[0].lustres:
 		assert_true(lustre.ability.is_valid(), lustre.lustre_name)
 
 
@@ -142,7 +142,6 @@ func test_starting_stock_and_bag_rules() -> void:
 	assert_eq(_roster.starting_clay, 8)
 	assert_eq(_roster.starting_glaze, 8)
 	assert_eq(_roster.starting_fuel, 12)
-	assert_eq(_roster.starting_bond_tier, 1)
 	assert_eq([_rules.min_size, _rules.max_size, _rules.copy_cap, _rules.shortlist], [12, 20, 3, 3])
 
 

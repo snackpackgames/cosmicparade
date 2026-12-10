@@ -1,10 +1,11 @@
 class_name Workbench
 extends Control
 ## The Altar's workbench, opened from its ring. It is handed the kiln and a fresh reading of the
-## shrines each time it opens, and calls only the kiln. Fire makes tiles; Lustre gives one a
-## spirit's lustre.
+## shrines each time it opens. Fire makes tiles through the kiln; Lustre gives one a summoned
+## spirit's lustre through the spirit circle.
 ## https://github.com/snackpackgames/cosmicparade/issues/240
 ## https://github.com/snackpackgames/cosmicparade/issues/241
+## https://github.com/snackpackgames/cosmicparade/issues/278
 
 signal fired(tiles: Array[Tile])
 signal closed
@@ -16,6 +17,7 @@ const FIRE_VIEW_LABELS := {&"slots": "Slots", &"catalogue": "Catalogue"}
 var fire_view: StringName = &"slots"
 
 var _kiln: Kiln
+var _circle: SpiritCircle
 var _reading: AltarReading
 var _tab: StringName = &"fire"
 var _tab_buttons: Dictionary[StringName, Button] = {}
@@ -69,8 +71,10 @@ func _ready() -> void:
 
 ## Opens on `tab` with this opening's reading. The reading is never kept past a close, so a shrine
 ## placed or emptied since the last opening shows.
-func open(kiln: Kiln, reading: AltarReading, tab: StringName) -> void:
+## `circle` names who may lustre; the Fire tab never reads it, so it may be left out there.
+func open(kiln: Kiln, reading: AltarReading, tab: StringName, circle: SpiritCircle = null) -> void:
 	_kiln = kiln
+	_circle = circle
 	_reading = reading
 	visible = true
 	_show_tab(tab)
@@ -108,7 +112,7 @@ func lustre_bench() -> LustreBench:
 
 
 ## Redraws the open tab from the kiln as it stands now, for a change made from outside the
-## workbench, such as a debug refill or bond raise.
+## workbench, such as a debug refill, a bond raise or a summon.
 func refresh() -> void:
 	if visible:
 		_show_tab(_tab)
@@ -143,7 +147,7 @@ func _show_tab(tab: StringName) -> void:
 func _show_lustre() -> void:
 	_lustre = LustreBench.new()
 	_body.add_child(_lustre)
-	_lustre.setup(_kiln)
+	_lustre.setup(_kiln, _circle)
 	_focus_first(_lustre)
 
 
