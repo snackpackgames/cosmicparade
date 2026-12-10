@@ -11,8 +11,9 @@ extends Node3D
 ## site, `2` lifts the wing under the cursor, `3` cycles which figure a wing Swell will hand over,
 ## `4` lifts a placeholder stool from "inventory", `5` buys a ring Swell, `6` lifts a shrine from
 ## stock, `7` grants adherents, `8` empties the vessel of the shrine under the cursor, `9` lifts
-## a Standing Stone, so Stone influence can exist, `0` refills the tile material stock and `-`
-## raises the bond tier the Lustre tab is gated by.
+## a Standing Stone, so Stone influence can exist, `0` refills the tile material stock and the
+## fruit, gifts and arrangements, `-` raises the bond tier the Lustre tab is gated by, `=` passes a
+## parade and `]` opens or folds the moored ship's sails.
 ##
 ## They are on digits and not function keys because **F5 to F8 are the Godot editor's own run
 ## controls** — Play, Play Scene, Pause and Stop. This scene is reached with F6, so the editor is
@@ -32,6 +33,9 @@ signal piece_returned(piece: PieceDefinition)
 ## the lift still happens.
 ## https://github.com/snackpackgames/cosmicparade/issues/62
 signal nothing_satisfies(criteria: Array[PlacementCriterion])
+## Emitted once a parade has passed and the board shows its boons.
+## https://github.com/snackpackgames/cosmicparade/issues/274
+signal parade_passed
 
 const DEBUG_PIECE := preload("res://data/realm/furniture/mushroom_stool.tres")
 const STANDING_STONE := preload("res://data/realm/furniture/standing_stone.tres")
@@ -56,6 +60,14 @@ const NOT_AVAILABLE_YET := "Not available yet"
 ## https://github.com/snackpackgames/cosmicparade/issues/240
 const TILE_ROSTER := preload("res://data/tiles/tile_roster/placeholder.tres")
 const BAG_RULES := preload("res://data/tiles/bag_rules/default.tres")
+## The spirits that can come to this realm and the numbers that govern them.
+## https://github.com/snackpackgames/cosmicparade/issues/274
+const SPIRIT_ROSTER := preload("res://data/spirits/spirit_roster/placeholder.tres")
+const SPIRIT_RULES := preload("res://data/spirits/spirit_rules/default.tres")
+const FRUITS: Array[Fruit] = [
+	preload("res://data/realm/fruit/moss_plum.tres"),
+	preload("res://data/realm/fruit/ember_fig.tres"),
+]
 const WING_SHAPES: Array[WingShape] = [
 	preload("res://data/realm/wing_shape/disc.tres"),
 	preload("res://data/realm/wing_shape/rhombus.tres"),
@@ -77,6 +89,11 @@ var influence_layers := BoardMaterial.LAYERS_ALL
 var cabinet := Cabinet.new(BAG_RULES)
 var stock := MaterialStock.starting(TILE_ROSTER)
 var kiln := Kiln.new(TILE_ROSTER, stock, cabinet)
+## The realm owns its spirits and what the player holds for them. Nothing global does.
+## https://github.com/snackpackgames/cosmicparade/issues/274
+var fruit_stock := FruitStock.starting(FRUITS, SPIRIT_RULES.starting_fruit)
+var spirit_stock := SpiritStock.starting(SPIRIT_ROSTER, SPIRIT_RULES)
+var circle := SpiritCircle.new(SPIRIT_ROSTER, SPIRIT_RULES, spirit_stock)
 
 # Every coordinate the preview has touched since the carry began, so ending it puts back
 # exactly what it disturbed.
@@ -344,7 +361,32 @@ func empty_vessel_under_cursor() -> void:
 ## https://github.com/snackpackgames/cosmicparade/issues/227
 func refill_stock() -> void:
 	stock.refill(TILE_ROSTER)
+	fruit_stock.refill(FRUITS, SPIRIT_RULES.starting_fruit)
+	spirit_stock.refill(SPIRIT_ROSTER, SPIRIT_RULES)
 	workbench.refresh()
+
+
+## One parade passes over the realm, in the tick's order: summons count down, every spirit is
+## judged against the board as the player left it, offerings count down, and the boons that
+## result are laid on the board. One ordered call and never a signal, because a signal's listeners
+## have no guaranteed order. The `=` debug key fires it until the Parade action exists.
+## https://github.com/snackpackgames/cosmicparade/issues/251
+## https://github.com/snackpackgames/cosmicparade/issues/274
+func pass_parade() -> void:
+	circle.begin_parade()
+	circle.judge(state.vessel_placements(), state.zones())
+	state.count_down_offerings()
+	refresh_boons()
+	parade_passed.emit()
+
+
+## The present spirits' boons, set on the state and drawn on the board. Called on a tick or a
+## summon and at no other time.
+func refresh_boons() -> void:
+	state.boon_zones = circle.boon_zones(state.altar_hexes())
+	board.zones = state.zones()
+	board.rebuild(state.geometry.hexes())
+	_refresh_view()
 
 
 ## DEBUG ONLY: raises the bond tier one step, capped at the highest tier the lustre list offers.
@@ -506,9 +548,10 @@ func _toggle_influence_layer(event: InputEvent) -> bool:
 	return true
 
 
-# DEBUG ONLY, in key order, `1` to `0`. Every affordance is a declared InputMap action, which is
-# what lets `test_project_settings.gd` pin its binding: the six that were raw keycodes had no test,
-# and that is how they came to sit on the editor's own run controls unnoticed.
+# DEBUG ONLY, in key order, `1` to `0`, then the parade on `=`. Every affordance is a declared
+# InputMap action, which is what lets `test_project_settings.gd` pin its binding: the six that were
+# raw keycodes had no test, and that is how they came to sit on the editor's own run controls
+# unnoticed.
 # https://github.com/snackpackgames/cosmicparade/issues/76
 func _debug_input(event: InputEvent) -> void:
 	if event.is_action_pressed("debug_begin_wing_swell"):
@@ -530,9 +573,11 @@ func _debug_input(event: InputEvent) -> void:
 		empty_vessel_under_cursor()
 	elif event.is_action_pressed("debug_lift_stone"):
 		lift_from_inventory(STANDING_STONE)
+	elif event.is_action_pressed("debug_pass_parade"):
+		pass_parade()
 
 
-# DEBUG ONLY: the tile keys, `0` and `-`, and the sails on `=`. True when the event was one.
+# DEBUG ONLY: the tile keys, `0` and `-`, and the sails on `]`. True when the event was one.
 func _tile_debug_input(event: InputEvent) -> bool:
 	if event.is_action_pressed("debug_refill_stock"):
 		refill_stock()
