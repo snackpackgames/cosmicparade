@@ -17,6 +17,7 @@
 [ext_resource type="Script" path="res://spirits/spirit_layer.gd" id="19_spirit_layer"]
 [ext_resource type="PackedScene" uid="uid://qy8wsw60ghr2" path="res://ui/spirit_card/spirit_card.tscn" id="20_spirit_card"]
 [ext_resource type="PackedScene" uid="uid://bfb6ryjats7l6" path="res://ui/summon_picker/summon_picker.tscn" id="21_summon_picker"]
+[ext_resource type="PackedScene" uid="uid://djmmcy7qcbayb" path="res://ui/spirit_roster/spirit_roster_screen.tscn" id="22_roster_screen"]
 [ext_resource type="Script" path="res://terrain/terrain_readout.gd" id="12_terrain_readout"]
 [ext_resource type="PackedScene" uid="uid://bmj0eaoiii6vn" path="res://realm/camera/realm_camera.tscn" id="13_realm_camera"]
 
@@ -91,6 +92,23 @@ unique_name_in_owner = true
 
 [node name="CabinetIndicator" parent="HUD" instance=ExtResource("14_indicator")]
 unique_name_in_owner = true
+
+[node name="SpiritsButton" type="Button" parent="HUD"]
+unique_name_in_owner = true
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -196.0
+offset_top = 60.0
+offset_right = -16.0
+offset_bottom = 92.0
+grow_horizontal = 0
+focus_mode = 0
+text = "Spirits"
+
+[node name="SpiritRosterScreen" parent="HUD" instance=ExtResource("22_roster_screen")]
+unique_name_in_owner = true
+layout_mode = 3
 
 [node name="FlightLayer" type="Control" parent="HUD"]
 unique_name_in_owner = true

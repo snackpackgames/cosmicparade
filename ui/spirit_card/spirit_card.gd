@@ -25,6 +25,9 @@ const WORDS := {
 const UNKNOWN_MARK := "?  "
 const UNKNOWN_WORD := "???"
 
+## False where the card sits inside another screen, which owns cancel.
+var closes_on_cancel := true
+
 var _layout := VBoxContainer.new()
 var _give_buttons: Dictionary[Gift, Button] = {}
 
@@ -108,7 +111,7 @@ func give_button(gift: Gift) -> Button:
 
 
 func _input(event: InputEvent) -> void:
-	if not visible:
+	if not visible or not closes_on_cancel:
 		return
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("realm_cancel"):
 		if is_inside_tree():

@@ -75,6 +75,11 @@ const EXPECTED_BAG_BUTTONS := {
 	"bag_remove": JOY_BUTTON_X,
 }
 
+## The spirit roster screen, on J and Start.
+## https://github.com/snackpackgames/cosmicparade/issues/279
+const EXPECTED_ROSTER_KEY := KEY_J
+const EXPECTED_ROSTER_BUTTON := JOY_BUTTON_START
+
 const EXPECTED_REALM_ACTIONS := [
 	"realm_lift_or_place", "realm_cancel", "realm_rotate",
 	"realm_target_left", "realm_target_right", "realm_target_forward", "realm_target_back",
@@ -230,6 +235,18 @@ func test_bag_actions_have_controller_buttons() -> void:
 		assert_true(
 			InputMap.event_is_action(event, action), "%s should be on its button" % action
 		)
+
+
+func test_the_roster_is_on_j_and_start() -> void:
+	assert_true(ProjectSettings.has_setting("input/realm_roster"))
+	var key := InputEventKey.new()
+	key.physical_keycode = EXPECTED_ROSTER_KEY
+	key.pressed = true
+	assert_true(InputMap.event_is_action(key, "realm_roster"))
+	var button := InputEventJoypadButton.new()
+	button.button_index = EXPECTED_ROSTER_BUTTON
+	button.pressed = true
+	assert_true(InputMap.event_is_action(button, "realm_roster"))
 
 
 func test_each_camera_action_is_on_its_keys() -> void:
