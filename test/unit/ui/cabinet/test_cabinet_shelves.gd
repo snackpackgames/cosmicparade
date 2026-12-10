@@ -29,7 +29,7 @@ func _tile(clay_name: String, lustre: Lustre = null) -> Tile:
 
 
 func _sap() -> Lustre:
-	return _roster.lustre_list.lustres[0]
+	return (load(SpiritRoster.PLACEHOLDER_PATH) as SpiritRoster).lustre_lists[0].lustres[0]
 
 
 func test_the_shelves_have_a_cell_per_clay_glaze_and_atmosphere() -> void:

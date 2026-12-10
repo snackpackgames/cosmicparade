@@ -142,6 +142,7 @@ var _selection: SpiritSelection
 @onready var cabinet_screen: CabinetScreen = %CabinetScreen
 @onready var fruit_picker: FruitPicker = %FruitPicker
 @onready var spirit_card: SpiritCard = %SpiritCard
+@onready var summon_picker: SummonPicker = %SummonPicker
 @onready var flight_layer: Control = %FlightLayer
 
 
@@ -157,12 +158,7 @@ func _ready() -> void:
 	board.effect_table = INFLUENCE_EFFECTS
 	board.set_influence_layers(influence_layers)
 	_lay_out_board()
-	register_ring_action(
-		&"summon",
-		"Summon",
-		Callable(),
-		func(_piece: BoardPiece) -> String: return "No entities to summon yet"
-	)
+	register_ring_action(&"summon", "Summon", _open_summon_picker, _summon_refusal)
 	register_ring_action(&"fire", "Fire", _open_workbench.bind(&"fire"))
 	register_ring_action(&"lustre", "Lustre", _open_workbench.bind(&"lustre"))
 	register_ring_action(&"carry", "Carry", _carry_from_ring)
@@ -177,6 +173,7 @@ func _ready() -> void:
 	action_ring.closed.connect(_on_ring_closed)
 	fruit_picker.chosen.connect(_on_fruit_chosen)
 	fruit_picker.closed.connect(_on_fruit_picker_closed)
+	summon_picker.chosen.connect(summon)
 	_selection = SpiritSelection.new(
 		circle, spirit_layer, spirit_card, spirit_ground, spirit_stock, SPIRIT_ROSTER
 	)
@@ -425,8 +422,20 @@ func pass_parade() -> void:
 	state.count_down_offerings()
 	refresh_boons()
 	spirit_layer.sync(circle, spirit_ground, state.altar_hexes())
-	_selection.follow_tick()
+	_selection.follow_sync()
 	parade_passed.emit()
+
+
+## Calls a met spirit to the Altar for its summon, burning one flower arrangement. Its boon reaches
+## from the Altar at once, and a visitor's node walks on where it stood.
+## https://github.com/snackpackgames/cosmicparade/issues/278
+func summon(record: SpiritRecord) -> void:
+	if circle.summon(record) != "":
+		return
+	refresh_boons()
+	spirit_layer.sync(circle, spirit_ground, state.altar_hexes())
+	_selection.follow_sync()
+	workbench.refresh()
 
 
 ## The present spirits' boons, set on the state and drawn on the board. Called on a tick or a
@@ -489,8 +498,8 @@ func _process(_delta: float) -> void:
 	_reaim_after_camera_moved()
 
 
-## Whether the ring, the workbench, the cabinet screen, the fruit picker or the spirit card has
-## the player's attention, so the realm leaves its own targeting, lift and rotate alone.
+## Whether the ring, the workbench, the cabinet screen, a picker or the spirit card has the
+## player's attention, so the realm leaves its own targeting, lift and rotate alone.
 func is_modal_open() -> bool:
 	return (
 		is_ring_open()
@@ -498,6 +507,7 @@ func is_modal_open() -> bool:
 		or cabinet_screen.is_open()
 		or fruit_picker.is_open()
 		or spirit_card.is_open()
+		or summon_picker.is_open()
 	)
 
 
@@ -505,7 +515,7 @@ func is_modal_open() -> bool:
 # on is where fired tiles fly from.
 func _open_workbench(piece: BoardPiece, tab: StringName) -> void:
 	_workbench_piece = piece
-	workbench.open(kiln, state.altar_reading(), tab)
+	workbench.open(kiln, state.altar_reading(), tab, circle)
 
 
 # One flight per firing call, however many tiles it made, from the Altar to the cabinet.
@@ -568,6 +578,18 @@ func _pull_out_refusal(piece: BoardPiece) -> String:
 
 
 # The shrine Offer was chosen on, kept while the picker is open so the choice lands there.
+func _summon_refusal(_piece: BoardPiece) -> String:
+	if circle.met_count() == 0:
+		return "No spirits met yet"
+	if spirit_stock.arrangements <= 0:
+		return "No flower arrangement"
+	return ""
+
+
+func _open_summon_picker(_piece: BoardPiece) -> void:
+	summon_picker.open(circle, spirit_stock)
+
+
 func _open_fruit_picker(piece: BoardPiece) -> void:
 	_offer_piece = piece
 	fruit_picker.open(fruit_stock, FRUITS)

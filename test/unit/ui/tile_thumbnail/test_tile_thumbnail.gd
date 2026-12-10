@@ -8,7 +8,7 @@ var _lustred: Tile
 func before_each() -> void:
 	var roster: TileRoster = load(TileRoster.PLACEHOLDER_PATH)
 	_plain = Tile.create(roster.clays[0], roster.glazes[0], Atmosphere.Kind.OXIDATION)
-	_lustred = _plain.with_lustre(roster.lustre_list.lustres[0])
+	_lustred = _plain.with_lustre(_warden_lustres().lustres[0])
 	_thumbnail = load("res://ui/tile_thumbnail/tile_thumbnail.tscn").instantiate()
 	add_child_autofree(_thumbnail)
 
@@ -39,3 +39,8 @@ func test_the_back_shows_face_down() -> void:
 
 func test_the_container_ignores_the_mouse() -> void:
 	assert_eq(_thumbnail.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+
+
+# The Moss Warden's lustre list, the first in the placeholder spirit roster.
+func _warden_lustres() -> LustreList:
+	return (load(SpiritRoster.PLACEHOLDER_PATH) as SpiritRoster).lustre_lists[0]

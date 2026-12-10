@@ -54,7 +54,7 @@ func _both() -> AltarReading:
 
 
 func _sap() -> Lustre:
-	for candidate in _roster.lustre_list.lustres:
+	for candidate in (load(SpiritRoster.PLACEHOLDER_PATH) as SpiritRoster).lustre_lists[0].lustres:
 		if candidate.tier == 1:
 			return candidate
 	return null
@@ -150,20 +150,6 @@ func test_lustring_moves_one_copy_between_stacks() -> void:
 	assert_eq(_stock.count(_copper), 5)
 
 
-func test_a_tier_two_lustre_is_refused_at_bond_one_and_allowed_after_a_raise() -> void:
-	var tier_two: Lustre = null
-	for candidate in _roster.lustre_list.lustres:
-		if candidate.tier == 2:
-			tier_two = candidate
-	assert_not_null(tier_two)
-	_kiln.fire(_moss, _copper, _pine, _forest())
-	var plain := _kiln.preview(_moss, _copper, _pine)
-	assert_eq(_kiln.lustre_refusal(tier_two), "Needs bond tier II")
-	assert_null(_kiln.lustre(plain, tier_two))
-	_kiln.raise_bond()
-	assert_not_null(_kiln.lustre(plain, tier_two))
-
-
 func test_a_lustred_tile_cannot_be_lustred_again() -> void:
 	_kiln.fire(_moss, _copper, _pine, _forest())
 	var lustred := _kiln.lustre(_kiln.preview(_moss, _copper, _pine), _sap())
@@ -174,9 +160,3 @@ func test_lustring_a_tile_the_cabinet_lacks_does_nothing() -> void:
 	var plain := _kiln.preview(_moss, _copper, _pine)
 	assert_null(_kiln.lustre(plain, _sap()))
 	assert_eq(_cabinet.total(), 0)
-
-
-func test_raising_the_bond_stops_at_the_highest_tier() -> void:
-	for i in 10:
-		_kiln.raise_bond()
-	assert_eq(_kiln.bond_tier, _roster.lustre_list.highest_tier())

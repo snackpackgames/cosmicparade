@@ -47,7 +47,7 @@ func test_renaming_to_blank_keeps_the_name() -> void:
 
 func test_the_copy_cap_counts_lustred_and_plain_copies_together() -> void:
 	var bag := _cabinet.new_bag()
-	var sap: Lustre = _roster.lustre_list.lustres[0]
+	var sap: Lustre = (load(SpiritRoster.PLACEHOLDER_PATH) as SpiritRoster).lustre_lists[0].lustres[0]
 	var plain := _tile()
 	var lustred := _tile(0, 0, sap)
 	_cabinet.add(plain, 3)

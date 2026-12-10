@@ -87,9 +87,10 @@ func raise_bond() -> void:
 	_show()
 
 
-## After a tick the selected spirit may have left, or its node been replaced; either closes its
-## card, and nothing reads the old node again. One that stays has its card read afresh.
-func follow_tick() -> void:
+## After the layer syncs, on a tick or a summon, the selected spirit may have left or its node been
+## replaced; either closes its card, and nothing reads the old node again. One that stays has its
+## card read afresh.
+func follow_sync() -> void:
 	if _selected == null:
 		return
 	if _layer.spirit_for(_record) != _selected:

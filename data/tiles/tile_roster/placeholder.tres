@@ -9,7 +9,6 @@
 [ext_resource type="Resource" path="res://data/tiles/glaze/cobalt.tres" id="7_x"]
 [ext_resource type="Resource" path="res://data/tiles/fuel/dry_pine.tres" id="8_x"]
 [ext_resource type="Resource" path="res://data/tiles/fuel/damp_sawdust.tres" id="9_x"]
-[ext_resource type="Resource" path="res://data/tiles/lustre_list/moss_warden.tres" id="10_x"]
 [ext_resource type="Script" uid="uid://hbhxo288xyxl" path="res://tiles/clay.gd" id="11_x"]
 [ext_resource type="Script" uid="uid://c40ns6js4e8rr" path="res://tiles/glaze.gd" id="12_x"]
 [ext_resource type="Script" uid="uid://bu73hyuual1fk" path="res://tiles/fuel.gd" id="13_x"]
@@ -19,4 +18,3 @@ script = ExtResource("1_x")
 clays = Array[ExtResource("11_x")]([ExtResource("2_x"), ExtResource("3_x"), ExtResource("4_x")])
 glazes = Array[ExtResource("12_x")]([ExtResource("5_x"), ExtResource("6_x"), ExtResource("7_x")])
 fuels = Array[ExtResource("13_x")]([ExtResource("8_x"), ExtResource("9_x")])
-lustre_list = ExtResource("10_x")

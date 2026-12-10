@@ -43,7 +43,12 @@ func test_preview_lines_come_from_describe() -> void:
 
 
 func test_a_lustred_front_adds_its_lustre_line() -> void:
-	var sap_glow: Lustre = _named(_roster.lustre_list.lustres, "lustre_name", "Sap glow")
+	var sap_glow: Lustre = _named(_warden_lustres().lustres, "lustre_name", "Sap glow")
 	_preview.show_face(_moss_copper_pine().with_lustre(sap_glow), true)
 	assert_eq(_preview.lines()[3], "✦ Sap glow: Root this tile.")
 	assert_eq(_preview.lines().size(), 5)
+
+
+# The Moss Warden's lustre list, the first in the placeholder spirit roster.
+func _warden_lustres() -> LustreList:
+	return (load(SpiritRoster.PLACEHOLDER_PATH) as SpiritRoster).lustre_lists[0]

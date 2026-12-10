@@ -25,7 +25,7 @@ func test_identical_tiles_stack() -> void:
 
 func test_a_lustred_copy_is_its_own_stack() -> void:
 	_cabinet.add(_tile())
-	_cabinet.add(_tile(0, _roster.lustre_list.lustres[0]))
+	_cabinet.add(_tile(0, _warden_lustres().lustres[0]))
 	assert_eq(_cabinet.stacks().size(), 2)
 
 
@@ -51,3 +51,8 @@ func test_changed_is_emitted_on_add() -> void:
 	watch_signals(_cabinet)
 	_cabinet.add(_tile())
 	assert_signal_emitted(_cabinet, "changed")
+
+
+# The Moss Warden's lustre list, the first in the placeholder spirit roster.
+func _warden_lustres() -> LustreList:
+	return (load(SpiritRoster.PLACEHOLDER_PATH) as SpiritRoster).lustre_lists[0]

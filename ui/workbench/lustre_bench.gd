@@ -1,20 +1,30 @@
 class_name LustreBench
 extends HBoxContainer
-## The workbench's Lustre tab: the cabinet's unlustred stacks, the spirit's lustres, and the lustred
-## front a choice would make. Lustring is free, moves one copy, and never ends anything. A lustre
-## above the bond tier shows disabled with its reason.
+## The workbench's Lustre tab: the summoned spirits first, then the chosen spirit's lustres, then
+## the cabinet's unlustred stacks, and the lustred front a choice would make. Only a summoned
+## spirit lustres, up to its bond tier each parade; lustring is otherwise free and moves one copy.
+## A spent spirit, and a lustre above its tier, show disabled with their reason.
 ## https://github.com/snackpackgames/cosmicparade/issues/241
+## https://github.com/snackpackgames/cosmicparade/issues/278
 
 const FACE_PREVIEW := preload("res://ui/workbench/face_preview.tscn")
 
-var kiln: Kiln
+const NONE_SUMMONED := "No summoned spirit. Summon one at the Altar."
+const SPENT := "No lustres left this parade"
 
+var kiln: Kiln
+var circle: SpiritCircle
+
+var _spirit: SpiritRecord
 var _tile: Tile
 var _chosen: Lustre
 var _stacks := VBoxContainer.new()
 var _lustres := VBoxContainer.new()
 var _stack_buttons: Dictionary[String, Button] = {}
 var _lustre_buttons: Dictionary[Lustre, Button] = {}
+var _spirits := VBoxContainer.new()
+var _spirit_buttons: Dictionary[SpiritRecord, Button] = {}
+var _none_summoned := Label.new()
 var _bond := Label.new()
 var _empty := Label.new()
 var _preview: FacePreview
@@ -23,6 +33,18 @@ var _action := Button.new()
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 24)
+	var spirits_column := VBoxContainer.new()
+	var spirits_heading := Label.new()
+	spirits_heading.text = "Summoned spirits"
+	spirits_column.add_child(spirits_heading)
+	_none_summoned.text = NONE_SUMMONED
+	spirits_column.add_child(_none_summoned)
+	spirits_column.add_child(_spirits)
+	add_child(spirits_column)
+	var middle := VBoxContainer.new()
+	middle.add_child(_bond)
+	middle.add_child(_lustres)
+	add_child(middle)
 	var left := VBoxContainer.new()
 	var stacks_heading := Label.new()
 	stacks_heading.text = "Cabinet"
@@ -31,10 +53,6 @@ func _ready() -> void:
 	left.add_child(_empty)
 	left.add_child(_stacks)
 	add_child(left)
-	var middle := VBoxContainer.new()
-	middle.add_child(_bond)
-	middle.add_child(_lustres)
-	add_child(middle)
 	var right := VBoxContainer.new()
 	_preview = FACE_PREVIEW.instantiate()
 	right.add_child(_preview)
@@ -44,14 +62,36 @@ func _ready() -> void:
 	add_child(right)
 
 
-func setup(new_kiln: Kiln) -> void:
+## `new_circle` may be null, which reads as no spirit summoned.
+func setup(new_kiln: Kiln, new_circle: SpiritCircle) -> void:
 	kiln = new_kiln
+	circle = new_circle
 	kiln.cabinet.changed.connect(refresh)
+	if circle != null:
+		circle.changed.connect(refresh)
 	var listed := listed_tiles()
-	var unlocked := kiln.roster.lustre_list.unlocked(kiln.bond_tier)
 	_tile = listed[0] if not listed.is_empty() else null
-	_chosen = unlocked[0] if not unlocked.is_empty() else null
+	_spirit = _first_ready_spirit()
+	_chosen = _first_open_lustre()
 	refresh()
+
+
+func summoned() -> Array[SpiritRecord]:
+	if circle == null:
+		return []
+	return circle.summoned()
+
+
+## The summoned spirit lustring, as the player chose it.
+func select_spirit(record: SpiritRecord) -> void:
+	_spirit = record
+	if _chosen != null and not _chosen in circle.lustres_of(record):
+		_chosen = _first_open_lustre()
+	refresh()
+
+
+func selected_spirit() -> SpiritRecord:
+	return _spirit
 
 
 ## The cabinet's stacks with no lustre yet: only those can be lustred.
@@ -73,11 +113,12 @@ func selected_tile() -> Tile:
 	return _tile
 
 
-## Lustres one copy of the selected stack, or returns null when the kiln refuses.
+## Lustres one copy of the selected stack with the selected spirit, or returns null when the
+## spirit or the kiln refuses.
 func lustre() -> Tile:
-	if _tile == null or _chosen == null:
+	if _spirit == null or _tile == null or _chosen == null:
 		return null
-	return kiln.lustre(_tile, _chosen)
+	return circle.lustre(_spirit, kiln, _tile, _chosen)
 
 
 func stack_button(tile: Tile) -> Button:
@@ -88,6 +129,19 @@ func lustre_button(chosen: Lustre) -> Button:
 	return _lustre_buttons.get(chosen)
 
 
+func spirit_button(record: SpiritRecord) -> Button:
+	return _spirit_buttons.get(record)
+
+
+## The tab's standing messages that are showing, such as when no spirit is summoned.
+func notices() -> PackedStringArray:
+	var result := PackedStringArray()
+	for label: Label in [_none_summoned, _empty]:
+		if label.visible:
+			result.append(label.text)
+	return result
+
+
 func lustre_action() -> Button:
 	return _action
 
@@ -96,30 +150,59 @@ func preview() -> FacePreview:
 	return _preview
 
 
-## Rebuilds the lists from the cabinet and the bond tier. A selected stack that has left the
-## cabinet is dropped, never kept stale.
+## Rebuilds the lists from the circle and the cabinet. A selected stack that has left the cabinet,
+## or a spirit no longer summoned, is dropped, never kept stale.
 func refresh() -> void:
 	if kiln == null:
 		return
 	var listed := listed_tiles()
 	if _tile != null and not listed.any(func(each: Tile) -> bool: return each.key() == _tile.key()):
 		_tile = null
+	if _spirit != null and not _spirit in summoned():
+		_spirit = _first_ready_spirit()
+		_chosen = _first_open_lustre()
+	_rebuild_spirits()
 	_rebuild_stacks(listed)
 	_rebuild_lustres()
-	_bond.text = "Bond tier %s" % Kiln.ROMAN[kiln.bond_tier]
+	_none_summoned.visible = summoned().is_empty()
+	_bond.visible = _spirit != null
+	if _spirit != null:
+		_bond.text = "Bond tier %s" % SpiritRules.ROMAN[circle.tier_of(_spirit)]
 	_empty.visible = listed.is_empty()
 	_preview.visible = _tile != null and _chosen != null
 	if _preview.visible:
 		_preview.show_face(_tile.with_lustre(_chosen), true)
 	var refusal := ""
-	if _tile == null:
+	if _spirit == null:
+		refusal = NONE_SUMMONED
+	elif _tile == null:
 		refusal = "Choose a tile"
 	elif _chosen == null:
 		refusal = "Choose a lustre"
 	else:
-		refusal = kiln.lustre_refusal(_chosen)
+		refusal = circle.lustre_refusal(_spirit, _chosen)
 	_action.disabled = not refusal.is_empty()
 	_action.tooltip_text = refusal
+
+
+func _rebuild_spirits() -> void:
+	for child in _spirits.get_children():
+		_spirits.remove_child(child)
+		child.queue_free()
+	_spirit_buttons.clear()
+	var group := ButtonGroup.new()
+	for record in summoned():
+		var left := circle.lustres_left(record)
+		var button := Button.new()
+		button.text = "%s · %d left" % [record.definition.spirit_name, left]
+		button.toggle_mode = true
+		button.button_group = group
+		button.disabled = left <= 0
+		button.tooltip_text = SPENT if left <= 0 else ""
+		button.set_pressed_no_signal(record == _spirit)
+		button.pressed.connect(select_spirit.bind(record))
+		_spirits.add_child(button)
+		_spirit_buttons[record] = button
 
 
 func _rebuild_stacks(listed: Array[Tile]) -> void:
@@ -144,13 +227,15 @@ func _rebuild_lustres() -> void:
 		_lustres.remove_child(child)
 		child.queue_free()
 	_lustre_buttons.clear()
+	if _spirit == null:
+		return
 	var group := ButtonGroup.new()
-	for candidate in kiln.roster.lustre_list.lustres:
+	for candidate in circle.lustres_of(_spirit):
 		var button := Button.new()
 		button.text = "%s (tier %d)" % [candidate.lustre_name, candidate.tier]
 		button.toggle_mode = true
 		button.button_group = group
-		var refusal := kiln.lustre_refusal(candidate)
+		var refusal := circle.lustre_refusal(_spirit, candidate)
 		button.disabled = not refusal.is_empty()
 		button.tooltip_text = refusal
 		button.set_pressed_no_signal(candidate == _chosen)
@@ -169,3 +254,23 @@ func _on_lustre_chosen(chosen: Lustre) -> void:
 
 func _on_lustre_pressed() -> void:
 	lustre()
+
+
+# A summoned spirit with lustres left, else the first summoned, else none.
+func _first_ready_spirit() -> SpiritRecord:
+	var all := summoned()
+	for record in all:
+		if circle.lustres_left(record) > 0:
+			return record
+	return all[0] if not all.is_empty() else null
+
+
+# The spirit's first lustre it may use now, else its first.
+func _first_open_lustre() -> Lustre:
+	if _spirit == null:
+		return null
+	var lustres := circle.lustres_of(_spirit)
+	for candidate in lustres:
+		if circle.lustre_refusal(_spirit, candidate) == "":
+			return candidate
+	return lustres[0] if not lustres.is_empty() else null
