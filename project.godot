@@ -229,7 +229,7 @@ debug_toggle_sails={
 3d_physics/layer_3="fixture"
 3d_physics/layer_9="biome_ground"
 3d_physics/layer_10="terrain_feature"
-3d_physics/layer_17="entity"
+3d_physics/layer_17="spirit"
 3d_physics/layer_25="parade_space"
 3d_physics/layer_26="tile"
 

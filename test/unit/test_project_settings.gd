@@ -16,7 +16,7 @@ const EXPECTED_LAYER_NAMES := {
 	3: "fixture",
 	9: "biome_ground",
 	10: "terrain_feature",
-	17: "entity",
+	17: "spirit",
 	25: "parade_space",
 	26: "tile",
 }
