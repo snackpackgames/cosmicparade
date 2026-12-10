@@ -37,21 +37,26 @@ fi
 [[ -f "$SOURCE" ]] || die "$SOURCE is missing — there is nothing to bake."
 
 echo "Exporting $SOURCE..."
-# Exported beside the target and moved into place only once it is written, so a failed export
-# leaves the committed model untouched.
-staging="$TARGET.staging.glb"
-rm -f "$staging"
+# Exported outside the project and moved into place only once it is written, so a failed export
+# leaves the committed model untouched, and an open editor never sees (or imports) the staging
+# file. The trap removes it however the script ends.
+staging_dir="$(mktemp -d)"
+trap 'rm -rf "$staging_dir"' EXIT
+staging="$staging_dir/ship.glb"
+# The path reaches Blender's Python through sys.argv, after `--`, never pasted into the code, so
+# no character in it can break the export.
 "$BLENDER" --background "$SOURCE" --python-exit-code 1 --python-expr "
+import sys
 import bpy
 bpy.ops.export_scene.gltf(
-    filepath='$PROJECT_ROOT/$staging',
+    filepath=sys.argv[sys.argv.index('--') + 1],
     export_format='GLB',
     export_yup=True,
     export_materials='NONE',
     export_animations=False,
     export_apply=True,
 )
-" >/dev/null || die "Blender could not export the ship; the committed model is unchanged."
+" -- "$staging" >/dev/null || die "Blender could not export the ship; the committed model is unchanged."
 [[ -s "$staging" ]] || die "the export wrote nothing; the committed model is unchanged."
 mv "$staging" "$TARGET"
 
