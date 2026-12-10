@@ -12,7 +12,7 @@ extends Node3D
 ## `4` lifts a placeholder stool from "inventory", `5` buys a ring Swell, `6` lifts a shrine from
 ## stock, `7` grants adherents, `8` empties the vessel of the shrine under the cursor, `9` lifts
 ## a Standing Stone, so Stone influence can exist, `0` refills the tile material stock and the
-## fruit, gifts and arrangements, `-` raises the bond tier the Lustre tab is gated by, `=` passes a
+## fruit, gifts and arrangements, `-` raises the selected spirit's bond one tier, `=` passes a
 ## parade and `]` opens or folds the moored ship's sails.
 ##
 ## They are on digits and not function keys because **F5 to F8 are the Godot editor's own run
@@ -124,6 +124,7 @@ var _last_camera_transform := Transform3D()
 var _workbench_piece: BoardPiece
 # The shrine the fruit picker was opened on.
 var _offer_piece: BoardPiece
+var _selection: SpiritSelection
 
 @onready var board: RealmBoard = $RealmBoard
 @onready var cursor: HexCursor = $HexCursor
@@ -140,6 +141,7 @@ var _offer_piece: BoardPiece
 @onready var workbench: Workbench = %Workbench
 @onready var cabinet_screen: CabinetScreen = %CabinetScreen
 @onready var fruit_picker: FruitPicker = %FruitPicker
+@onready var spirit_card: SpiritCard = %SpiritCard
 @onready var flight_layer: Control = %FlightLayer
 
 
@@ -175,6 +177,9 @@ func _ready() -> void:
 	action_ring.closed.connect(_on_ring_closed)
 	fruit_picker.chosen.connect(_on_fruit_chosen)
 	fruit_picker.closed.connect(_on_fruit_picker_closed)
+	_selection = SpiritSelection.new(
+		circle, spirit_layer, spirit_card, spirit_ground, spirit_stock, SPIRIT_ROSTER
+	)
 	cabinet.changed.connect(_on_cabinet_changed)
 	workbench.fired.connect(_on_fired)
 	cabinet_indicator.show_count(cabinet.total())
@@ -420,6 +425,7 @@ func pass_parade() -> void:
 	state.count_down_offerings()
 	refresh_boons()
 	spirit_layer.sync(circle, spirit_ground, state.altar_hexes())
+	_selection.follow_tick()
 	parade_passed.emit()
 
 
@@ -432,12 +438,36 @@ func refresh_boons() -> void:
 	_refresh_view()
 
 
-## DEBUG ONLY: raises the bond tier one step, capped at the highest tier the lustre list offers.
-## Bond has no source until spirits arrive in M4, so without this no tier II lustre could be seen.
+## DEBUG ONLY: raises the selected, met spirit's bond one tier (`SpiritSelection.raise_bond`).
 ## https://github.com/snackpackgames/cosmicparade/issues/241
+## https://github.com/snackpackgames/cosmicparade/issues/277
 func raise_bond() -> void:
-	kiln.raise_bond()
-	workbench.refresh()
+	_selection.raise_bond()
+
+
+## Docks the spirit's card and rings its feet.
+## https://github.com/snackpackgames/cosmicparade/issues/277
+func select_spirit(spirit: Spirit) -> void:
+	_selection.select(spirit)
+
+
+func selected_spirit() -> Spirit:
+	return _selection.selected()
+
+
+func deselect_spirit() -> void:
+	_selection.deselect()
+
+
+## Selects the spirit the player is pointing at, before any ring or lift. Never mid-carry.
+func select_spirit_at_cursor() -> bool:
+	if carry.is_carrying():
+		return false
+	return _selection.select_pointed(camera, _mouse_point, cursor.targeted_hex)
+
+
+func outline_hint(record: SpiritRecord) -> String:
+	return _selection.outline_hint(record)
 
 
 ## DEBUG ONLY: opens the moored ship's solar sails, as a departure will, or folds them again. The
@@ -459,14 +489,15 @@ func _process(_delta: float) -> void:
 	_reaim_after_camera_moved()
 
 
-## Whether the ring, the workbench, the cabinet screen or the fruit picker has the player's
-## attention, so the realm leaves its own targeting, lift and rotate alone.
+## Whether the ring, the workbench, the cabinet screen, the fruit picker or the spirit card has
+## the player's attention, so the realm leaves its own targeting, lift and rotate alone.
 func is_modal_open() -> bool:
 	return (
 		is_ring_open()
 		or workbench.is_open()
 		or cabinet_screen.is_open()
 		or fruit_picker.is_open()
+		or spirit_card.is_open()
 	)
 
 
@@ -607,7 +638,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("realm_lift_or_place"):
 		if carry.is_carrying():
 			carry.place()
-		elif not open_ring_under_cursor():
+		elif not select_spirit_at_cursor() and not open_ring_under_cursor():
 			lift_under_cursor()
 	elif event.is_action_pressed("realm_cancel"):
 		carry.cancel()

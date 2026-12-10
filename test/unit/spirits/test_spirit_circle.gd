@@ -284,3 +284,17 @@ func test_every_mutation_emits_changed() -> void:
 	_circle.add_bond(_warden(), 1)
 	_circle.begin_parade()
 	assert_signal_emit_count(_circle, "changed", 4)
+
+
+# The card reads progress through the circle, which holds the rules.
+# https://github.com/snackpackgames/cosmicparade/issues/277
+func test_progress_toward_the_next_tier() -> void:
+	var record := _warden()
+	record.state = SpiritRecord.State.VISITING
+	record.bond = 50
+	assert_almost_eq(_circle.progress_of(record), 0.5, 0.001)
+	assert_false(_circle.is_at_top_tier(record))
+	assert_eq(_circle.bond_for_tier(3), 300)
+	record.bond = 300
+	assert_true(_circle.is_at_top_tier(record))
+	assert_eq(_circle.progress_of(record), 1.0)

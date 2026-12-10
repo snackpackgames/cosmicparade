@@ -119,6 +119,20 @@ func add_bond(record: SpiritRecord, points: int) -> void:
 	changed.emit()
 
 
+## How far its bond has come from this tier toward the next, 0 to 1; 1 at the top tier.
+func progress_of(record: SpiritRecord) -> float:
+	return _rules.progress(record.bond)
+
+
+func is_at_top_tier(record: SpiritRecord) -> bool:
+	return tier_of(record) >= _rules.highest_tier()
+
+
+## The bond a spirit needs to stand at the tier.
+func bond_for_tier(tier: int) -> int:
+	return _rules.tier_thresholds[tier - 1]
+
+
 ## Only a summoned spirit lustres, at most its bond tier per parade.
 func lustres_left(record: SpiritRecord) -> int:
 	if record.state != SpiritRecord.State.SUMMONED:

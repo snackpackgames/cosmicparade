@@ -120,14 +120,19 @@ func test_choosing_lustre_on_the_ring_opens_the_lustre_tab() -> void:
 	assert_eq(realm.workbench.current_tab(), &"lustre")
 
 
-func test_the_bond_key_raises_the_bond_even_with_the_workbench_open() -> void:
+# The bond key raises the selected spirit's bond now, not M3's stand-in on the kiln.
+# https://github.com/snackpackgames/cosmicparade/issues/277
+func test_debug_bond_needs_a_selected_spirit() -> void:
 	var realm: Realm = add_child_autofree(REALM_SCENE.instantiate())
 	await wait_frames(1)
-	realm.cursor.aim_at(Vector2i.ZERO)
-	realm.open_ring_under_cursor()
-	realm.action_ring.chosen.emit(&"lustre")
+	var before: Array[int] = []
+	for record in realm.circle.records:
+		before.append(record.bond)
 	var event := InputEventAction.new()
 	event.action = &"debug_raise_bond"
 	event.pressed = true
 	realm._unhandled_input(event)
-	assert_eq(realm.kiln.bond_tier, 2)
+	var after: Array[int] = []
+	for record in realm.circle.records:
+		after.append(record.bond)
+	assert_eq(after, before)
