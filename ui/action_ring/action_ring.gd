@@ -2,18 +2,22 @@ class_name ActionRing
 extends Control
 ## A ring of verbs laid on a circle around a screen point. Every entry is a focusable button, so it
 ## works by pointer, keyboard and controller. Nothing is hidden: an unavailable verb shows disabled
-## with its reason, which is also shown under the ring while it has focus.
+## with its reason, which is also shown under the ring while it has focus. A caption, when given,
+## reads above the ring: what the piece holds, say.
 ## https://github.com/snackpackgames/cosmicparade/issues/239
+## https://github.com/snackpackgames/cosmicparade/issues/275
 
 signal chosen(action: StringName)
 signal closed
 
 const RADIUS := 90.0
 const BUTTON_SIZE := Vector2(96, 36)
+const CAPTION_SIZE := Vector2(280, 24)
 
 var _buttons: Array[Button] = []
 var _entries: Array[ActionRingEntry] = []
 var _reason := Label.new()
+var _caption := Label.new()
 var _centre := Vector2.ZERO
 
 
@@ -24,12 +28,20 @@ func _ready() -> void:
 	_reason.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_reason.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_reason)
+	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_caption.visible = false
+	add_child(_caption)
 
 
-func open(at: Vector2, entries: Array[ActionRingEntry]) -> void:
+func open(at: Vector2, entries: Array[ActionRingEntry], caption_text: String = "") -> void:
 	_clear()
 	_entries = entries
 	_centre = at
+	_caption.text = caption_text
+	_caption.visible = caption_text != ""
+	_caption.size = CAPTION_SIZE
+	_caption.position = at - Vector2(CAPTION_SIZE.x / 2.0, RADIUS + BUTTON_SIZE.y + CAPTION_SIZE.y)
 	var count := entries.size()
 	for i in count:
 		var entry := entries[i]
@@ -62,6 +74,14 @@ func close() -> void:
 
 func is_open() -> bool:
 	return visible
+
+
+func caption() -> String:
+	return _caption.text
+
+
+func caption_label() -> Label:
+	return _caption
 
 
 func _input(event: InputEvent) -> void:
@@ -97,3 +117,5 @@ func _clear() -> void:
 	_buttons.clear()
 	_entries = []
 	_reason.text = ""
+	_caption.text = ""
+	_caption.visible = false
