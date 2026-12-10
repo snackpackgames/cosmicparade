@@ -124,7 +124,7 @@ var _last_camera_transform := Transform3D()
 var _workbench_piece: BoardPiece
 # The shrine the fruit picker was opened on.
 var _offer_piece: BoardPiece
-var _selection: SpiritSelection
+var _spirits: SpiritScreens
 
 @onready var board: RealmBoard = $RealmBoard
 @onready var cursor: HexCursor = $HexCursor
@@ -143,6 +143,8 @@ var _selection: SpiritSelection
 @onready var fruit_picker: FruitPicker = %FruitPicker
 @onready var spirit_card: SpiritCard = %SpiritCard
 @onready var summon_picker: SummonPicker = %SummonPicker
+@onready var roster_screen: SpiritRosterScreen = %SpiritRosterScreen
+@onready var spirits_button: Button = %SpiritsButton
 @onready var flight_layer: Control = %FlightLayer
 
 
@@ -158,7 +160,13 @@ func _ready() -> void:
 	board.effect_table = INFLUENCE_EFFECTS
 	board.set_influence_layers(influence_layers)
 	_lay_out_board()
-	register_ring_action(&"summon", "Summon", _open_summon_picker, _summon_refusal)
+	_spirits = SpiritScreens.new(
+		circle, spirit_layer, spirit_card, summon_picker, roster_screen,
+		spirit_ground, spirit_stock, SPIRIT_ROSTER
+	)
+	register_ring_action(
+		&"summon", "Summon", _spirits.open_summon_picker, _spirits.summon_refusal
+	)
 	register_ring_action(&"fire", "Fire", _open_workbench.bind(&"fire"))
 	register_ring_action(&"lustre", "Lustre", _open_workbench.bind(&"lustre"))
 	register_ring_action(&"carry", "Carry", _carry_from_ring)
@@ -174,9 +182,7 @@ func _ready() -> void:
 	fruit_picker.chosen.connect(_on_fruit_chosen)
 	fruit_picker.closed.connect(_on_fruit_picker_closed)
 	summon_picker.chosen.connect(summon)
-	_selection = SpiritSelection.new(
-		circle, spirit_layer, spirit_card, spirit_ground, spirit_stock, SPIRIT_ROSTER
-	)
+	spirits_button.pressed.connect(open_roster)
 	cabinet.changed.connect(_on_cabinet_changed)
 	workbench.fired.connect(_on_fired)
 	cabinet_indicator.show_count(cabinet.total())
@@ -422,7 +428,7 @@ func pass_parade() -> void:
 	state.count_down_offerings()
 	refresh_boons()
 	spirit_layer.sync(circle, spirit_ground, state.altar_hexes())
-	_selection.follow_sync()
+	_spirits.follow_sync()
 	parade_passed.emit()
 
 
@@ -434,7 +440,7 @@ func summon(record: SpiritRecord) -> void:
 		return
 	refresh_boons()
 	spirit_layer.sync(circle, spirit_ground, state.altar_hexes())
-	_selection.follow_sync()
+	_spirits.follow_sync()
 	workbench.refresh()
 
 
@@ -447,36 +453,43 @@ func refresh_boons() -> void:
 	_refresh_view()
 
 
-## DEBUG ONLY: raises the selected, met spirit's bond one tier (`SpiritSelection.raise_bond`).
+## DEBUG ONLY: raises the selected, met spirit's bond one tier (`SpiritScreens.raise_bond`).
 ## https://github.com/snackpackgames/cosmicparade/issues/241
 ## https://github.com/snackpackgames/cosmicparade/issues/277
 func raise_bond() -> void:
-	_selection.raise_bond()
+	_spirits.raise_bond()
 
 
 ## Docks the spirit's card and rings its feet.
 ## https://github.com/snackpackgames/cosmicparade/issues/277
 func select_spirit(spirit: Spirit) -> void:
-	_selection.select(spirit)
+	_spirits.select(spirit)
 
 
 func selected_spirit() -> Spirit:
-	return _selection.selected()
+	return _spirits.selected()
 
 
 func deselect_spirit() -> void:
-	_selection.deselect()
+	_spirits.deselect()
 
 
 ## Selects the spirit the player is pointing at, before any ring or lift. Never mid-carry.
 func select_spirit_at_cursor() -> bool:
 	if carry.is_carrying():
 		return false
-	return _selection.select_pointed(camera, _mouse_point, cursor.targeted_hex)
+	return _spirits.select_pointed(camera, _mouse_point, cursor.targeted_hex)
 
 
 func outline_hint(record: SpiritRecord) -> String:
-	return _selection.outline_hint(record)
+	return _spirits.outline_hint(record)
+
+
+## Every spirit, met or not. Never mid-carry, as no screen opens mid-carry.
+## https://github.com/snackpackgames/cosmicparade/issues/279
+func open_roster() -> void:
+	if not carry.is_carrying():
+		_spirits.open_roster()
 
 
 ## DEBUG ONLY: opens the moored ship's solar sails, as a departure will, or folds them again. The
@@ -498,7 +511,7 @@ func _process(_delta: float) -> void:
 	_reaim_after_camera_moved()
 
 
-## Whether the ring, the workbench, the cabinet screen, a picker or the spirit card has the
+## Whether the ring, the workbench, the cabinet screen, a picker or a spirit screen has the
 ## player's attention, so the realm leaves its own targeting, lift and rotate alone.
 func is_modal_open() -> bool:
 	return (
@@ -506,8 +519,7 @@ func is_modal_open() -> bool:
 		or workbench.is_open()
 		or cabinet_screen.is_open()
 		or fruit_picker.is_open()
-		or spirit_card.is_open()
-		or summon_picker.is_open()
+		or _spirits.is_open()
 	)
 
 
@@ -578,18 +590,6 @@ func _pull_out_refusal(piece: BoardPiece) -> String:
 
 
 # The shrine Offer was chosen on, kept while the picker is open so the choice lands there.
-func _summon_refusal(_piece: BoardPiece) -> String:
-	if circle.met_count() == 0:
-		return "No spirits met yet"
-	if spirit_stock.arrangements <= 0:
-		return "No flower arrangement"
-	return ""
-
-
-func _open_summon_picker(_piece: BoardPiece) -> void:
-	summon_picker.open(circle, spirit_stock)
-
-
 func _open_fruit_picker(piece: BoardPiece) -> void:
 	_offer_piece = piece
 	fruit_picker.open(fruit_stock, FRUITS)
@@ -664,6 +664,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			lift_under_cursor()
 	elif event.is_action_pressed("realm_cancel"):
 		carry.cancel()
+	elif event.is_action_pressed("realm_roster"):
+		open_roster()
 	elif event.is_action_pressed("realm_rotate"):
 		if carry.is_carrying() or not _offers_ring_under_cursor():
 			_rotate()

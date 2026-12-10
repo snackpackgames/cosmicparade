@@ -1,14 +1,20 @@
-class_name SpiritSelection
+class_name SpiritScreens
 extends RefCounted
-## The spirit the player has selected in the realm, and the card docked for it. Part of the
-## realm's scene layer (`adr/0028`): `Realm` owns it and hands it the circle, the layer and the
-## card, and forwards its public selection calls here so the realm script stays one screen of
-## wiring. It changes a record only through the circle: a gift, or the debug bond key.
+## The realm's spirit screens: the spirit the player has selected and the card docked for it, the
+## summon picker, and the roster of every spirit. Part of the realm's scene layer (`adr/0028`):
+## `Realm` owns it and hands it the circle, the layer and the screens, and forwards its public
+## calls here so the realm script stays one screen of wiring. It changes a record only through the
+## circle: a gift, or the debug bond key. Summoning itself is the realm's, since it redraws the
+## board.
 ## https://github.com/snackpackgames/cosmicparade/issues/277
+## https://github.com/snackpackgames/cosmicparade/issues/278
+## https://github.com/snackpackgames/cosmicparade/issues/279
 
 var _circle: SpiritCircle
 var _layer: SpiritLayer
 var _card: SpiritCard
+var _picker: SummonPicker
+var _roster_screen: SpiritRosterScreen
 var _ground: SpiritGround
 var _stock: SpiritStock
 var _roster: SpiritRoster
@@ -20,6 +26,8 @@ func _init(
 	circle: SpiritCircle,
 	layer: SpiritLayer,
 	card: SpiritCard,
+	picker: SummonPicker,
+	roster_screen: SpiritRosterScreen,
 	ground: SpiritGround,
 	stock: SpiritStock,
 	roster: SpiritRoster,
@@ -27,11 +35,38 @@ func _init(
 	_circle = circle
 	_layer = layer
 	_card = card
+	_picker = picker
+	_roster_screen = roster_screen
 	_ground = ground
 	_stock = stock
 	_roster = roster
 	_card.give_requested.connect(_give)
 	_card.closed.connect(_clear)
+	_roster_screen.give_requested.connect(_give_from_roster)
+
+
+## Whether the card, the summon picker or the roster has the player's attention.
+func is_open() -> bool:
+	return _card.is_open() or _picker.is_open() or _roster_screen.is_open()
+
+
+## The Altar ring's refusal for Summon: someone to call, and an arrangement to burn.
+func summon_refusal(_piece: BoardPiece) -> String:
+	if _circle.met_count() == 0:
+		return "No spirits met yet"
+	if _stock.arrangements <= 0:
+		return "No flower arrangement"
+	return ""
+
+
+func open_summon_picker(_piece: BoardPiece) -> void:
+	_picker.open(_circle, _stock)
+
+
+## Every spirit, met or not, with each outline's hint. Any docked card closes first.
+func open_roster() -> void:
+	deselect()
+	_roster_screen.open(_circle, _stock, _roster, _hints())
 
 
 ## Docks the spirit's card and rings its feet. An outline's card gives only its hint.
@@ -105,6 +140,19 @@ func _give(gift: Gift) -> void:
 		return
 	_circle.give(_record, gift)
 	_show()
+
+
+func _give_from_roster(record: SpiritRecord, gift: Gift) -> void:
+	_circle.give(record, gift)
+	_roster_screen.select(record)
+
+
+func _hints() -> Dictionary:
+	var hints := {}
+	for record in _circle.records:
+		if record.outline_shrine != null:
+			hints[record] = outline_hint(record)
+	return hints
 
 
 func _show() -> void:
