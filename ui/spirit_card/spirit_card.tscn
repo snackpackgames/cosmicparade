@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://qy8wsw60ghr2"]
+
+[ext_resource type="Script" path="res://ui/spirit_card/spirit_card.gd" id="1_card"]
+
+[node name="SpiritCard" type="PanelContainer"]
+offset_left = 16.0
+offset_top = 60.0
+offset_right = 366.0
+offset_bottom = 100.0
+script = ExtResource("1_card")

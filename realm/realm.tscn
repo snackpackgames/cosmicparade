@@ -15,6 +15,7 @@
 [ext_resource type="PackedScene" uid="uid://ck1aut6stbt26" path="res://ui/fruit_picker/fruit_picker.tscn" id="18_fruit_picker"]
 [ext_resource type="Script" path="res://terrain/terrain.gd" id="11_terrain"]
 [ext_resource type="Script" path="res://spirits/spirit_layer.gd" id="19_spirit_layer"]
+[ext_resource type="PackedScene" uid="uid://qy8wsw60ghr2" path="res://ui/spirit_card/spirit_card.tscn" id="20_spirit_card"]
 [ext_resource type="Script" path="res://terrain/terrain_readout.gd" id="12_terrain_readout"]
 [ext_resource type="PackedScene" uid="uid://bmj0eaoiii6vn" path="res://realm/camera/realm_camera.tscn" id="13_realm_camera"]
 
@@ -79,6 +80,9 @@ layout_mode = 3
 [node name="FruitPicker" parent="HUD" instance=ExtResource("18_fruit_picker")]
 unique_name_in_owner = true
 layout_mode = 3
+
+[node name="SpiritCard" parent="HUD" instance=ExtResource("20_spirit_card")]
+unique_name_in_owner = true
 
 [node name="CabinetIndicator" parent="HUD" instance=ExtResource("14_indicator")]
 unique_name_in_owner = true
