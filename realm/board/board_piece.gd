@@ -137,12 +137,20 @@ func redraw(zones: Array[InfluenceZone]) -> void:
 		_material = BoardMaterial.create()
 	_prism_stack().collision_layer = FURNITURE_LAYER
 	_prism_stack().draw(hexes, zones, _material, true)
+	_place_vessel()
 
 
 ## Draws nothing, for a piece that is neither on the board nor in hand: one lifted off with a
 ## wing for the length of the carry.
 func clear_drawing() -> void:
 	_prism_stack().clear()
+
+
+# The vessel draws its own fruit; the piece only tells it where the top of its prism is.
+func _place_vessel() -> void:
+	var vessel_node := vessel()
+	if vessel_node != null:
+		vessel_node.place_at(_prism_stack().top())
 
 
 func _add_component(component: Node, component_name: StringName) -> void:
@@ -173,6 +181,7 @@ func _on_held(held_hexes: Array[Vector2i], verdict: CarryVerdict) -> void:
 		zones.append(own)
 	_prism_stack().collision_layer = 0
 	_prism_stack().draw_ghost(held_hexes, zones, verdict.allowed)
+	_place_vessel()
 	var projector_node := projector()
 	if projector_node != null:
 		projector_node.show_spill(held_hexes, _state.geometry)

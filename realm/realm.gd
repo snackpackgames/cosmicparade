@@ -56,6 +56,9 @@ const RING_LABELS := {
 	&"parade": "Parade", &"bags": "Bags", &"move": "Move",
 }
 const NOT_AVAILABLE_YET := "Not available yet"
+## What a shrine's ring reads when its vessel holds nothing, and why Pull out is refused.
+## https://github.com/snackpackgames/cosmicparade/issues/275
+const EMPTY_VESSEL := "Empty"
 ## The placeholder tile roster and bag rules the realm's tile state is built from.
 ## https://github.com/snackpackgames/cosmicparade/issues/240
 const TILE_ROSTER := preload("res://data/tiles/tile_roster/placeholder.tres")
@@ -118,6 +121,8 @@ var _mouse_point: Variant = null
 var _last_camera_transform := Transform3D()
 # The piece the workbench was opened on, so a fired tile flies from it.
 var _workbench_piece: BoardPiece
+# The shrine the fruit picker was opened on.
+var _offer_piece: BoardPiece
 
 @onready var board: RealmBoard = $RealmBoard
 @onready var cursor: HexCursor = $HexCursor
@@ -132,6 +137,7 @@ var _workbench_piece: BoardPiece
 @onready var cabinet_indicator: CabinetIndicator = %CabinetIndicator
 @onready var workbench: Workbench = %Workbench
 @onready var cabinet_screen: CabinetScreen = %CabinetScreen
+@onready var fruit_picker: FruitPicker = %FruitPicker
 @onready var flight_layer: Control = %FlightLayer
 
 
@@ -147,18 +153,25 @@ func _ready() -> void:
 	board.set_influence_layers(influence_layers)
 	_lay_out_board()
 	register_ring_action(
-		&"summon", "Summon", Callable(), func() -> String: return "No entities to summon yet"
+		&"summon",
+		"Summon",
+		Callable(),
+		func(_piece: BoardPiece) -> String: return "No entities to summon yet"
 	)
 	register_ring_action(&"fire", "Fire", _open_workbench.bind(&"fire"))
 	register_ring_action(&"lustre", "Lustre", _open_workbench.bind(&"lustre"))
 	register_ring_action(&"carry", "Carry", _carry_from_ring)
 	register_ring_action(
-		&"parade", "Parade", _no_parade_yet, func() -> String: return NO_PARADE_YET
+		&"parade", "Parade", _no_parade_yet, func(_piece: BoardPiece) -> String: return NO_PARADE_YET
 	)
+	register_ring_action(&"offer", "Offer", _open_fruit_picker)
+	register_ring_action(&"pull_out", "Pull out", pull_out_offering, _pull_out_refusal)
 	register_ring_action(&"bags", "Bags", _open_cabinet_screen)
 	register_ring_action(&"move", "Move", _move_from_ring)
 	action_ring.chosen.connect(_on_ring_chosen)
 	action_ring.closed.connect(_on_ring_closed)
+	fruit_picker.chosen.connect(_on_fruit_chosen)
+	fruit_picker.closed.connect(_on_fruit_picker_closed)
 	cabinet.changed.connect(_on_cabinet_changed)
 	workbench.fired.connect(_on_fired)
 	cabinet_indicator.show_count(cabinet.total())
@@ -172,7 +185,7 @@ func _ready() -> void:
 
 
 ## Registers what choosing `action` on a ring does. `handler` takes the piece; `refusal`, when
-## valid, takes nothing and returns "" or a reason, and is evaluated each time the ring opens.
+## valid, takes the piece too and returns "" or a reason, and is evaluated each time the ring opens.
 func register_ring_action(
 	action: StringName, label: String, handler: Callable, refusal: Callable = Callable()
 ) -> void:
@@ -193,10 +206,36 @@ func open_ring_under_cursor() -> bool:
 		return false
 	var entries: Array[ActionRingEntry] = []
 	for action in occupant.actions():
-		entries.append(_ring_entry(action))
+		entries.append(_ring_entry(action, occupant))
 	_ring_piece = occupant
-	action_ring.open(camera.unproject_position(occupant.global_position), entries)
+	action_ring.open(
+		camera.unproject_position(occupant.global_position), entries, _ring_caption(occupant)
+	)
 	return true
+
+
+## Offers `fruit` at the shrine. A whole fruit goes in when one is held, otherwise the spare
+## parades; a full shrine swaps, and its old offering goes back with the parades it had left. The
+## ground follows at once, but spirits are judged only on a parade.
+## https://github.com/snackpackgames/cosmicparade/issues/275
+func offer(piece: BoardPiece, fruit: Fruit) -> void:
+	var vessel := piece.vessel()
+	if vessel == null or not fruit_stock.can_offer(fruit):
+		return
+	if vessel.holds_offering():
+		fruit_stock.give_back(vessel.offering, vessel.parades_left)
+	vessel.accept_offering(fruit, fruit_stock.take_for_offer(fruit))
+	_redraw_after_offering()
+
+
+## Gives the shrine's offering back with the parades it had left, and empties it.
+func pull_out_offering(piece: BoardPiece) -> void:
+	var vessel := piece.vessel()
+	if vessel == null or not vessel.holds_offering():
+		return
+	fruit_stock.give_back(vessel.offering, vessel.parades_left)
+	vessel.empty()
+	_redraw_after_offering()
 
 
 func lift_from_inventory(definition: PieceDefinition) -> void:
@@ -416,10 +455,15 @@ func _process(_delta: float) -> void:
 	_reaim_after_camera_moved()
 
 
-## Whether the ring, the workbench or the cabinet screen has the player's attention, so the realm
-## leaves its own targeting, lift and rotate alone.
+## Whether the ring, the workbench, the cabinet screen or the fruit picker has the player's
+## attention, so the realm leaves its own targeting, lift and rotate alone.
 func is_modal_open() -> bool:
-	return is_ring_open() or workbench.is_open() or cabinet_screen.is_open()
+	return (
+		is_ring_open()
+		or workbench.is_open()
+		or cabinet_screen.is_open()
+		or fruit_picker.is_open()
+	)
 
 
 # The workbench reads the shrines as they stand now, every time it opens. The piece it was opened
@@ -446,13 +490,13 @@ func _on_cabinet_changed() -> void:
 	cabinet_indicator.show_count(cabinet.total())
 
 
-func _ring_entry(action: StringName) -> ActionRingEntry:
+func _ring_entry(action: StringName, piece: BoardPiece) -> ActionRingEntry:
 	var registered: Dictionary = _ring_actions.get(action, {})
 	var label: String = registered.get("label", RING_LABELS.get(action, str(action)))
 	var refusal := ""
 	var refusal_callable: Callable = registered.get("refusal", Callable())
 	if refusal_callable.is_valid():
-		refusal = refusal_callable.call()
+		refusal = refusal_callable.call(piece)
 	if refusal == "" and not registered.get("handler", Callable()).is_valid():
 		refusal = NOT_AVAILABLE_YET
 	return ActionRingEntry.make(action, label, refusal)
@@ -468,6 +512,48 @@ func _on_ring_chosen(action: StringName) -> void:
 
 func _on_ring_closed() -> void:
 	_ring_piece = null
+
+
+# What the piece holds, read through its vessel and never its type. No vessel, no caption.
+func _ring_caption(piece: BoardPiece) -> String:
+	var vessel := piece.vessel()
+	if vessel == null:
+		return ""
+	if not vessel.holds_offering():
+		return EMPTY_VESSEL
+	var unit := "parade" if vessel.parades_left == 1 else "parades"
+	return "%s · %d %s left" % [vessel.offering.fruit_name, vessel.parades_left, unit]
+
+
+func _pull_out_refusal(piece: BoardPiece) -> String:
+	var vessel := piece.vessel()
+	if vessel == null or not vessel.holds_offering():
+		return EMPTY_VESSEL
+	return ""
+
+
+# The shrine Offer was chosen on, kept while the picker is open so the choice lands there.
+func _open_fruit_picker(piece: BoardPiece) -> void:
+	_offer_piece = piece
+	fruit_picker.open(fruit_stock, FRUITS)
+
+
+func _on_fruit_chosen(fruit: Fruit) -> void:
+	var piece := _offer_piece
+	fruit_picker.close()
+	_on_fruit_picker_closed()
+	if piece != null:
+		offer(piece, fruit)
+
+
+func _on_fruit_picker_closed() -> void:
+	_offer_piece = null
+
+
+func _redraw_after_offering() -> void:
+	board.zones = state.zones()
+	board.rebuild(state.geometry.hexes())
+	_refresh_view()
 
 
 # Parade is M5's: the verb is offered so the ring reads the same now as it will then, and its

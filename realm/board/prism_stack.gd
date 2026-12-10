@@ -50,6 +50,12 @@ func draw_ghost(hexes: Array[Vector2i], zones: Array[InfluenceZone], allowed: bo
 	draw(hexes, zones, tint, false)
 
 
+## The centre of the first hex's top face, in board coordinates: where something standing on the
+## stack sits.
+func top() -> Vector3:
+	return position + Vector3(0.0, PRISM_HEIGHT, 0.0)
+
+
 func clear() -> void:
 	for child in get_children():
 		remove_child(child)

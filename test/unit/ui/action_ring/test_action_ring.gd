@@ -54,3 +54,18 @@ func test_cancel_closes_without_choosing() -> void:
 	assert_signal_not_emitted(ring, "chosen")
 	assert_false(ring.is_open())
 
+
+
+func test_a_caption_shows_above_the_ring() -> void:
+	var ring: ActionRing = add_child_autofree(RING_SCENE.instantiate())
+	ring.open(Vector2(300, 300), _entries(), "Moss Plum · 3 parades left")
+	await wait_frames(1)
+	assert_eq(ring.caption(), "Moss Plum · 3 parades left")
+	var label := ring.caption_label()
+	assert_true(label.visible)
+	assert_eq(label.text, "Moss Plum · 3 parades left")
+	assert_lt(label.position.y + label.size.y, 300.0 - ActionRing.RADIUS, "above the ring")
+	ring.close()
+	ring.open(Vector2(300, 300), _entries())
+	assert_eq(ring.caption(), "", "no caption unless one is given")
+	assert_false(label.visible)

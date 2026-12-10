@@ -7,6 +7,9 @@ extends GameData
 ## https://github.com/snackpackgames/cosmicparade/issues/113
 ## https://github.com/snackpackgames/cosmicparade/issues/114
 
+## Each single domain's own effect, one `.tres` per domain named for it.
+const DOMAIN_PATH := "res://data/realm/influence_effect/%s.tres"
+
 ## Printed by the debug probe. Authored rather than taken from `Resource.resource_name`, which the
 ## engine never requires, or derived from the `.tres` path, which a rename breaks.
 @export var effect_name: String = ""
@@ -18,3 +21,11 @@ extends GameData
 ## for an effect that grows no cover. Placeholder art.
 ## https://github.com/snackpackgames/cosmicparade/issues/182
 @export var cover_colors: PackedColorArray = PackedColorArray()
+
+
+## The colour a single domain reads in: its own effect's. A fruit on a shrine and a tile's rim
+## both wear it.
+## https://github.com/snackpackgames/cosmicparade/issues/275
+static func colour_of(kind: Domain.Kind) -> Color:
+	var effect: InfluenceEffect = load(DOMAIN_PATH % Domain.Kind.keys()[kind].to_lower())
+	return effect.color

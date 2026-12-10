@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://cupi7roidvn7y" path="res://realm/board/carriable_spec.gd" id="2_carry"]
 [ext_resource type="Script" uid="uid://d16du5xv2335n" path="res://realm/influence/influence_projection_spec.gd" id="3_proj"]
 [ext_resource type="Script" uid="uid://c7lq75olmg60q" path="res://realm/influence/vessel_spec.gd" id="4_vessel"]
+[ext_resource type="Script" uid="uid://co88vpb4x7c47" path="res://realm/board/action_ring_spec.gd" id="5_ring"]
 
 [sub_resource type="Resource" id="2_carry_inst"]
 script = ExtResource("2_carry")
@@ -17,9 +18,14 @@ reach = 2
 [sub_resource type="Resource" id="4_vessel_inst"]
 script = ExtResource("4_vessel")
 
+[sub_resource type="Resource" id="5_ring_inst"]
+script = ExtResource("5_ring")
+actions = Array[StringName]([&"offer", &"pull_out", &"carry"])
+
 [resource]
 script = ExtResource("1_shrine")
 piece_name = "Shrine"
 carriable = SubResource("2_carry_inst")
 projection = SubResource("3_proj_inst")
 vessel = SubResource("4_vessel_inst")
+actions = SubResource("5_ring_inst")
