@@ -118,16 +118,14 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="DebugReadout" type="CanvasLayer" parent="." unique_id=1616607596]
+[node name="DebugReadout" type="MarginContainer" parent="." unique_id=1616607596]
 script = ExtResource("9_readout")
 
-[node name="MeldReadout" type="CanvasLayer" parent="." unique_id=1126764010]
+[node name="MeldReadout" type="MarginContainer" parent="." unique_id=1126764010]
 script = ExtResource("10_meld")
 
-[node name="TerrainReadout" type="CanvasLayer" parent="." node_paths=PackedStringArray("board", "cursor")]
+[node name="TerrainReadout" type="MarginContainer" parent="."]
 script = ExtResource("12_terrain_readout")
-board = NodePath("../RealmBoard")
-cursor = NodePath("../HexCursor")
 
 [node name="RealmCamera" parent="." unique_id=1123218589 instance=ExtResource("13_realm_camera")]
 

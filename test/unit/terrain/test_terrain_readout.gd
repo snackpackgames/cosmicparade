@@ -52,3 +52,15 @@ func test_an_uncovered_hex_says_so() -> void:
 	var readout := await _readout_for(Vector2i(3, 3))
 	assert_string_contains(readout.text(), "nothing covers this hex")
 	assert_string_contains(readout.text(), "region interior: -")
+
+
+func test_the_probe_is_a_section_of_the_debug_menu() -> void:
+	var node: Node = add_child_autofree(TerrainReadout.new())
+	assert_true(node is MarginContainer)
+
+
+func test_the_probe_follows_the_cursor_it_is_bound_to() -> void:
+	var readout := await _readout_for(Vector2i.ZERO)
+	var realm := readout.owner as Realm
+	realm.cursor.aim_at(Vector2i(-1, 1))
+	assert_string_contains(readout.text(), "hex (-1, 1)")

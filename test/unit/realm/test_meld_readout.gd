@@ -146,3 +146,8 @@ func test_the_authored_table_resolves_a_hand_built_arrangement() -> void:
 	assert_eq(lines[4], "  depth 2    from Forest, not at ceiling")
 	assert_eq(lines[5], "  effects    fused placeholder, Stone")
 	assert_eq(lines[6], "  region     3 hexes agree")
+
+
+func test_the_probe_is_a_section_of_the_debug_menu() -> void:
+	var node: Node = _readout()
+	assert_true(node is MarginContainer)

@@ -184,3 +184,8 @@ func test_a_carried_piece_of_furniture_never_enters_the_altars_reading() -> void
 	realm.carry.aim(Vector2i(2, 0))
 	assert_true(realm.carry.verdict().allowed, "a legal target, one hex off the Altar")
 	assert_false(realm.readout.text().contains("Forest"))
+
+
+func test_the_readout_is_a_section_of_the_debug_menu() -> void:
+	var node: Node = _readout()
+	assert_true(node is MarginContainer)

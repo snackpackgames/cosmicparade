@@ -152,6 +152,7 @@ func _ready() -> void:
 	spirit_ground = SpiritGround.new(board, state)
 	readout.visible = OS.is_debug_build()
 	meld.visible = OS.is_debug_build()
+	($TerrainReadout as TerrainReadout).bind(board, cursor)
 	pieces.add_child(state.place_altar(ALTAR))
 	pieces.add_child(state.place_mooring(PIER, MOORING_FIXTURE))
 	var mooring_node: Mooring = MOORING.instantiate()
