@@ -374,8 +374,9 @@ func _dress(space: HexSpace, frame: Vector2i) -> void:
 		space.configure(space.hex, _lid_material, _riser_material, frame, _cover_material)
 
 
-## Hands the Mooring the pier's deck heights and the board's hexes, so it can stand its posts. Left
-## alone while the pier is in hand: the old posts stay, faded out with the ship, until it lands.
+## Hands the Mooring the pier's deck heights and every hex's top, so it can stand its posts.
+## Left alone while the pier is in hand: the old posts stay, faded out with the ship, until it
+## lands.
 func _lay_pier_posts() -> void:
 	if _mooring_node == null:
 		return
@@ -386,4 +387,7 @@ func _lay_pier_posts() -> void:
 			deck_tops[hex] = space.top_height()
 	if deck_tops.is_empty():
 		return
-	_mooring_node.lay_posts(deck_tops, hexes())
+	var board_tops: Dictionary[Vector2i, float] = {}
+	for hex: Vector2i in _spaces.keys():
+		board_tops[hex] = (_spaces[hex] as HexSpace).top_height()
+	_mooring_node.lay_posts(deck_tops, board_tops)

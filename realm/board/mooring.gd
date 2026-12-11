@@ -19,7 +19,8 @@ const SHIP_SCALE := 2.0
 ## The posts and their puddles fade with it.
 const SHIP_FADE_SECONDS := 0.3
 ## The posts the deck stands on, one per corner of the pier that the rock does not already hold
-## up, each reaching the board's base and standing in a cosmic puddle there.
+## up, each reaching the board's base and standing in a cosmic puddle there, or the rock top where
+## the rock stops short of the deck.
 ## https://github.com/snackpackgames/cosmicparade/issues/285
 const POST_RADIUS := 0.06
 const PUDDLE_DIAMETER := 0.5
@@ -28,6 +29,8 @@ const PUDDLE_DROP := 0.01
 const PUDDLE_SHADER := preload("res://realm/board/cosmic_puddle.gdshader")
 ## Corners are matched to a thousandth of a world unit, well under any real distance on the board.
 const CORNER_PRECISION := 1000.0
+## A rock top this close under the deck's underside, or above it, still holds the edge up.
+const ROCK_HOLDS_TOLERANCE := 0.001
 
 var mooring: PlacedWing
 
@@ -168,49 +171,50 @@ func _set_shown(amount: float) -> void:
 
 
 ## The posts under the deck and their puddles, rebuilt from scratch. `deck_tops` is each pier hex's
-## top height, by board hex; `board_hexes` is every hex on the board, so a corner the rock shares
-## is left to the rock. The board calls this on every layout and every rebuild, which is how a
-## move, a Swell and a hex raised by influence all reach the posts.
-func lay_posts(deck_tops: Dictionary[Vector2i, float], board_hexes: Array[Vector2i]) -> void:
+## top height, by board hex; `board_tops` is every hex on the board's top height, so a corner the
+## rock shares is left to the rock while the rock reaches the deck's underside, and is otherwise
+## posted down to the highest rock top that touches it. The board calls this on every layout and
+## every rebuild, which is how a move, a Swell and a hex raised by influence all reach the posts.
+## https://github.com/snackpackgames/cosmicparade/issues/292
+func lay_posts(
+	deck_tops: Dictionary[Vector2i, float], board_tops: Dictionary[Vector2i, float]
+) -> void:
 	_clear_posts()
-	var pier: Array[Vector2i] = []
-	pier.assign(deck_tops.keys())
 	if _post_material == null:
 		_post_material = BoardMaterial.create_pier_edge()
 		_puddle_material = ShaderMaterial.new()
 		_puddle_material.shader = PUDDLE_SHADER
-	var reach := HexCoordinates.CIRCUMRADIUS + 0.01
-	for corner in post_corners(pier, board_hexes):
-		var deck := -INF
-		for hex in pier:
-			if HexCoordinates.center_of(hex).distance_to(corner) <= reach:
-				deck = maxf(deck, deck_tops[hex])
-		var top := deck - PierSpace.DECK_THICKNESS
-		var local := corner - Vector3(position.x, 0.0, position.z)
-		_posts.append(_post(local, top))
-		_puddles.append(_puddle(local))
-	_set_shown(_shown)
-
-
-## The posts' corners in board space at y = 0: every corner of a pier hex, once, except those a
-## board hex outside the pier also has.
-static func post_corners(pier: Array[Vector2i], board_hexes: Array[Vector2i]) -> Array[Vector3]:
-	var rock := {}
-	for hex in board_hexes:
-		if not pier.has(hex):
-			for offset in HexCoordinates.corner_offsets():
-				rock[_corner_key(HexCoordinates.center_of(hex) + offset)] = true
-	var seen := {}
-	var corners: Array[Vector3] = []
-	for hex in pier:
+	var rock_tops := {}
+	for hex in board_tops:
+		if deck_tops.has(hex):
+			continue
 		for offset in HexCoordinates.corner_offsets():
-			var corner := HexCoordinates.center_of(hex) + offset
+			var key := _corner_key(HexCoordinates.center_of(hex) + offset)
+			rock_tops[key] = maxf(rock_tops.get(key, -INF), board_tops[hex])
+	var reach := HexCoordinates.CIRCUMRADIUS + 0.01
+	var seen := {}
+	for pier_hex in deck_tops:
+		for offset in HexCoordinates.corner_offsets():
+			var corner := HexCoordinates.center_of(pier_hex) + offset
 			var key := _corner_key(corner)
-			if seen.has(key) or rock.has(key):
+			if seen.has(key):
 				continue
 			seen[key] = true
-			corners.append(Vector3(corner.x, 0.0, corner.z))
-	return corners
+			var deck := -INF
+			for hex in deck_tops:
+				if HexCoordinates.center_of(hex).distance_to(corner) <= reach:
+					deck = maxf(deck, deck_tops[hex])
+			var top := deck - PierSpace.DECK_THICKNESS
+			var foot := HexSpace.BASE_Y
+			if rock_tops.has(key):
+				foot = rock_tops[key]
+				if foot >= top - ROCK_HOLDS_TOLERANCE:
+					continue
+			var local := corner - Vector3(position.x, 0.0, position.z)
+			_posts.append(_post(local, top, foot))
+			if not rock_tops.has(key):
+				_puddles.append(_puddle(local))
+	_set_shown(_shown)
 
 
 func posts() -> Array[MeshInstance3D]:
@@ -234,8 +238,8 @@ func _clear_posts() -> void:
 	_puddles.clear()
 
 
-func _post(at: Vector3, top: float) -> MeshInstance3D:
-	var length := top - HexSpace.BASE_Y
+func _post(at: Vector3, top: float, foot: float) -> MeshInstance3D:
+	var length := top - foot
 	var mesh := CylinderMesh.new()
 	mesh.top_radius = POST_RADIUS
 	mesh.bottom_radius = POST_RADIUS
@@ -245,7 +249,7 @@ func _post(at: Vector3, top: float) -> MeshInstance3D:
 	var post := MeshInstance3D.new()
 	post.mesh = mesh
 	post.material_override = _post_material
-	post.position = Vector3(at.x, HexSpace.BASE_Y + length / 2.0, at.z)
+	post.position = Vector3(at.x, foot + length / 2.0, at.z)
 	($Posts as Node3D).add_child(post)
 	return post
 
