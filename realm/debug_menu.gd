@@ -2,8 +2,9 @@ class_name DebugMenu
 extends CanvasLayer
 ## DEBUG ONLY. The realm's debug menu: a panel on the left edge, below `RequirementList`, holding
 ## the three readouts, a button per debug action and every control, each with its live binding.
-## It collapses to a tab from its header button or the `debug_toggle_menu` key. It only asks for
-## actions: the realm decides what they do (`RealmDebugActions`).
+## It collapses to a tab from its header button or the `debug_toggle_menu` key. It sits on canvas
+## layer 0, under the HUD (layer 1), so the player's screens draw over it and take the clicks. It
+## only asks for actions: the realm decides what they do (`RealmDebugActions`).
 
 ## A button asks the realm to run its debug action.
 signal debug_action_requested(action: StringName)

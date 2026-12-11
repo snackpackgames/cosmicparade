@@ -15,7 +15,7 @@ corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 
 [node name="DebugMenu" type="CanvasLayer"]
-layer = 2
+layer = 0
 script = ExtResource("1_menu")
 
 [node name="Panel" type="PanelContainer" parent="."]

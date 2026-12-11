@@ -70,3 +70,11 @@ func test_the_menu_lists_every_debug_action() -> void:
 	var realm := await _realm()
 	for action: StringName in RealmDebugActions.ALL:
 		assert_not_null(realm.debug_menu.action_button(action), "%s should have a button" % action)
+
+
+# The HUD's screens (cabinet, roster, spirit card) are player-facing: they draw over the debug menu
+# and take the clicks where the two overlap, never the other way round.
+func test_the_menu_sits_under_the_hud() -> void:
+	var realm := await _realm()
+	var hud := realm.get_node("HUD") as CanvasLayer
+	assert_lt(realm.debug_menu.layer, hud.layer)
