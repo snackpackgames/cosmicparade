@@ -1,12 +1,11 @@
 [gd_scene format=3 uid="uid://5pnvnv21sqk4"]
 
+[ext_resource type="PackedScene" uid="uid://dc7ronw7w2ik6" path="res://realm/debug_menu.tscn" id="30_debug_menu"]
 [ext_resource type="Script" uid="uid://u60i0oi8y74s" path="res://realm/realm.gd" id="1_realm"]
 [ext_resource type="PackedScene" path="res://realm/board/realm_board.tscn" id="2_board"]
 [ext_resource type="Script" uid="uid://ch0f2tnen7uc0" path="res://common/carry/hex_cursor.gd" id="3_cursor"]
 [ext_resource type="Script" uid="uid://d0ck3kj7ayc8v" path="res://common/carry/carry.gd" id="4_carry"]
 [ext_resource type="Script" uid="uid://cushggibhvyjb" path="res://realm/requirement_list.gd" id="8_list"]
-[ext_resource type="Script" uid="uid://bb2j64h1fep07" path="res://realm/debug_readout.gd" id="9_readout"]
-[ext_resource type="Script" uid="uid://chvff5kpvlm1y" path="res://realm/meld_readout.gd" id="10_meld"]
 
 [ext_resource type="PackedScene" path="res://ui/action_ring/action_ring.tscn" id="13_ring"]
 [ext_resource type="PackedScene" path="res://ui/cabinet_indicator/cabinet_indicator.tscn" id="14_indicator"]
@@ -18,7 +17,6 @@
 [ext_resource type="PackedScene" uid="uid://qy8wsw60ghr2" path="res://ui/spirit_card/spirit_card.tscn" id="20_spirit_card"]
 [ext_resource type="PackedScene" uid="uid://bfb6ryjats7l6" path="res://ui/summon_picker/summon_picker.tscn" id="21_summon_picker"]
 [ext_resource type="PackedScene" uid="uid://djmmcy7qcbayb" path="res://ui/spirit_roster/spirit_roster_screen.tscn" id="22_roster_screen"]
-[ext_resource type="Script" path="res://terrain/terrain_readout.gd" id="12_terrain_readout"]
 [ext_resource type="PackedScene" uid="uid://bmj0eaoiii6vn" path="res://realm/camera/realm_camera.tscn" id="13_realm_camera"]
 
 [sub_resource type="Environment" id="Environment_1"]
@@ -118,16 +116,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="DebugReadout" type="CanvasLayer" parent="." unique_id=1616607596]
-script = ExtResource("9_readout")
-
-[node name="MeldReadout" type="CanvasLayer" parent="." unique_id=1126764010]
-script = ExtResource("10_meld")
-
-[node name="TerrainReadout" type="CanvasLayer" parent="." node_paths=PackedStringArray("board", "cursor")]
-script = ExtResource("12_terrain_readout")
-board = NodePath("../RealmBoard")
-cursor = NodePath("../HexCursor")
+[node name="DebugMenu" parent="." instance=ExtResource("30_debug_menu")]
 
 [node name="RealmCamera" parent="." unique_id=1123218589 instance=ExtResource("13_realm_camera")]
 

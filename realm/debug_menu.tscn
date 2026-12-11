@@ -1,0 +1,83 @@
+[gd_scene format=3 uid="uid://dc7ronw7w2ik6"]
+
+[ext_resource type="Script" uid="uid://bwhbpqfomjq8t" path="res://realm/debug_menu.gd" id="1_menu"]
+[ext_resource type="Script" uid="uid://bb2j64h1fep07" path="res://realm/debug_readout.gd" id="2_readout"]
+[ext_resource type="Script" uid="uid://chvff5kpvlm1y" path="res://realm/meld_readout.gd" id="3_meld"]
+[ext_resource type="Script" uid="uid://db2h0mwmvrg0v" path="res://terrain/terrain_readout.gd" id="4_terrain"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_backdrop"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0, 0, 0, 0.75)
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+
+[node name="DebugMenu" type="CanvasLayer"]
+layer = 0
+script = ExtResource("1_menu")
+
+[node name="Panel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+anchor_bottom = 1.0
+offset_top = 232.0
+offset_right = 380.0
+offset_bottom = -16.0
+mouse_filter = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_backdrop")
+
+[node name="Column" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+
+[node name="CollapseButton" type="Button" parent="Panel/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+focus_mode = 0
+text = "◂ Debug"
+
+[node name="Body" type="ScrollContainer" parent="Panel/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Sections" type="VBoxContainer" parent="Panel/Column/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ReadoutsHeader" type="Label" parent="Panel/Column/Body/Sections"]
+layout_mode = 2
+text = "Readouts"
+
+[node name="DebugReadout" type="MarginContainer" parent="Panel/Column/Body/Sections"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("2_readout")
+
+[node name="MeldReadout" type="MarginContainer" parent="Panel/Column/Body/Sections"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("3_meld")
+
+[node name="TerrainReadout" type="MarginContainer" parent="Panel/Column/Body/Sections"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("4_terrain")
+
+[node name="ActionsHeader" type="Label" parent="Panel/Column/Body/Sections"]
+layout_mode = 2
+text = "Debug actions"
+
+[node name="Actions" type="VBoxContainer" parent="Panel/Column/Body/Sections"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="ControlsHeader" type="Label" parent="Panel/Column/Body/Sections"]
+layout_mode = 2
+text = "Controls"
+
+[node name="Controls" type="Label" parent="Panel/Column/Body/Sections"]
+unique_name_in_owner = true
+layout_mode = 2

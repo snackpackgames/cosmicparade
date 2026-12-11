@@ -110,7 +110,7 @@ var _carried_wing: Wing
 # cancel frees, since nothing was placed.
 var _built_for_carry: Node
 # DEBUG ONLY: which of WING_SHAPES the next wing Swell hands over.
-var _wing_figure := 0
+var _debug_actions := RealmDebugActions.new(self)
 # The ring's verbs by action: label, handler and an optional refusal callable. A verb a piece
 # offers with no entry here, or with an invalid handler, shows disabled.
 var _ring_actions: Dictionary = {}
@@ -134,8 +134,9 @@ var _spirits: SpiritScreens
 @onready var camera_rig: RealmCamera = $RealmCamera
 @onready var camera: Camera3D = camera_rig.camera()
 @onready var requirements: RequirementList = %RequirementList
-@onready var readout: DebugReadout = $DebugReadout
-@onready var meld: MeldReadout = $MeldReadout
+@onready var debug_menu: DebugMenu = $DebugMenu
+@onready var readout: DebugReadout = debug_menu.readout
+@onready var meld: MeldReadout = debug_menu.meld
 @onready var action_ring: ActionRing = %ActionRing
 @onready var cabinet_indicator: CabinetIndicator = %CabinetIndicator
 @onready var workbench: Workbench = %Workbench
@@ -150,8 +151,7 @@ var _spirits: SpiritScreens
 
 func _ready() -> void:
 	spirit_ground = SpiritGround.new(board, state)
-	readout.visible = OS.is_debug_build()
-	meld.visible = OS.is_debug_build()
+	_set_up_debug_menu()
 	pieces.add_child(state.place_altar(ALTAR))
 	pieces.add_child(state.place_mooring(PIER, MOORING_FIXTURE))
 	var mooring_node: Mooring = MOORING.instantiate()
@@ -693,47 +693,32 @@ func _toggle_influence_layer(event: InputEvent) -> bool:
 	return true
 
 
+# DEBUG ONLY: the menu is hidden outside a debug build; its buttons run the same dispatch as the
+# debug keys.
+func _set_up_debug_menu() -> void:
+	debug_menu.visible = OS.is_debug_build()
+	debug_menu.terrain.bind(board, cursor)
+	debug_menu.show_debug_actions(RealmDebugActions.ALL, RealmDebugActions.CURSOR)
+	debug_menu.debug_action_requested.connect(run_debug_action)
+
+
 # DEBUG ONLY, in key order, `1` to `0`, then the parade on `=`. Every affordance is a declared
 # InputMap action, which is what lets `test_project_settings.gd` pin its binding: the six that were
 # raw keycodes had no test, and that is how they came to sit on the editor's own run controls
 # unnoticed.
 # https://github.com/snackpackgames/cosmicparade/issues/76
 func _debug_input(event: InputEvent) -> void:
-	if event.is_action_pressed("debug_begin_wing_swell"):
-		begin_wing_swell(WING_SHAPES[_wing_figure])
-	elif event.is_action_pressed("debug_lift_wing"):
-		lift_wing_under_cursor()
-	elif event.is_action_pressed("debug_cycle_wing_figure"):
-		_wing_figure = (_wing_figure + 1) % WING_SHAPES.size()
-	elif event.is_action_pressed("debug_lift_furniture"):
-		lift_from_inventory(DEBUG_PIECE)
-	elif event.is_action_pressed("debug_take_ring"):
-		take_ring()
-	elif event.is_action_pressed("debug_lift_shrine"):
-		lift_from_stock()
-	elif event.is_action_pressed("debug_grant_adherents"):
-		balance.grant(Swell.DEBUG_GRANT)
-		_refresh_readout()
-	elif event.is_action_pressed("debug_empty_vessel"):
-		empty_vessel_under_cursor()
-	elif event.is_action_pressed("debug_lift_stone"):
-		lift_from_inventory(STANDING_STONE)
-	elif event.is_action_pressed("debug_pass_parade"):
-		pass_parade()
+	_debug_actions.run_from_event(event, false)
 
 
 # DEBUG ONLY: the tile keys, `0` and `-`, and the sails on `]`. True when the event was one.
 func _tile_debug_input(event: InputEvent) -> bool:
-	if event.is_action_pressed("debug_refill_stock"):
-		refill_stock()
-		return true
-	if event.is_action_pressed("debug_raise_bond"):
-		raise_bond()
-		return true
-	if event.is_action_pressed("debug_toggle_sails"):
-		toggle_sails()
-		return true
-	return false
+	return _debug_actions.run_from_event(event, true)
+
+
+## DEBUG ONLY: runs one debug action, from its key or from the debug menu. See `RealmDebugActions`.
+func run_debug_action(action: StringName) -> bool:
+	return _debug_actions.run(action)
 
 
 # Rotating while idle over a piece lifts it, turned one step. Furniture only, never a wing:
@@ -805,7 +790,7 @@ func _on_aimed(hexes: Array[Vector2i], verdict: CarryVerdict) -> void:
 	else:
 		board.mark_refused(verdict.failing_hexes)
 		requirements.mark_failing(verdict.failing_requirements)
-	_refresh_readout()
+	refresh_readout()
 
 
 # What a wing shook loose goes back to the player and is no longer a piece on the board. The wing
@@ -918,7 +903,7 @@ func _rebuild_touched() -> void:
 
 func _refresh_view() -> void:
 	_draw_pieces(state.zones())
-	_refresh_readout()
+	refresh_readout()
 	_refresh_meld()
 
 
@@ -939,7 +924,7 @@ func _refresh_meld() -> void:
 # Refreshed from the committed view and from every aim, so the numbers track a carry instead of
 # waiting for it to land. Silent outside a debug build, where the readout is hidden.
 # https://github.com/snackpackgames/cosmicparade/issues/85
-func _refresh_readout() -> void:
+func refresh_readout() -> void:
 	if not OS.is_debug_build():
 		return
 	readout.refresh(_reading_for_readout(), balance, swell)
