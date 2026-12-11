@@ -136,12 +136,24 @@ func _flat_tops(pier: PlacedWing) -> Dictionary[Vector2i, float]:
 	return tops
 
 
-func _laid(tops_for: Callable, board_hexes: Array[Vector2i]) -> Mooring:
+func _flat_board(hexes: Array[Vector2i], height: float = 0.0) -> Dictionary[Vector2i, float]:
+	var tops: Dictionary[Vector2i, float] = {}
+	for hex in hexes:
+		tops[hex] = height
+	return tops
+
+
+func _laid(
+	tops_for: Callable, board_hexes: Array[Vector2i], rock_height: float = 0.0
+) -> Mooring:
 	var board := _board()
 	var pier := _pier()
 	board.set_layout(CORE, [] as Array[PlacedWing], null, pier)
 	var node := board.mooring_node()
-	node.lay_posts(tops_for.call(pier), board_hexes)
+	var board_tops := _flat_board(board_hexes, rock_height)
+	var deck_tops: Dictionary[Vector2i, float] = tops_for.call(pier)
+	board_tops.merge(deck_tops, true)
+	node.lay_posts(deck_tops, board_tops)
 	return node
 
 
@@ -217,7 +229,40 @@ func test_laying_again_replaces_the_posts() -> void:
 	var pier := _pier()
 	var node := _laid(_flat_tops, pier.hexes())
 	var first := node.posts().size()
-	node.lay_posts(_flat_tops(pier), pier.hexes())
+	node.lay_posts(_flat_tops(pier), _flat_tops(pier))
 	await wait_process_frames(1)
 	assert_eq(node.posts().size(), first)
 	assert_eq(node.get_node("Posts").get_child_count(), first * 2, "posts and puddles, once")
+
+
+func test_a_raised_deck_posts_down_to_the_rock_it_floats_above() -> void:
+	var pier := _pier()
+	var rock := HexCoordinates.disc(Vector2i.ZERO, 3)
+	var board_hexes: Array[Vector2i] = rock.duplicate()
+	board_hexes.append_array(pier.hexes())
+	var raised := func(placed: PlacedWing) -> Dictionary[Vector2i, float]:
+		var result := _flat_tops(placed)
+		for hex in result:
+			result[hex] = 0.35
+		return result
+	var node := _laid(raised, board_hexes)
+	var rock_corners := _corners(rock)
+	var checked := 0
+	for post in node.posts():
+		if rock_corners.has(_key(post.global_position)):
+			assert_almost_eq(_post_bottom(post), 0.0, 0.001, "stands on the rock top")
+			assert_almost_eq(_post_top(post), 0.35 - PierSpace.DECK_THICKNESS, 0.001)
+			checked += 1
+	assert_gt(checked, 0, "the root's rock side now has posts")
+	assert_eq(node.puddles().size(), node.posts().size() - checked, "none on the rock")
+
+
+func test_a_rock_as_high_as_the_deck_underside_still_holds_it() -> void:
+	var pier := _pier()
+	var rock := HexCoordinates.disc(Vector2i.ZERO, 3)
+	var board_hexes: Array[Vector2i] = rock.duplicate()
+	board_hexes.append_array(pier.hexes())
+	var node := _laid(_flat_tops, board_hexes, -PierSpace.DECK_THICKNESS)
+	var rock_corners := _corners(rock)
+	for post in node.posts():
+		assert_false(rock_corners.has(_key(post.global_position)), "no post at the rock")
