@@ -33,7 +33,7 @@ var _buttons: Dictionary = {}
 
 
 func _ready() -> void:
-	_collapse_button.pressed.connect(func() -> void: set_collapsed(not _collapsed))
+	_collapse_button.pressed.connect(_on_collapse_pressed)
 	_place_panel()
 	refresh_bindings()
 
@@ -55,7 +55,7 @@ func show_debug_actions(actions: Array[StringName], cursor_targeted: Array[Strin
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.focus_mode = Control.FOCUS_NONE
 		button.tooltip_text = CURSOR_TOOLTIP if cursor_targeted.has(action) else ""
-		button.pressed.connect(func() -> void: debug_action_requested.emit(action))
+		button.pressed.connect(_on_action_pressed.bind(action))
 		_actions.add_child(button)
 		_buttons[action] = button
 	_refresh_button_texts()
@@ -106,6 +106,14 @@ func set_collapsed(collapsed: bool) -> void:
 
 func is_collapsed() -> bool:
 	return _collapsed
+
+
+func _on_collapse_pressed() -> void:
+	set_collapsed(not _collapsed)
+
+
+func _on_action_pressed(action: StringName) -> void:
+	debug_action_requested.emit(action)
 
 
 func _refresh_button_texts() -> void:

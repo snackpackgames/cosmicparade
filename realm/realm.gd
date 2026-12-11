@@ -134,8 +134,9 @@ var _spirits: SpiritScreens
 @onready var camera_rig: RealmCamera = $RealmCamera
 @onready var camera: Camera3D = camera_rig.camera()
 @onready var requirements: RequirementList = %RequirementList
-@onready var readout: DebugReadout = $DebugReadout
-@onready var meld: MeldReadout = $MeldReadout
+@onready var debug_menu: DebugMenu = $DebugMenu
+@onready var readout: DebugReadout = debug_menu.readout
+@onready var meld: MeldReadout = debug_menu.meld
 @onready var action_ring: ActionRing = %ActionRing
 @onready var cabinet_indicator: CabinetIndicator = %CabinetIndicator
 @onready var workbench: Workbench = %Workbench
@@ -150,9 +151,7 @@ var _spirits: SpiritScreens
 
 func _ready() -> void:
 	spirit_ground = SpiritGround.new(board, state)
-	readout.visible = OS.is_debug_build()
-	meld.visible = OS.is_debug_build()
-	($TerrainReadout as TerrainReadout).bind(board, cursor)
+	_set_up_debug_menu()
 	pieces.add_child(state.place_altar(ALTAR))
 	pieces.add_child(state.place_mooring(PIER, MOORING_FIXTURE))
 	var mooring_node: Mooring = MOORING.instantiate()
@@ -692,6 +691,15 @@ func _toggle_influence_layer(event: InputEvent) -> bool:
 	influence_layers ^= bit
 	board.set_influence_layers(influence_layers)
 	return true
+
+
+# DEBUG ONLY: the menu is hidden outside a debug build; its buttons run the same dispatch as the
+# debug keys.
+func _set_up_debug_menu() -> void:
+	debug_menu.visible = OS.is_debug_build()
+	debug_menu.terrain.bind(board, cursor)
+	debug_menu.show_debug_actions(RealmDebugActions.ALL, RealmDebugActions.CURSOR)
+	debug_menu.debug_action_requested.connect(run_debug_action)
 
 
 # DEBUG ONLY, in key order, `1` to `0`, then the parade on `=`. Every affordance is a declared

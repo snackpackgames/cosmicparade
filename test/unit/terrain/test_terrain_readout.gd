@@ -29,7 +29,7 @@ func _readout_for(hex: Vector2i) -> TerrainReadout:
 	await wait_process_frames(1)
 	realm.board.zones = _grove_zones()
 	realm.board.rebuild(realm.board.hexes())
-	var readout := realm.get_node("TerrainReadout") as TerrainReadout
+	var readout := realm.debug_menu.terrain
 	readout.refresh(hex)
 	return readout
 
@@ -61,6 +61,6 @@ func test_the_probe_is_a_section_of_the_debug_menu() -> void:
 
 func test_the_probe_follows_the_cursor_it_is_bound_to() -> void:
 	var readout := await _readout_for(Vector2i.ZERO)
-	var realm := readout.owner as Realm
+	var realm := readout.owner.get_parent() as Realm
 	realm.cursor.aim_at(Vector2i(-1, 1))
 	assert_string_contains(readout.text(), "hex (-1, 1)")

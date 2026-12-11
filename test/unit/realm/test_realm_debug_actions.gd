@@ -52,3 +52,21 @@ func test_a_tile_action_still_runs_while_a_modal_is_open() -> void:
 func test_every_debug_action_is_declared_in_the_input_map() -> void:
 	for action: StringName in RealmDebugActions.ALL:
 		assert_true(InputMap.has_action(action), "%s should be declared" % action)
+
+
+func test_the_menu_is_shown_only_in_a_debug_build() -> void:
+	var realm := await _realm()
+	assert_eq(realm.debug_menu.visible, OS.is_debug_build())
+
+
+func test_a_menu_button_runs_its_action() -> void:
+	var realm := await _realm()
+	watch_signals(realm)
+	realm.debug_menu.action_button(&"debug_pass_parade").pressed.emit()
+	assert_signal_emitted(realm, "parade_passed")
+
+
+func test_the_menu_lists_every_debug_action() -> void:
+	var realm := await _realm()
+	for action: StringName in RealmDebugActions.ALL:
+		assert_not_null(realm.debug_menu.action_button(action), "%s should have a button" % action)
