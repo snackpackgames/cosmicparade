@@ -224,13 +224,18 @@ func test_posts_laid_mid_fade_take_the_fade() -> void:
 	var realm := await _realm()
 	realm.cursor.aim_at(Vector2i(6, -4))
 	realm.lift_mooring_under_cursor()
-	await _settle()
+	await wait_process_frames(2)
+	var ship := _ship(realm)
+	assert_gt(ship.shown(), 0.0, "the fade-out is still in flight")
+	assert_lt(ship.shown(), 1.0, "the fade-out has started")
 	_aim_root(realm, WEST_ANCHOR, WEST_STEPS)
 	realm.carry.place()
 	var posts := realm.board.mooring_node().posts()
 	assert_gt(posts.size(), 0)
 	for post in posts:
-		assert_gt(post.transparency, 0.5, "faded in with the ship, not popped in")
+		assert_gt(post.transparency, 0.0, "not snapped to the open end of the fade")
+		assert_lt(post.transparency, 1.0, "not snapped to the faded end of the fade")
+		assert_almost_eq(post.transparency, 1.0 - ship.shown(), 0.001, "in step with the ship")
 
 
 # The pier is the Mooring's look; its fixture keeps it clear and opens its ring, and draws nothing.
