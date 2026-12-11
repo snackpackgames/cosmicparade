@@ -49,6 +49,17 @@ func test_the_folded_ship_fits_one_hex() -> void:
 	assert_lte(minf(hull.size.x, hull.size.z), MOST_WIDTH)
 
 
+# The eyes ride on the head, so an animation that turns the head alone carries them with it.
+# https://github.com/snackpackgames/cosmicparade/issues/301
+func test_the_eyes_are_children_of_the_head() -> void:
+	var model := _model()
+	if model == null:
+		return
+	var head := _part(model, "Head")
+	for eye_name in ["EyeLeft", "EyeRight"]:
+		assert_eq(_part(model, eye_name).get_parent(), head, "%s is not under Head" % eye_name)
+
+
 func test_the_head_faces_forward_of_the_shell() -> void:
 	var model := _model()
 	if model == null:

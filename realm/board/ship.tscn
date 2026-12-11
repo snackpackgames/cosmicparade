@@ -111,22 +111,22 @@ script = ExtResource("1_ship")
 
 [node name="Model" parent="Body" instance=ExtResource("2_model")]
 
-[node name="EyeLeft" parent="Body/Model" index="0"]
-material_override = SubResource("eye")
-
-[node name="EyeRight" parent="Body/Model" index="1"]
-material_override = SubResource("eye")
-
-[node name="Head" parent="Body/Model" index="2"]
+[node name="Head" parent="Body/Model" index="0"]
 material_override = SubResource("whale_skin")
 
-[node name="SailLeft" parent="Body/Model" index="3"]
+[node name="EyeLeft" parent="Body/Model/Head" index="0"]
+material_override = SubResource("eye")
+
+[node name="EyeRight" parent="Body/Model/Head" index="1"]
+material_override = SubResource("eye")
+
+[node name="SailLeft" parent="Body/Model" index="1"]
 material_override = SubResource("solar_sail")
 
-[node name="SailRight" parent="Body/Model" index="4"]
+[node name="SailRight" parent="Body/Model" index="2"]
 material_override = SubResource("solar_sail")
 
-[node name="Shell" parent="Body/Model" index="5"]
+[node name="Shell" parent="Body/Model" index="3"]
 material_override = SubResource("porcelain")
 
 [node name="Wake" type="MeshInstance3D" parent="."]
