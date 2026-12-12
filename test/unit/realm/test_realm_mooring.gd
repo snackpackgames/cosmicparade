@@ -256,3 +256,13 @@ func test_the_debug_key_opens_and_folds_the_sails() -> void:
 	_press(realm, &"debug_toggle_sails")
 	await wait_seconds(Ship.UNFURL_SECONDS + 0.15)
 	assert_almost_eq(_ship(realm).sail_open_amount(), 0.0, 0.001)
+
+
+func test_the_debug_key_does_nothing_in_a_realm_with_no_mooring_node() -> void:
+	var realm := await _realm()
+	var node := realm.board.mooring_node()
+	realm.board.remove_child(node)
+	realm.board._mooring_node = null
+	node.free()
+	_press(realm, &"debug_toggle_sails")
+	assert_null(realm.board.mooring_node())
