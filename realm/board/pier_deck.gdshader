@@ -19,7 +19,7 @@ shader_type spatial;
 #include "res://realm/board/influence_glaze.gdshaderinc"
 
 uniform float hex_inradius;
-// The pier's rotation, in radians: `PierSpace.deck_turn_for(steps)`.
+// The pier's rotation, in radians: set by `PierSpace.configure_deck`.
 instance uniform float deck_turn = 0.0;
 
 varying vec3 local_vertex;
