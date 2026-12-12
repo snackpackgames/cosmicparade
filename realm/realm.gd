@@ -381,7 +381,9 @@ func take_ring() -> void:
 	if arrived.is_empty():
 		return
 	board.zones = state.zones()
-	_lay_out_board()
+	# The rebuild below lays the posts against the new ground's depths; laying them here too
+	# would stand them twice per Swell.
+	_lay_out_board(false)
 	board.rebuild(arrived)
 	_refresh_view()
 
@@ -898,13 +900,14 @@ func _touch_zone_of(piece: BoardPiece) -> void:
 # the wings standing on it and the wing in hand, because which hexes arrived together is
 # something only the layout can say, and the Mooring's pier while it is not in hand. No rule here
 # learns that a hex is on a wing (`adr/0015`) -- the lists are passed straight through.
-func _lay_out_board() -> void:
+func _lay_out_board(lay_posts := true) -> void:
 	var geometry := state.geometry
 	board.set_layout(
 		HexCoordinates.disc(Vector2i.ZERO, geometry.core_radius),
 		geometry.wings,
 		geometry.carried,
-		null if geometry.mooring_in_hand else geometry.mooring
+		null if geometry.mooring_in_hand else geometry.mooring,
+		lay_posts
 	)
 	# The camera may roam as far as the board reaches, so every wing and the pier can be framed.
 	camera_rig.bounds().radius = CameraBounds.radius_for(board.hexes())

@@ -221,3 +221,19 @@ func test_laying_again_replaces_the_posts() -> void:
 	await wait_process_frames(1)
 	assert_eq(node.posts().size(), first)
 	assert_eq(node.get_node("Posts").get_child_count(), first * 2, "posts and puddles, once")
+
+
+func test_posts_of_one_length_share_a_mesh_and_every_puddle_shares_one() -> void:
+	var node := _laid(_flat_tops, _pier().hexes())
+	for post in node.posts():
+		assert_same(post.mesh, node.posts()[0].mesh)
+	for puddle in node.puddles():
+		assert_same(puddle.mesh, node.puddles()[0].mesh)
+		assert_same(puddle.material_override, node.puddles()[0].material_override)
+
+
+func test_the_posts_wear_the_boards_pier_edge_material() -> void:
+	var node := _laid(_flat_tops, _pier().hexes())
+	for post in node.posts():
+		assert_same(post.material_override, node.post_material)
+	assert_not_null(node.post_material)
