@@ -42,6 +42,7 @@ const EXPECTED_DEBUG_ACTIONS := {
 	"debug_raise_bond": KEY_MINUS,
 	"debug_pass_parade": KEY_EQUAL,
 	"debug_toggle_sails": KEY_BRACKETRIGHT,
+	"debug_toggle_menu": KEY_QUOTELEFT,
 }
 
 ## The whole function row is off limits to a debug affordance, so a future remap cannot walk back

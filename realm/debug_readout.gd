@@ -1,10 +1,10 @@
 class_name DebugReadout
-extends CanvasLayer
+extends MarginContainer
 ## DEBUG ONLY. The three numbers this realm keeps — what the Altar reads, what the player can
 ## spend, and what the next Swell costs and grants — as plain text in a debug build. One rule for
 ## all three: nothing here is player-facing presentation, because that is `area:ui` work with no
-## map behind it, and nothing in M1 spends the Altar's reading. PLACEHOLDER LAYOUT: a single
-## Label in a corner. `text()` returns what is displayed, so a test reads the numbers without
+## map behind it, and nothing in M1 spends the Altar's reading. A section of
+## `DebugMenu`. `text()` returns what is displayed, so a test reads the numbers without
 ## scraping the Label.
 ## https://github.com/snackpackgames/cosmicparade/issues/85
 
@@ -15,9 +15,6 @@ const READING_RANGE := "0-4"
 ## https://github.com/snackpackgames/cosmicparade/issues/80
 const NO_FURTHER_SWELL := "Swell: there is no further Swell"
 const NOTHING_READ := "  nothing"
-const MARGIN := 16.0
-const WIDTH := 360.0
-const HEIGHT := 200.0
 
 var _lines: Array[String] = []
 var _label: Label
@@ -86,11 +83,6 @@ func _ensure_label() -> void:
 	if _label != null:
 		return
 	_label = Label.new()
-	_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_label.offset_left = -MARGIN - WIDTH
-	_label.offset_top = MARGIN
-	_label.offset_right = -MARGIN
-	_label.offset_bottom = MARGIN + HEIGHT
-	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_label)

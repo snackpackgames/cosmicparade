@@ -126,7 +126,7 @@ func test_the_realm_feeds_the_probe_from_the_cursor() -> void:
 
 func test_the_probe_is_hidden_outside_a_debug_build() -> void:
 	var realm := await _realm()
-	assert_eq(realm.meld.visible, OS.is_debug_build())
+	assert_eq(realm.debug_menu.visible, OS.is_debug_build())
 
 
 func test_the_authored_table_resolves_a_hand_built_arrangement() -> void:
@@ -146,3 +146,8 @@ func test_the_authored_table_resolves_a_hand_built_arrangement() -> void:
 	assert_eq(lines[4], "  depth 2    from Forest, not at ceiling")
 	assert_eq(lines[5], "  effects    fused placeholder, Stone")
 	assert_eq(lines[6], "  region     3 hexes agree")
+
+
+func test_the_probe_is_a_section_of_the_debug_menu() -> void:
+	var node: Node = _readout()
+	assert_true(node is MarginContainer)
