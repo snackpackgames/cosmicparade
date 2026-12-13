@@ -74,6 +74,11 @@ func return_to_berth() -> void:
 	_sails().play_backwards(UNFURL)
 
 
+## Whether the sails are open or on their way open; false once they are folded or folding.
+func is_departing() -> bool:
+	return _sails_heading == 1.0
+
+
 func is_unfurled() -> bool:
 	return is_equal_approx(sail_open_amount(), 1.0)
 
