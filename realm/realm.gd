@@ -496,6 +496,8 @@ func open_roster() -> void:
 ## Parade that departs for real is not built yet, so without this the sails are never seen.
 ## https://github.com/snackpackgames/cosmicparade/issues/288
 func toggle_sails() -> void:
+	if board.mooring_node() == null:
+		return
 	var ship := board.mooring_node().ship()
 	if ship.is_unfurled():
 		ship.return_to_berth()
