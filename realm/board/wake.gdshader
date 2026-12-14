@@ -7,7 +7,8 @@
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_never;
 
-// Where the hull sits on the quad, in the quad's own frame, and the quad's half extents.
+// Where the hull sits on the quad, in the quad's own frame, and the quad's half extents. `Ship`
+// overrides `hull` from where `ship.tscn` places `Wake`; this default only matches that scene.
 uniform vec2 hull = vec2(0.0, 0.8);
 uniform vec2 half_size = vec2(1.2, 1.6);
 uniform float energy = 0.9;
