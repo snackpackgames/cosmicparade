@@ -134,6 +134,33 @@ func test_returning_while_folded_stays_folded() -> void:
 	_assert_sail_scale(ship, Ship.FOLDED_SCALE)
 
 
+func test_returning_mid_unfurl_folds_from_where_it_was() -> void:
+	var ship := _ship()
+	ship.depart()
+	await wait_seconds(Ship.UNFURL_SECONDS / 2.0)
+	var halfway := ship.sail_open_amount()
+	assert_gt(halfway, 0.2, "the sails are on their way out")
+	ship.return_to_berth()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_lt(ship.sail_open_amount(), halfway, "the sails turn back, never jump open")
+	assert_lt(ship.sail_open_amount(), 1.0)
+
+
+func test_departing_mid_fold_opens_from_where_it_was() -> void:
+	var ship := _ship()
+	ship.depart()
+	await _settle_sails()
+	ship.return_to_berth()
+	await wait_seconds(Ship.UNFURL_SECONDS / 2.0)
+	var halfway := ship.sail_open_amount()
+	assert_between(halfway, 0.1, 0.9, "the sails are part-way folded")
+	ship.depart()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_gt(ship.sail_open_amount(), halfway, "the sails rise from where they were")
+
+
 func test_the_unfurl_takes_its_time() -> void:
 	var player: AnimationPlayer = _ship().get_node("AnimationPlayer")
 	assert_almost_eq(player.get_animation(&"unfurl").length, Ship.UNFURL_SECONDS, 0.001)
