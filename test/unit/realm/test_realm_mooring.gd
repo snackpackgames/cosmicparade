@@ -265,3 +265,25 @@ func test_a_ring_swell_lays_the_pier_posts_once() -> void:
 	watch_signals(mooring)
 	realm.take_ring()
 	assert_signal_emit_count(mooring, "posts_laid", 1)
+
+
+func test_the_debug_key_reverses_an_unfurl_in_flight() -> void:
+	var realm := await _realm()
+	_press(realm, &"debug_toggle_sails")
+	await wait_seconds(Ship.UNFURL_SECONDS / 2.0)
+	var halfway := _ship(realm).sail_open_amount()
+	assert_gt(halfway, 0.2, "the sails are on their way out")
+	_press(realm, &"debug_toggle_sails")
+	await wait_seconds(0.1)
+	assert_lt(_ship(realm).sail_open_amount(), halfway)
+	assert_false(_ship(realm).is_departing())
+
+
+func test_the_debug_key_does_nothing_in_a_realm_with_no_mooring_node() -> void:
+	var realm := await _realm()
+	var node := realm.board.mooring_node()
+	realm.board.remove_child(node)
+	realm.board._mooring_node = null
+	node.free()
+	_press(realm, &"debug_toggle_sails")
+	assert_null(realm.board.mooring_node())

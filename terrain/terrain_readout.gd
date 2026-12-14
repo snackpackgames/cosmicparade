@@ -1,20 +1,17 @@
 class_name TerrainReadout
-extends CanvasLayer
+extends MarginContainer
 ## DEBUG ONLY. Why the terrain under the cursor is what it is: whether the hex is biome ground,
 ## its region's interior size, and for every boundary seam each feature in table order -- won,
 ## qualifies but lost on order, won from the other side, or the first condition that failed. It
 ## shows the verdicts, inputs and the match, never the rendered result, and reads `board.zones`:
-## the board as drawn, carry preview included. PLACEHOLDER LAYOUT: a single Label below
-## `MeldReadout`'s. `text()` returns what is displayed.
+## the board as drawn, carry preview included. A section of
+## `DebugMenu`, below `MeldReadout`. `text()` returns what is displayed.
 ## https://github.com/snackpackgames/cosmicparade/issues/192
 
 const NOTHING_COVERS := "  nothing covers this hex"
-const MARGIN := 16.0
-const WIDTH := 420.0
-const HEIGHT := 200.0
 
-@export var board: RealmBoard
-@export var cursor: HexCursor
+var board: RealmBoard
+var cursor: HexCursor
 
 var _lines: Array[String] = []
 var _label: Label
@@ -24,12 +21,16 @@ var _hex := Vector2i.ZERO
 
 
 func _ready() -> void:
-	visible = OS.is_debug_build()
 	_ensure_label()
-	if cursor != null:
-		cursor.targeted_hex_changed.connect(refresh)
-	if board != null:
-		board.rebuilt.connect(_on_rebuilt)
+
+
+## Follows the cursor's aim and the board's rebuilds. The realm calls this once its board and
+## cursor exist; the probe reads nothing until it is bound.
+func bind(realm_board: RealmBoard, hex_cursor: HexCursor) -> void:
+	board = realm_board
+	cursor = hex_cursor
+	cursor.targeted_hex_changed.connect(refresh)
+	board.rebuilt.connect(_on_rebuilt)
 
 
 ## Recomposes every line from the board's current zones and keeps none of them.
@@ -127,11 +128,6 @@ func _ensure_label() -> void:
 	if _label != null:
 		return
 	_label = Label.new()
-	_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_label.offset_left = -MARGIN - WIDTH
-	_label.offset_top = MARGIN + HEIGHT + MARGIN
-	_label.offset_right = -MARGIN
-	_label.offset_bottom = MARGIN + HEIGHT + MARGIN + HEIGHT
-	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_label)

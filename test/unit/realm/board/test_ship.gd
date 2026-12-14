@@ -116,6 +116,16 @@ func test_departing_twice_does_not_restart_the_unfurl() -> void:
 	assert_gte(ship.sail_open_amount(), halfway)
 
 
+func test_the_heading_follows_the_last_order() -> void:
+	var ship := _ship()
+	assert_false(ship.is_departing())
+	ship.depart()
+	assert_true(ship.is_departing(), "opening counts, before the sails are open")
+	await wait_seconds(0.2)
+	ship.return_to_berth()
+	assert_false(ship.is_departing())
+
+
 func test_departing_once_open_keeps_them_open() -> void:
 	var ship := _ship()
 	ship.depart()
@@ -132,6 +142,33 @@ func test_returning_while_folded_stays_folded() -> void:
 	await get_tree().process_frame
 	assert_almost_eq(ship.sail_open_amount(), 0.0, 0.001)
 	_assert_sail_scale(ship, Ship.FOLDED_SCALE)
+
+
+func test_returning_mid_unfurl_folds_from_where_it_was() -> void:
+	var ship := _ship()
+	ship.depart()
+	await wait_seconds(Ship.UNFURL_SECONDS / 2.0)
+	var halfway := ship.sail_open_amount()
+	assert_gt(halfway, 0.2, "the sails are on their way out")
+	ship.return_to_berth()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_lt(ship.sail_open_amount(), halfway, "the sails turn back, never jump open")
+	assert_lt(ship.sail_open_amount(), 1.0)
+
+
+func test_departing_mid_fold_opens_from_where_it_was() -> void:
+	var ship := _ship()
+	ship.depart()
+	await _settle_sails()
+	ship.return_to_berth()
+	await wait_seconds(Ship.UNFURL_SECONDS / 2.0)
+	var halfway := ship.sail_open_amount()
+	assert_between(halfway, 0.1, 0.9, "the sails are part-way folded")
+	ship.depart()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_gt(ship.sail_open_amount(), halfway, "the sails rise from where they were")
 
 
 func test_the_unfurl_takes_its_time() -> void:

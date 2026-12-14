@@ -1,18 +1,15 @@
 class_name MeldReadout
-extends CanvasLayer
+extends MarginContainer
 ## DEBUG ONLY. The whole derivation of one hex's influence effects: what covers it and in what
 ## numbers, which authored entries fired, at what index and intensity, the depth beneath them,
 ## the resulting effects, and how many neighbouring hexes agree. It shows the **inputs and the
 ## match**, never the rendered result — the rendered result is the game rendering, not a debug
-## view. PLACEHOLDER LAYOUT: a single Label in a corner. `text()` returns what is displayed.
+## view. A section of `DebugMenu`. `text()` returns what is displayed.
 ## https://github.com/snackpackgames/cosmicparade/issues/110
 
 ## Stated rather than left blank, on `DebugReadout`'s own grounds: a readout of nothing is
 ## indistinguishable from a broken one.
 const NOTHING_COVERS := "  nothing covers this hex"
-const MARGIN := 16.0
-const WIDTH := 420.0
-const HEIGHT := 200.0
 const LABEL_WIDTH := 15
 
 var _lines: Array[String] = []
@@ -99,12 +96,6 @@ func _ensure_label() -> void:
 	if _label != null:
 		return
 	_label = Label.new()
-	_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_label.offset_left = -MARGIN - WIDTH
-	_label.offset_top = -MARGIN - HEIGHT
-	_label.offset_right = -MARGIN
-	_label.offset_bottom = -MARGIN
-	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_label)
