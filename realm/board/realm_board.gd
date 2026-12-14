@@ -93,11 +93,14 @@ func _ready() -> void:
 ## at its anchor. Null while the pier is in hand, and for a board with no Mooring.
 ## https://github.com/snackpackgames/cosmicparade/issues/59
 ## https://github.com/snackpackgames/cosmicparade/issues/243
+##
+## `lay_posts` is false for a caller that follows with `rebuild`, which lays them itself.
 func set_layout(
 	core: Array[Vector2i],
 	wings: Array[PlacedWing],
 	carried: PlacedWing,
-	mooring: PlacedWing = null
+	mooring: PlacedWing = null,
+	lay_posts := true
 ) -> void:
 	if _lid_material == null:
 		_build_materials()
@@ -121,7 +124,8 @@ func set_layout(
 			_spaces[hex].queue_free()
 			_spaces.erase(hex)
 	_retire_wings_other_than(wings, carried)
-	_lay_pier_posts()
+	if lay_posts:
+		_lay_pier_posts()
 	rebuilt.emit()
 
 
@@ -387,6 +391,7 @@ func _lay_pier_posts() -> void:
 			deck_tops[hex] = space.top_height()
 	if deck_tops.is_empty():
 		return
+	_mooring_node.post_material = _pier_edge_material
 	var board_tops: Dictionary[Vector2i, float] = {}
 	for hex: Vector2i in _spaces.keys():
 		board_tops[hex] = (_spaces[hex] as HexSpace).top_height()

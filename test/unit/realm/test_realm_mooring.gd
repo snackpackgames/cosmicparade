@@ -258,6 +258,15 @@ func test_the_debug_key_opens_and_folds_the_sails() -> void:
 	assert_almost_eq(_ship(realm).sail_open_amount(), 0.0, 0.001)
 
 
+func test_a_ring_swell_lays_the_pier_posts_once() -> void:
+	var realm := await _realm()
+	realm.balance.grant(30)
+	var mooring: Mooring = realm.board.mooring_node()
+	watch_signals(mooring)
+	realm.take_ring()
+	assert_signal_emit_count(mooring, "posts_laid", 1)
+
+
 func test_the_debug_key_reverses_an_unfurl_in_flight() -> void:
 	var realm := await _realm()
 	_press(realm, &"debug_toggle_sails")

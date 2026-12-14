@@ -6,6 +6,9 @@ extends Node3D
 ## removed, only moved, and its fixture moves with it.
 ## https://github.com/snackpackgames/cosmicparade/issues/243
 
+## Emitted at the end of every `lay_posts`, so a caller can count how often the posts are laid.
+signal posts_laid
+
 ## The berth the ship floats at, in the pier's unrotated frame: open water, never board, standing
 ## off the pier so it touches only the pier's far end and the doubled ship has water round it.
 const SHIP_BERTH := Vector2i(2, 1)
@@ -33,6 +36,9 @@ const CORNER_PRECISION := 1000.0
 const ROCK_HOLDS_TOLERANCE := 0.001
 
 var mooring: PlacedWing
+## The board's own pier-edge material, handed over before the first lay, so the posts and the
+## pier's edges are one material.
+var post_material: Material
 
 var _drawn_anchor: Vector2i
 # Per-carry state, reset by `begin_carry`.
@@ -46,8 +52,10 @@ var _ship_fade: Tween
 var _shown := 1.0
 var _posts: Array[MeshInstance3D] = []
 var _puddles: Array[MeshInstance3D] = []
-var _post_material: StandardMaterial3D
 var _puddle_material: ShaderMaterial
+var _puddle_mesh: PlaneMesh
+# Posts of one length share one mesh, so a lay allocates a mesh per distinct length, not per post.
+var _post_meshes: Dictionary[int, CylinderMesh] = {}
 
 
 func configure(placed: PlacedWing) -> void:
@@ -180,10 +188,11 @@ func lay_posts(
 	deck_tops: Dictionary[Vector2i, float], board_tops: Dictionary[Vector2i, float]
 ) -> void:
 	_clear_posts()
-	if _post_material == null:
-		_post_material = BoardMaterial.create_pier_edge()
+	if _puddle_material == null:
 		_puddle_material = ShaderMaterial.new()
 		_puddle_material.shader = PUDDLE_SHADER
+		_puddle_mesh = PlaneMesh.new()
+		_puddle_mesh.size = Vector2(PUDDLE_DIAMETER, PUDDLE_DIAMETER)
 	var rock_tops := {}
 	for hex in board_tops:
 		if deck_tops.has(hex):
@@ -215,6 +224,7 @@ func lay_posts(
 			if not rock_tops.has(key):
 				_puddles.append(_puddle(local))
 	_set_shown(_shown)
+	posts_laid.emit()
 
 
 func posts() -> Array[MeshInstance3D]:
@@ -240,25 +250,30 @@ func _clear_posts() -> void:
 
 func _post(at: Vector3, top: float, foot: float) -> MeshInstance3D:
 	var length := top - foot
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = POST_RADIUS
-	mesh.bottom_radius = POST_RADIUS
-	mesh.height = length
-	mesh.radial_segments = 6
-	mesh.rings = 1
 	var post := MeshInstance3D.new()
-	post.mesh = mesh
-	post.material_override = _post_material
+	post.mesh = _post_mesh(length)
+	post.material_override = post_material
 	post.position = Vector3(at.x, foot + length / 2.0, at.z)
 	($Posts as Node3D).add_child(post)
 	return post
 
 
+func _post_mesh(length: float) -> CylinderMesh:
+	var key := roundi(length * CORNER_PRECISION)
+	if not _post_meshes.has(key):
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = POST_RADIUS
+		mesh.bottom_radius = POST_RADIUS
+		mesh.height = length
+		mesh.radial_segments = 6
+		mesh.rings = 1
+		_post_meshes[key] = mesh
+	return _post_meshes[key]
+
+
 func _puddle(at: Vector3) -> MeshInstance3D:
-	var mesh := PlaneMesh.new()
-	mesh.size = Vector2(PUDDLE_DIAMETER, PUDDLE_DIAMETER)
 	var puddle := MeshInstance3D.new()
-	puddle.mesh = mesh
+	puddle.mesh = _puddle_mesh
 	puddle.material_override = _puddle_material
 	puddle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	puddle.position = Vector3(at.x, HexSpace.BASE_Y - PUDDLE_DROP, at.z)
