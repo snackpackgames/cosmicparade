@@ -39,6 +39,15 @@ func test_bobbing_moves_only_the_body() -> void:
 	assert_ne(heights.min(), heights.max(), "the body rises and falls")
 
 
+# The export carries no materials, so a part added in Blender renders default white until dressed.
+func test_every_model_part_is_dressed_by_a_material_override() -> void:
+	var ship := _ship()
+	var parts := ship.get_node("Body/Model").find_children("*", "MeshInstance3D", true, false)
+	assert_gt(parts.size(), 0, "the model holds meshes")
+	for part: MeshInstance3D in parts:
+		assert_not_null(part.material_override, "%s has no material_override" % part.name)
+
+
 func test_set_shown_hides_every_mesh_and_the_wake() -> void:
 	var ship := _ship()
 	ship.set_shown(0.0)
