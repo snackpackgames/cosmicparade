@@ -258,6 +258,18 @@ func test_the_debug_key_opens_and_folds_the_sails() -> void:
 	assert_almost_eq(_ship(realm).sail_open_amount(), 0.0, 0.001)
 
 
+func test_the_debug_key_reverses_an_unfurl_in_flight() -> void:
+	var realm := await _realm()
+	_press(realm, &"debug_toggle_sails")
+	await wait_seconds(Ship.UNFURL_SECONDS / 2.0)
+	var halfway := _ship(realm).sail_open_amount()
+	assert_gt(halfway, 0.2, "the sails are on their way out")
+	_press(realm, &"debug_toggle_sails")
+	await wait_seconds(0.1)
+	assert_lt(_ship(realm).sail_open_amount(), halfway)
+	assert_false(_ship(realm).is_departing())
+
+
 func test_the_debug_key_does_nothing_in_a_realm_with_no_mooring_node() -> void:
 	var realm := await _realm()
 	var node := realm.board.mooring_node()

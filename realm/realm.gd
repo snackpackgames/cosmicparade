@@ -499,7 +499,7 @@ func toggle_sails() -> void:
 	if board.mooring_node() == null:
 		return
 	var ship := board.mooring_node().ship()
-	if ship.is_unfurled():
+	if ship.is_departing():
 		ship.return_to_berth()
 	else:
 		ship.depart()

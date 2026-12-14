@@ -116,6 +116,16 @@ func test_departing_twice_does_not_restart_the_unfurl() -> void:
 	assert_gte(ship.sail_open_amount(), halfway)
 
 
+func test_the_heading_follows_the_last_order() -> void:
+	var ship := _ship()
+	assert_false(ship.is_departing())
+	ship.depart()
+	assert_true(ship.is_departing(), "opening counts, before the sails are open")
+	await wait_seconds(0.2)
+	ship.return_to_berth()
+	assert_false(ship.is_departing())
+
+
 func test_departing_once_open_keeps_them_open() -> void:
 	var ship := _ship()
 	ship.depart()
