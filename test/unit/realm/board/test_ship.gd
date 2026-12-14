@@ -228,3 +228,25 @@ func test_the_sails_keep_the_fade_they_are_given() -> void:
 	assert_true(code.contains("ALPHA *="), "the sail scales the fade it was given")
 	var assigns := RegEx.create_from_string("ALPHA\\s*=[^=]").search(code)
 	assert_null(assigns, "the sail never overwrites ALPHA")
+
+
+# An editor save applies `RESET` first, so scrubbing `unfurl` and saving cannot write the sails'
+# pose into the scene as overrides. It holds the open pose with the glow off.
+# https://github.com/snackpackgames/cosmicparade/issues/302
+func test_reset_holds_the_open_pose_with_the_glow_off() -> void:
+	var player: AnimationPlayer = _ship().get_node("AnimationPlayer")
+	assert_true(player.has_animation(&"RESET"), "the ship has a RESET animation")
+	var reset := player.get_animation(&"RESET")
+	for sail_name in ["SailLeft", "SailRight"]:
+		var sail_path := "Body/Model/%s" % sail_name
+		var rotation_track := reset.find_track(NodePath(sail_path + ":rotation"), Animation.TYPE_VALUE)
+		var scale_track := reset.find_track(NodePath(sail_path + ":scale"), Animation.TYPE_VALUE)
+		assert_gte(rotation_track, 0, "%s rotation" % sail_name)
+		assert_gte(scale_track, 0, "%s scale" % sail_name)
+		assert_eq(reset.track_get_key_value(rotation_track, 0), Vector3.ZERO)
+		assert_eq(reset.track_get_key_value(scale_track, 0), Vector3.ONE)
+	var glow := reset.find_track(
+		NodePath("Body/Model/SailLeft:material_override:shader_parameter/unfurl"), Animation.TYPE_VALUE
+	)
+	assert_gte(glow, 0, "the unfurl glow")
+	assert_eq(reset.track_get_key_value(glow, 0), 0.0)
