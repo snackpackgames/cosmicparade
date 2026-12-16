@@ -7,7 +7,7 @@ code does and how to run it again.
 
 ## What it builds
 
-A flat mock of the realm board with the carry verb, under three Inventory shells. Everything below was
+A flat mock of the realm board with the carry verb, under three Inventory shells and a fourth that combines them. Everything below was
 settled on map [#324](https://github.com/snackpackgames/cosmicparade/issues/324) before the prototype
 was built:
 
@@ -25,6 +25,7 @@ was built:
 | **A: full-screen menu** | A HUD button opens a modal over a dimmed board: tabs, a grid of cards with counts, and a detail pane with criteria and a Lift button | The menu closes on lift, so the board is clear | The HUD button |
 | **B: tray** | A hotbar along the bottom with a vertical tab strip and one slot per piece, each with a count badge. Hovering raises a card with the criteria | The tray stays open. Clicking another slot swaps the held piece | The piece's own slot |
 | **C: drawer** | A list down the right, one row per piece, expanding in place to criteria and a Lift button | The drawer folds to a rail naming the held piece, how to end the carry, and every count as a chip | The rail's chip, or the row's count |
+| **D: menu that pins** | A, B and C together. A's full menu is the hub, and its **Pin as tray** and **Pin as drawer** buttons set the player's standing shell. The pinned tray or drawer has **Full menu** and **Minimize** buttons; minimizing unpins and leaves A's HUD button | Lifting from the full menu returns to the pinned shell, which behaves as B or C does | Whatever shell is showing |
 
 The board's own controls are the same in every variant: click a piece to lift it, click to place,
 right-click or Esc to cancel, R to rotate, X to stow (a placeholder binding), I to open or close the
@@ -35,7 +36,7 @@ The right-hand column is not part of any variant. It prints the whole state, and
 the Storeroom, Swell, add a spare shrine (to reach "in stock but capacity full"), offer fruit, and
 place a wing that displaces the outer pieces.
 
-`[` and `]`, or the bottom bar, switch variant.
+`[` and `]`, or the bottom bar, switch variant. It opens on D.
 
 ## Running it
 

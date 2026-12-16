@@ -9,6 +9,7 @@ const DRAWER := Rect2(820, 50, 350, 680)
 const RAIL := Rect2(990, 50, 180, 520)
 
 var main: Control
+var embedded := false
 var open := true
 var expanded := "stool"
 var header: Control
@@ -101,11 +102,12 @@ func _drawer() -> void:
 		button.disabled = not tab[1]
 		button.focus_mode = Control.FOCUS_NONE
 		tabs.add_child(button)
-	var close := Button.new()
-	close.text = "▸"
-	close.focus_mode = Control.FOCUS_NONE
-	close.pressed.connect(toggle)
-	tabs.add_child(close)
+	if not embedded:
+		var close := Button.new()
+		close.text = "▸"
+		close.focus_mode = Control.FOCUS_NONE
+		close.pressed.connect(toggle)
+		tabs.add_child(close)
 	for key in Data.ORDER:
 		column.add_child(_row(key))
 

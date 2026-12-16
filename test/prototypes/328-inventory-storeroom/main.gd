@@ -28,8 +28,9 @@ const VARIANTS := [
 	preload("res://variant_a.gd"),
 	preload("res://variant_b.gd"),
 	preload("res://variant_c.gd"),
+	preload("res://variant_d.gd"),
 ]
-const VARIANT_NAMES := ["A: Full-screen menu", "B: Tray", "C: Drawer"]
+const VARIANT_NAMES := ["A: Full-screen menu", "B: Tray", "C: Drawer", "D: Menu that pins"]
 const BOARD_AREA := Rect2(0, 0, 1180, 900)
 const BOARD_CENTRE := Vector2(560, 400)
 const HEX_SIZE := 38.0
@@ -70,7 +71,7 @@ func _ready() -> void:
 	add_child(flight_layer)
 	_build_switcher()
 	state_changed.connect(_refresh)
-	_show_variant(0)
+	_show_variant(3)
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty():
 		_capture(args[0])
@@ -478,7 +479,7 @@ func _capture(dir: String) -> void:
 		carry = {}
 		flights.clear()
 		_show_variant(index)
-		var letter: String = ["a", "b", "c"][index]
+		var letter: String = ["a", "b", "c", "d"][index]
 		if variant.is_open():
 			variant.toggle()
 		await _shot(dir, letter + "1_closed")
@@ -501,6 +502,17 @@ func _capture(dir: String) -> void:
 		if not variant.is_open():
 			variant.toggle()
 		await _shot(dir, letter + "5_capacity_full")
+	variant.pin("tray")
+	await _shot(dir, "d6_pinned_tray")
+	variant.toggle()
+	await _shot(dir, "d7_full_from_tray")
+	variant.pin("drawer")
+	targeted_hex = Vector2i(-2, -1)
+	lift_from_inventory("stool")
+	await _shot(dir, "d8_drawer_carrying")
+	cancel()
+	variant.minimize()
+	await _shot(dir, "d9_minimized")
 	get_tree().quit()
 
 

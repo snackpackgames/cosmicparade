@@ -4,6 +4,9 @@ extends Control
 ## a count each, and a detail pane with the criteria and a Lift button. Lifting closes the menu, so
 ## the carry happens on a clear board. Returns fly to the HUD button.
 
+signal opened
+signal closed
+
 const Data := preload("res://data.gd")
 
 var main: Control
@@ -22,6 +25,10 @@ func _ready() -> void:
 func toggle() -> void:
 	open = not open
 	_rebuild()
+	if open:
+		opened.emit()
+	else:
+		closed.emit()
 
 
 func is_open() -> bool:
@@ -181,4 +188,5 @@ func _lift(key: String) -> void:
 		_rebuild()
 		return
 	open = false
+	closed.emit()
 	main.lift_from_inventory(key)
