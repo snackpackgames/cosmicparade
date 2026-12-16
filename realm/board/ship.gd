@@ -31,6 +31,9 @@ var _sails_heading := 0.0
 
 
 func _ready() -> void:
+	_wake_material().set_shader_parameter(
+		&"hull", Vector2(-$Wake.position.x, -$Wake.position.z)
+	)
 	_sails().assigned_animation = UNFURL
 	_sails().seek(0.0, true)
 	_sails().animation_finished.connect(_on_sails_finished)
@@ -105,6 +108,10 @@ func shown() -> float:
 
 func _on_sails_finished(_animation: StringName) -> void:
 	_sails_rest = _sails_heading
+
+
+func _wake_material() -> ShaderMaterial:
+	return $Wake.material_override
 
 
 func _sails() -> AnimationPlayer:

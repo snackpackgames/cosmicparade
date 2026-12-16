@@ -259,3 +259,12 @@ func test_reset_holds_the_open_pose_with_the_glow_off() -> void:
 	)
 	assert_gte(glow, 0, "the unfurl glow")
 	assert_eq(reset.track_get_key_value(glow, 0), 0.0)
+
+
+func test_the_wake_shader_hull_follows_the_wake_node() -> void:
+	var ship: Ship = SHIP.instantiate()
+	var wake: MeshInstance3D = ship.get_node("Wake")
+	wake.position = Vector3(0.3, 0.005, -1.1)
+	add_child_autofree(ship)
+	var material: ShaderMaterial = wake.material_override
+	assert_eq(material.get_shader_parameter(&"hull"), Vector2(-0.3, 1.1))
