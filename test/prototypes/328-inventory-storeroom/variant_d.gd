@@ -10,9 +10,9 @@ const VariantC := preload("res://variant_c.gd")
 
 var main: Control
 ## "hud", "full", "tray" or "drawer": which shell is showing.
-var mode := "hud"
+var mode := "tray"
 ## "tray", "drawer" or "": the player's pinned choice.
-var pinned := ""
+var pinned := "tray"
 var shell: Control
 var controls: Control
 

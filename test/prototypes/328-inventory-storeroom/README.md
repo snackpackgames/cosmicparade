@@ -49,4 +49,18 @@ source .env
 
 ## What it answered
 
-Pending: see the ticket.
+**D**, with the tray pinned by default. The full menu is the hub. From it the player pins a tray or
+a drawer as their standing Inventory, and the pinned shell has Full menu and Minimize buttons.
+Minimize unpins, leaving A's HUD button. Closing the full menu, or lifting from it, returns to
+whatever is pinned.
+
+- **During a carry**, the full menu closes on lift, the tray stays open, and the drawer folds to a
+  rail. Clicking another slot **swaps**: the held piece is cancelled (back to the Storeroom, or to
+  where it stood on the board), and the new one is lifted.
+- **Shrines** are one more entry beside the furniture, with how many stand against capacity.
+- **Edges**: an entry at 0 stays listed, dimmed, with "None left". A shrine blocked by capacity is
+  dimmed with the reason and can't be lifted.
+- **Returns** arc from the board into the showing shell's slot or count, which pulses. The count
+  changes at once.
+
+The resolution comment on the ticket is the record.
