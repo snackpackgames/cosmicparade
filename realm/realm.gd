@@ -710,6 +710,7 @@ func _announce_if_impossible(piece: BoardPiece) -> void:
 
 func _on_lifted(carriable: Carriable) -> void:
 	board.mark_refused([] as Array[Vector2i])
+	inventory.set_carrying(true, _held_piece.definition.piece_name if _held_piece else "")
 	requirements.show_requirements(carriable.describe_requirements())
 
 
@@ -759,6 +760,7 @@ func _on_placed() -> void:
 
 
 func _on_carry_ended() -> void:
+	inventory.set_carrying(false, "")
 	_inventory_piece = null
 	_held_piece = null
 	_built_for_carry = null

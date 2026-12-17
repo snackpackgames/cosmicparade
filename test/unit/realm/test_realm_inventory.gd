@@ -99,3 +99,41 @@ func test_a_lift_from_the_menu_starts_a_carry() -> void:
 	assert_false(realm.inventory.is_menu_open())
 	assert_true(realm.carry.is_carrying())
 	assert_eq(realm.storeroom.count(BENCH), 2)
+
+
+func test_the_drawer_folds_while_the_realm_carries() -> void:
+	var realm := await _realm()
+	realm.inventory.pin(Inventory.DRAWER)
+	realm.lift_from_inventory(STOOL)
+	assert_true(realm.inventory.drawer().is_rail())
+	assert_string_contains(realm.inventory.drawer().rail_text(), "Carrying Mushroom Stool")
+	realm.carry.cancel()
+	assert_false(realm.inventory.drawer().is_rail())
+
+
+func test_the_tray_stays_open_while_carrying() -> void:
+	var realm := await _realm()
+	assert_true(realm.inventory.tray().is_visible_in_tree())
+	realm.lift_from_inventory(STOOL)
+	assert_true(realm.inventory.tray().is_visible_in_tree())
+
+
+func test_a_slot_click_does_not_reach_the_realm() -> void:
+	var realm := await _realm()
+	realm.lift_from_inventory(STOOL)
+	await wait_process_frames(2)
+	var slot := realm.inventory.tray().slot_for(BENCH)
+	# The click arrives in window pixels; the stretch maps them onto the canvas the slot is laid out
+	# on, so aim with the canvas-to-window transform.
+	var at := realm.get_viewport().get_final_transform() * slot.get_global_rect().get_center()
+	for pressed in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = pressed
+		click.position = at
+		click.global_position = at
+		Input.parse_input_event(click)
+	await wait_process_frames(2)
+	assert_true(realm.carry.is_carrying())
+	assert_eq(realm.storeroom.count(BENCH), 2, "the click picked the bench")
+	assert_eq(realm.storeroom.count(STOOL), 3, "the stool went home rather than being placed")
