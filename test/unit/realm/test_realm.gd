@@ -319,7 +319,7 @@ func test_lifting_from_an_empty_stock_does_nothing() -> void:
 	var realm := await _realm()
 	for hex in [Vector2i(-2, 0), Vector2i(2, 0)]:
 		_place(realm, _shrine_piece(), [hex] as Array[Vector2i])
-	assert_eq(realm.state.shrines_in_stock(), 0)
+	assert_eq(realm.state.shrine_room(), 0)
 
 	realm.lift_from_stock()
 
@@ -333,7 +333,7 @@ func test_a_shrine_lifted_from_stock_lands_as_a_shrine_placement() -> void:
 	realm.carry.aim(Vector2i(2, 0))
 	realm.carry.place()
 	assert_eq(realm.state.vessel_placements().size(), 1)
-	assert_eq(realm.state.shrines_in_stock(), 1)
+	assert_eq(realm.state.shrine_room(), 1)
 
 
 func test_a_shrine_placed_from_stock_arrives_with_an_empty_vessel() -> void:
@@ -362,11 +362,11 @@ func test_there_is_no_way_to_stow_the_altar() -> void:
 	# https://github.com/snackpackgames/cosmicparade/issues/77 — "must have one" is
 	# enforced by the absence of a destination, not by a check.
 	var realm := await _realm()
-	assert_eq(realm.state.shrines_in_stock(), 2)
+	assert_eq(realm.state.shrine_room(), 2)
 	realm.cursor.aim_at(Vector2i.ZERO)
 	realm.lift_under_cursor()
 	realm.carry.cancel()
-	assert_eq(realm.state.shrines_in_stock(), 2)
+	assert_eq(realm.state.shrine_room(), 2)
 
 
 func test_an_unfunded_realm_cannot_swell() -> void:

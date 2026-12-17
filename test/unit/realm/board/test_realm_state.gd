@@ -141,22 +141,29 @@ func test_emptying_a_vessel_drops_the_ground_and_leaves_the_piece_standing() -> 
 	assert_not_null(state.occupant_at(Vector2i.ZERO))
 
 
-func test_a_new_realm_holds_two_shrines_in_stock() -> void:
+func test_a_new_realm_has_room_for_two_shrines() -> void:
 	var state := _state()
 	assert_eq(state.shrine_capacity, 2)
-	assert_eq(state.shrines_in_stock(), 2)
+	assert_eq(state.shrine_room(), 2)
 
 
-func test_placing_a_shrine_takes_it_out_of_stock() -> void:
+func test_placing_a_shrine_takes_up_room() -> void:
 	var state := _state()
 	_place_shrine(state, Vector2i(-2, 0), Domain.Kind.FOREST)
-	assert_eq(state.shrines_in_stock(), 1)
+	assert_eq(state.shrine_room(), 1)
 
 
-func test_furniture_does_not_come_out_of_shrine_stock() -> void:
+func test_furniture_takes_no_shrine_room() -> void:
 	var state := _state()
 	state.place(_furniture_at(Vector2i(0, 2)))
-	assert_eq(state.shrines_in_stock(), 2)
+	assert_eq(state.shrine_room(), 2)
+
+
+func test_shrines_standing_counts_placed_vessels() -> void:
+	var state := _state()
+	_place_shrine(state, Vector2i(-2, 0), Domain.Kind.FOREST)
+	assert_eq(state.shrines_standing(), 1)
+	assert_eq(state.shrine_room(), 1)
 
 
 func test_shrine_placements_are_only_the_shrines() -> void:
@@ -167,13 +174,12 @@ func test_shrine_placements_are_only_the_shrines() -> void:
 	assert_eq(state.placements.size(), 2)
 
 
-func test_lifting_a_shrine_off_the_board_puts_it_back_in_stock() -> void:
-	# Stock is derived, so there is no inventory object to desynchronise: what is in hand
-	# is what is not on the board.
+func test_lifting_a_shrine_off_the_board_frees_its_room() -> void:
+	# Room is derived, so there is nothing to desynchronise: capacity limits what stands.
 	var state := _state()
 	var shrine := _place_shrine(state, Vector2i(-2, 0), Domain.Kind.FOREST)
 	state.remove(shrine)
-	assert_eq(state.shrines_in_stock(), 2)
+	assert_eq(state.shrine_room(), 2)
 
 
 func _altar() -> Altar:
@@ -273,16 +279,16 @@ func test_a_realm_with_no_altar_standing_pins_nothing() -> void:
 	assert_false(state.altar_straddles_wing(1))
 
 
-func test_a_straddling_shrine_goes_back_to_stock_by_being_removed() -> void:
-	# https://github.com/snackpackgames/cosmicparade/issues/74 gave shrines the
-	# destination the Altar lacks, and stock is derived -- so removal is the whole of it.
+func test_a_removed_shrine_frees_its_room() -> void:
+	# Room is derived from what stands, so removal is the whole of it. The shrine itself
+	# returns to the Storeroom through the realm (#325).
 	var state := _state()
 	var shrine := _place_shrine(state, Vector2i(-2, 0), Domain.Kind.FOREST)
-	assert_eq(state.shrines_in_stock(), 1)
+	assert_eq(state.shrine_room(), 1)
 
 	state.remove(shrine)
 
-	assert_eq(state.shrines_in_stock(), 2)
+	assert_eq(state.shrine_room(), 2)
 	assert_null(state.occupant_at(Vector2i(-2, 0)))
 
 

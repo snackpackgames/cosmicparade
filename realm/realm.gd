@@ -268,7 +268,7 @@ func lift_from_inventory(definition: PieceDefinition) -> void:
 ## shrine the player owns is already placed: capacity is the only limit, so nothing is conjured.
 ## https://github.com/snackpackgames/cosmicparade/issues/74
 func lift_from_stock() -> void:
-	if state.shrines_in_stock() <= 0:
+	if state.shrine_room() <= 0:
 		return
 	lift_from_inventory(STOCK_SHRINE)
 

@@ -196,7 +196,7 @@ func test_a_shrine_carried_from_stock_lands_as_something_the_board_sees() -> voi
 	carry.lift(_unplaced(_shrine(), state), Vector2i(1, 0))
 	assert_true(carry.place(), "the bare origin ring allows it, so the rest asserts something")
 	assert_eq(state.vessel_placements().size(), 1, "the board sees a vessel standing")
-	assert_eq(state.shrines_in_stock(), RealmState.STARTING_SHRINE_CAPACITY - 1)
+	assert_eq(state.shrine_room(), RealmState.STARTING_SHRINE_CAPACITY - 1)
 
 
 func test_the_altar_relocated_through_the_carry_is_still_the_altar_the_board_reads() -> void:
