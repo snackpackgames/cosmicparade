@@ -98,6 +98,9 @@ pinned here.
 | **Parade ground** | The board a pageant is played on. Its space layout varies by player count. |
 | **Tile** | The single playable unit, and the only one. Crafted in the realm, kept in the cabinet, listed in bags, played in pageants. Two-faced. Tiles fill the role cards play in a deckbuilder — there is no separate card object. |
 | **Cabinet** | Everything you own: every fired tile, kept as counts per tile, with no capacity (`adr/0026`). |
+| **Inventory** | The menu of everything you own, one tab per store: Storeroom, Cabinet and Pantry. Not a store itself. It opens full-screen and pins as a tray or a drawer. |
+| **Storeroom** | Your furniture and shrines that are not on the board, kept as counts per piece, with no capacity. You lift from it into a carry, and stowed, cancelled and displaced pieces go back to it. The Altar never enters it. |
+| **Pantry** | The Inventory tab for fruit. Not built yet. |
 | **Bag** | A named loadout that lists tiles from the cabinet, picked before a pageant. Tiles are drawn from a bag during a pageant. |
 | **Domain** | One of six themed influence types: Forest, Grassland, Wetland, Stone, Flame, Gale. Projected as an area. |
 | **Avatar** | The player's chosen look and skybox palette. Purely cosmetic. |
@@ -106,7 +109,7 @@ pinned here.
 | **Influence effect** | What projected domain influence makes a hex show — an authored, purely visual effect (a shader or particle effect), read from a lookup table keyed by the domains covering the hex. `adr/0004`'s "fusion look" is an influence effect. |
 | **Meld** | What happens when *different* domain influences overlap — produces an authored influence effect, not a new mechanical type. |
 | **Burgeon** | What happens when the *same* domain influence overlaps itself — it intensifies. The counterpart to Meld. |
-| **Swell** | Spending adherents to enlarge your realm and raise its shrine capacity. |
+| **Swell** | Spending adherents to enlarge your realm and raise its shrine capacity, granting a shrine per point raised. |
 | **Adherents** | The currency. The audience a pageant wins you, spent on Swell. |
 | **Spirit** | A spirit you attract with offerings, befriend with gifts, summon at the Altar, and who lustres your tiles. |
 | **Clay** | A tile's body. Sets its domain (one or two) and, on the bare back face, its intrinsic effect and trigger. |
@@ -182,10 +185,10 @@ across** — centred on the board's origin, with a **shrine capacity of 2**. The
 generated from its radius rather than stored as a list of spaces, so growth is a
 matter of one number and an ordered set of wings (`adr/0015`).
 
-**Shrines** — a **capacity** rather than a map: you own one shrine per point of it,
-hold the ones you have not placed as stock, and may put each anywhere on the realm so
-long as no two footprints collide. Fruit placed in a shrine's **offering vessel**
-produces an effect, and a shrine whose vessel is empty projects nothing at all. An
+**Shrines** — pieces you own and keep in the **Storeroom** until you place them. **Shrine
+capacity** limits how many stand on the realm at once, and each may stand anywhere so long
+as no two footprints collide; a Swell that raises capacity by one also grants a shrine.
+Fruit placed in a shrine's **offering vessel** produces an effect, and a shrine whose vessel is empty projects nothing at all. An
 offering sits there for a set number of parades and is then consumed. Offerings may be
 pulled out and swapped early; a partly-consumed offering can be replaced later.
 
@@ -485,10 +488,10 @@ Decided; the document above reflects them. These are ADR candidates.
   none. Difficulty tunes through the spread rate. Failing a cleansing means
   withdrawing with a weak reward, not a game over; the blight presses without
   punishing, which the cozy framing needs.
-- **Shrine capacity: a count you hold, freely placed, footprints must not collide.** You
-  own one shrine per point of capacity — two at the start, four after both ring Swells and
-  never more — hold the un-placed ones as stock, and may put each anywhere on the realm.
-  Only the shrines themselves may not collide; their **projected influence overlaps
+- **Shrine capacity: how many shrines may stand at once, freely placed, footprints must not
+  collide.** You own as many shrines as the capacity — two at the start, four after both ring
+  Swells and never more — keep the unplaced ones in the Storeroom, and may put each anywhere
+  on the realm while capacity allows. Only the shrines themselves may not collide; their **projected influence overlaps
   freely**, and overlapping shrine influence is a tool rather than a violation. Fruit goes
   in a shrine's **offering vessel**, one offering to a vessel, and an empty vessel projects
   nothing at all — no domain, no zone, nothing for the overlap tally to see.
