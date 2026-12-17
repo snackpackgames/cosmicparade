@@ -133,3 +133,35 @@ func test_carrying_folds_only_the_drawer() -> void:
 	inventory.set_carrying(true, "Fern Bench")
 	assert_true(inventory.drawer().is_rail())
 	assert_true(inventory.tray().visible)
+
+
+func _centre(control: Control) -> Vector2:
+	return control.get_global_rect().get_center()
+
+
+func test_the_target_follows_the_pinned_shell() -> void:
+	var inventory := await _inventory()
+	var stool: PieceDefinition = load("res://data/realm/furniture/mushroom_stool.tres")
+	assert_eq(inventory.target_position(stool), _centre(inventory.tray().slot_for(stool)))
+	inventory.pin(Inventory.DRAWER)
+	assert_eq(inventory.target_position(stool), _centre(inventory.drawer().row_for(stool)))
+	inventory.set_carrying(true, "Fern Bench")
+	assert_eq(inventory.target_position(stool), _centre(inventory.drawer().chip_for(stool)))
+	inventory.minimize()
+	assert_eq(inventory.target_position(stool), _centre(inventory.hud_button()))
+
+
+func test_a_piece_the_shell_has_no_slot_for_lands_on_the_hud_button() -> void:
+	var inventory := await _inventory()
+	var altar: PieceDefinition = load("res://data/realm/altar/altar.tres")
+	assert_eq(inventory.target_position(altar), _centre(inventory.hud_button()))
+
+
+func test_pulse_scales_the_target_up() -> void:
+	var inventory := await _inventory()
+	var slot := inventory.tray().slot_for(BENCH)
+	inventory.pulse(BENCH)
+	await wait_seconds(Inventory.PULSE_SECONDS / 4.0)
+	assert_gt(slot.scale.x, 1.0)
+	await wait_seconds(Inventory.PULSE_SECONDS)
+	assert_almost_eq(slot.scale.x, 1.0, 0.001)

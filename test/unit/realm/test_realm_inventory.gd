@@ -137,3 +137,57 @@ func test_a_slot_click_does_not_reach_the_realm() -> void:
 	assert_true(realm.carry.is_carrying())
 	assert_eq(realm.storeroom.count(BENCH), 2, "the click picked the bench")
 	assert_eq(realm.storeroom.count(STOOL), 3, "the stool went home rather than being placed")
+
+
+func _flights(realm: Realm) -> int:
+	var count := 0
+	for child in realm.flight_layer.get_children():
+		if child is PieceFlight:
+			count += 1
+	return count
+
+
+func test_stowing_launches_a_flight_and_counts_at_once() -> void:
+	var realm := await _realm()
+	_place(realm, STOOL, [Vector2i(2, 0)] as Array[Vector2i])
+	realm.cursor.aim_at(Vector2i(2, 0))
+	realm.lift_under_cursor()
+	realm.stow()
+	assert_eq(realm.storeroom.count(STOOL), 4)
+	assert_eq(_flights(realm), 1)
+
+
+func test_cancelling_a_lift_from_the_storeroom_flies_home() -> void:
+	var realm := await _realm()
+	realm.lift_from_inventory(STOOL)
+	realm.carry.cancel()
+	assert_eq(realm.storeroom.count(STOOL), 3)
+	assert_eq(_flights(realm), 1)
+
+
+func test_cancelling_a_board_lift_flies_nowhere() -> void:
+	var realm := await _realm()
+	_place(realm, STOOL, [Vector2i(2, 0)] as Array[Vector2i])
+	realm.cursor.aim_at(Vector2i(2, 0))
+	realm.lift_under_cursor()
+	realm.carry.cancel()
+	assert_eq(_flights(realm), 0)
+
+
+func test_a_displaced_piece_flies_home() -> void:
+	var realm := await _realm()
+	realm.balance.grant(30)
+	realm.take_ring()
+	realm.take_ring()
+	realm.attach_wing(preload("res://data/realm/wing_shape/disc.tres"))
+	realm.carry.aim(Vector2i(-7, 1))
+	realm.carry.place()
+	await wait_frames(1)
+	_place(realm, BENCH, Footprint.occupied(Footprint.Shape.STRAIGHT, 3, Vector2i(-6, 1),
+			Vector2i(1, 0)))
+	realm.cursor.aim_at(Vector2i(-7, 1))
+	realm.lift_wing_under_cursor()
+	realm.carry.aim(Vector2i(-1, -6))
+	assert_true(realm.carry.place())
+	assert_eq(realm.storeroom.count(BENCH), 4)
+	assert_eq(_flights(realm), 1)
