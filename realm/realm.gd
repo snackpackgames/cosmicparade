@@ -7,27 +7,12 @@ extends Node3D
 ## https://github.com/snackpackgames/cosmicparade/issues/31
 ## https://github.com/snackpackgames/cosmicparade/issues/54
 ##
-## DEBUG ONLY, and only in a debug build: `1` buys a wing Swell and hands the player the wing to
-## site, `2` lifts the wing under the cursor, `3` cycles which figure a wing Swell will hand over,
-## `4` lifts a placeholder stool from "inventory", `5` buys a ring Swell, `6` lifts a shrine from
-## stock, `7` grants adherents, `8` empties the vessel of the shrine under the cursor, `9` lifts
-## a Standing Stone, so Stone influence can exist, `0` refills the tile material stock and the
-## fruit, gifts and arrangements, `-` raises the selected spirit's bond one tier, `=` passes a
-## parade and `]` opens or folds the moored ship's sails.
-##
-## They are on digits and not function keys because **F5 to F8 are the Godot editor's own run
-## controls** — Play, Play Scene, Pause and Stop. This scene is reached with F6, so the editor is
-## the normal way to launch it, and F8 stopped the running scene instead of lifting a stool. The
-## rest of the row is no safer: F11 is the fullscreen toggle in most Linux window managers, which
-## never passes it on. Every affordance is a declared InputMap action, which is what puts its
-## binding under `test_project_settings.gd`.
-##
-## All stand in for systems that do not exist yet (the inventory, adr/0011, how adherents are
-## earned, and the parade that is the only clock), and `lift_from_inventory`, `take_ring`,
-## `begin_wing_swell`, `lift_wing_under_cursor`, `lift_from_stock` and `empty_vessel_under_cursor`
-## are the seams those will attach to.
+## The DEBUG ONLY keys are on `RealmDebugActions`. They stand in for systems not built yet, and
+## `lift_from_inventory`, `take_ring`, `begin_wing_swell`, `lift_wing_under_cursor` and
+## `empty_vessel_under_cursor` are the seams those will attach to.
 ## https://github.com/snackpackgames/cosmicparade/issues/85
 
+## Emitted once the Storeroom has counted a piece that came back off the board or out of a lift.
 signal piece_returned(piece: PieceDefinition)
 ## Emitted on lifting a piece whose requirements nothing on the realm satisfies. Not a refusal:
 ## the lift still happens.
@@ -41,6 +26,10 @@ const DEBUG_PIECE := preload("res://data/realm/furniture/mushroom_stool.tres")
 const STANDING_STONE := preload("res://data/realm/furniture/standing_stone.tres")
 const STOCK_SHRINE := preload("res://data/realm/shrine/plain_shrine.tres")
 const ALTAR := preload("res://data/realm/altar/altar.tres")
+const STOREROOM_SET := preload("res://data/realm/storeroom_set/placeholder.tres")
+const NONE_LEFT := "None left"
+const SHRINE_CAPACITY_FULL := "Shrine capacity full (%d/%d)"
+const SHRINES_STANDING := "%d/%d standing"
 ## The Shipyard Mooring every realm starts with: its pier and the fixture that keeps it clear.
 ## https://github.com/snackpackgames/cosmicparade/issues/243
 const PIER := preload("res://data/realm/wing_shape/mooring_pier.tres")
@@ -95,6 +84,8 @@ var kiln := Kiln.new(TILE_ROSTER, stock, cabinet)
 ## The realm owns its spirits and what the player holds for them. Nothing global does.
 ## https://github.com/snackpackgames/cosmicparade/issues/274
 var fruit_stock := FruitStock.starting(FRUITS, SPIRIT_RULES.starting_fruit)
+## The furniture and shrines the player owns but has not placed (#324); refill resets it.
+var storeroom := Storeroom.starting(STOREROOM_SET)
 var spirit_stock := SpiritStock.starting(SPIRIT_ROSTER, SPIRIT_RULES)
 var circle := SpiritCircle.new(SPIRIT_ROSTER, SPIRIT_RULES, spirit_stock)
 var spirit_ground: SpiritGround
@@ -249,9 +240,27 @@ func pull_out_offering(piece: BoardPiece) -> void:
 	_redraw_after_offering()
 
 
-func lift_from_inventory(definition: PieceDefinition) -> void:
-	if carry.is_carrying():
-		return
+## Why `definition` may not be lifted from the Storeroom, or "" when it may. Ignores any carry.
+func lift_refusal(definition: PieceDefinition) -> String:
+	if storeroom.count(definition) <= 0:
+		return NONE_LEFT
+	if definition.vessel != null and state.shrine_room() <= 0:
+		return SHRINE_CAPACITY_FULL % [state.shrines_standing(), state.shrine_capacity]
+	return ""
+
+
+## How many shrines stand against capacity, for a piece with a vessel; "" for anything else.
+func standing_text(definition: PieceDefinition) -> String:
+	if definition.vessel == null:
+		return ""
+	return SHRINES_STANDING % [state.shrines_standing(), state.shrine_capacity]
+
+
+## Takes one of `definition` out of the Storeroom into hand. False, inert, if carrying or refused.
+func lift_from_inventory(definition: PieceDefinition) -> bool:
+	if carry.is_carrying() or lift_refusal(definition) != "":
+		return false
+	storeroom.take(definition)
 	# A piece with no hexes: it stands nowhere until a commit gives it some, which is the whole
 	# of "it came from stock" — the carry derives the rest from that. It is the ghost while held.
 	# https://github.com/snackpackgames/cosmicparade/issues/127
@@ -262,15 +271,7 @@ func lift_from_inventory(definition: PieceDefinition) -> void:
 	_built_for_carry = piece
 	carry.lift(piece.carriable(), cursor.targeted_hex, -1)
 	_announce_if_impossible(piece)
-
-
-## Lifts a shrine from stock through the same inventory path as any piece. Inert when every
-## shrine the player owns is already placed: capacity is the only limit, so nothing is conjured.
-## https://github.com/snackpackgames/cosmicparade/issues/74
-func lift_from_stock() -> void:
-	if state.shrine_room() <= 0:
-		return
-	lift_from_inventory(STOCK_SHRINE)
+	return true
 
 
 ## Lifts the piece standing under the cursor, with the cursor's hex as the grab hex so the piece
@@ -377,9 +378,13 @@ func lift_wing_under_cursor() -> void:
 ## it. Inert when it cannot be paid for or the board cannot grow.
 ## https://github.com/snackpackgames/cosmicparade/issues/59
 func take_ring() -> void:
+	var tier := swell.next_tier()
 	var arrived := swell.take_ring()
 	if arrived.is_empty():
 		return
+	# Raising capacity grants that many shrines (#325).
+	if tier != null and tier.shrine_capacity_delta > 0:
+		storeroom.add(STOCK_SHRINE, tier.shrine_capacity_delta)
 	board.zones = state.zones()
 	# The rebuild below lays the posts against the new ground's depths; laying them here too
 	# would stand them twice per Swell.
@@ -415,6 +420,7 @@ func refill_stock() -> void:
 	stock.refill(TILE_ROSTER)
 	fruit_stock.refill(FRUITS, SPIRIT_RULES.starting_fruit)
 	spirit_stock.refill(SPIRIT_ROSTER, SPIRIT_RULES)
+	storeroom.refill(STOREROOM_SET)
 	workbench.refresh()
 
 
@@ -797,7 +803,7 @@ func _on_aimed(hexes: Array[Vector2i], verdict: CarryVerdict) -> void:
 	refresh_readout()
 
 
-# What a wing shook loose goes back to the player and is no longer a piece on the board. The wing
+# What a wing shook loose goes back to the Storeroom and is no longer a piece on the board. The wing
 # is told it has been taken, so it never holds the freed nodes.
 #
 # A wing bought for this carry that the board never adopted is freed rather than left under the
@@ -816,7 +822,7 @@ func _on_placed() -> void:
 	if unadopted != null:
 		unadopted.queue_free()
 	for piece in returned:
-		piece_returned.emit(piece.definition)
+		_return_to_storeroom(piece)
 		piece.queue_free()
 
 
@@ -839,7 +845,7 @@ func _on_carry_ended() -> void:
 
 
 # A node built for this carry alone was never placed, so it goes; a piece from inventory goes
-# back to the player.
+# back to the Storeroom.
 func _on_cancelled() -> void:
 	_unwire_wing_swell()
 	var returned: PieceDefinition = null
@@ -850,7 +856,19 @@ func _on_cancelled() -> void:
 	if built != null:
 		built.queue_free()
 	if returned != null:
+		storeroom.add(returned)
 		piece_returned.emit(returned)
+
+
+# A piece back off the board: its offering to the fruit, itself to the Storeroom (#326). The
+# caller frees the node.
+func _return_to_storeroom(piece: BoardPiece) -> void:
+	var vessel := piece.vessel()
+	if vessel != null and vessel.holds_offering():
+		fruit_stock.give_back(vessel.offering, vessel.parades_left)
+		vessel.empty()
+	storeroom.add(piece.definition)
+	piece_returned.emit(piece.definition)
 
 
 # The board takes the node that was carried as the one that draws the wing it became.

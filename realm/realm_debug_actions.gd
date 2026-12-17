@@ -3,6 +3,21 @@ extends RefCounted
 ## DEBUG ONLY. Every realm debug action and what it does, in one place: the debug keys and the
 ## debug menu's buttons both run them through `run`, so a key and its button never drift apart.
 ## Owned by the realm, which it drives only through the realm's own public verbs.
+##
+## Only in a debug build: `1` buys a wing Swell and hands the player the wing to site, `2` lifts
+## the wing under the cursor, `3` cycles which figure a wing Swell will hand over, `4` lifts a
+## placeholder stool from the Storeroom, `5` buys a ring Swell, `6` lifts a shrine from the
+## Storeroom, `7` grants adherents, `8` empties the vessel of the shrine under the cursor, `9`
+## lifts a Standing Stone, so Stone influence can exist, `0` refills the tile material stock, the
+## fruit, gifts, arrangements and the Storeroom, `-` raises the selected spirit's bond one tier,
+## `=` passes a parade and `]` opens or folds the moored ship's sails.
+##
+## They are on digits and not function keys because **F5 to F8 are the Godot editor's own run
+## controls** — Play, Play Scene, Pause and Stop. This scene is reached with F6, so the editor is
+## the normal way to launch it, and F8 stopped the running scene instead of lifting a stool. The
+## rest of the row is no safer: F11 is the fullscreen toggle in most Linux window managers, which
+## never passes it on. Every affordance is a declared InputMap action, which is what puts its
+## binding under `test_project_settings.gd`.
 
 ## In key order: `1` to `0`, then `-`, `=` and `]`.
 const ALL: Array[StringName] = [
@@ -52,7 +67,7 @@ func run(action: StringName) -> bool:
 		&"debug_take_ring":
 			_realm.take_ring()
 		&"debug_lift_shrine":
-			_realm.lift_from_stock()
+			_realm.lift_from_inventory(Realm.STOCK_SHRINE)
 		&"debug_grant_adherents":
 			_realm.balance.grant(Swell.DEBUG_GRANT)
 			_realm.refresh_readout()

@@ -138,7 +138,7 @@ func test_giving_from_the_roster_raises_bond() -> void:
 func test_the_roster_never_opens_mid_carry() -> void:
 	var realm: Realm = add_child_autofree(REALM_SCENE.instantiate())
 	await wait_frames(1)
-	realm.lift_from_stock()
+	realm.lift_from_inventory(Realm.STOCK_SHRINE)
 	assert_true(realm.carry.is_carrying())
 	_press(realm, &"realm_roster")
 	assert_false(realm.roster_screen.is_open())
