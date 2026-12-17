@@ -522,7 +522,7 @@ Settled ADRs this must not re-decide: `adr/0016` (the carry verb and sticky orie
 ### Task 13: Inventory, Storeroom, Pantry and Shrines in the README
 
 **Files:**
-- Modify: `README.md` (the Terminology table, ~L92-117; the Realm → Shrines paragraph, ~L185-190; the Swell row)
+- Modify: `README.md` (the Terminology table, ~L92-117; the Realm → Shrines paragraph, ~L185-190; the Swell row; the Settled → **Shrine capacity** bullet, ~L488-490)
 
 No code and no tests. This phase is independent of Phases 1 to 5, because the README is the design document and describes unbuilt things too.
 
@@ -532,5 +532,6 @@ No code and no tests. This phase is independent of Phases 1 to 5, because the RE
   - **Pantry**: "The Inventory tab for fruit. Not built yet."
 - [ ] **Step 2: Rewrite the Shrines paragraph's first sentence.** The new text should say that shrines are pieces you own and keep in the Storeroom until placed, and that **shrine capacity** limits how many stand on the realm at once. A Swell that raises capacity by one also grants a shrine. Keep the rest of the paragraph, from "Fruit placed in a shrine's…" onward.
 - [ ] **Step 3: Update the Swell row.** It now reads "…enlarge your realm and raise its shrine capacity, granting a shrine per point raised."
-- [ ] **Step 4: Check the cross-references.** Run `grep -n "shrine per point\|as stock" README.md`. It should find nothing.
-- [ ] **Step 5: Commit.** Message: `docs: add Inventory, Storeroom and Pantry to the glossary`.
+- [ ] **Step 4: Rewrite the Settled → Shrine capacity bullet's first two sentences** to match Step 2. Its bold lead becomes "**Shrine capacity: how many shrines may stand at once, freely placed, footprints must not collide.**" Then say you own as many shrines as the capacity (two at the start, four after both ring Swells, and never more), keep the unplaced ones in the Storeroom, and may put each anywhere on the realm while capacity allows. Keep the rest of the bullet, from "Only the shrines themselves may not collide…" onward.
+- [ ] **Step 5: Check the cross-references.** Run `grep -n "one shrine per point\|as stock" README.md`. It should find nothing: Steps 2 and 4 remove the two old phrasings. Step 3's new "a shrine per point raised" is not matched, because the pattern starts with "one".
+- [ ] **Step 6: Commit.** Message: `docs: add Inventory, Storeroom and Pantry to the glossary`.
