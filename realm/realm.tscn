@@ -18,6 +18,7 @@
 [ext_resource type="PackedScene" uid="uid://bfb6ryjats7l6" path="res://ui/summon_picker/summon_picker.tscn" id="21_summon_picker"]
 [ext_resource type="PackedScene" uid="uid://djmmcy7qcbayb" path="res://ui/spirit_roster/spirit_roster_screen.tscn" id="22_roster_screen"]
 [ext_resource type="PackedScene" uid="uid://bmj0eaoiii6vn" path="res://realm/camera/realm_camera.tscn" id="13_realm_camera"]
+[ext_resource type="PackedScene" path="res://ui/inventory/inventory.tscn" id="23_inventory"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
@@ -107,6 +108,9 @@ text = "Spirits"
 [node name="SpiritRosterScreen" parent="HUD" instance=ExtResource("22_roster_screen")]
 unique_name_in_owner = true
 layout_mode = 3
+
+[node name="Inventory" parent="HUD" instance=ExtResource("23_inventory")]
+unique_name_in_owner = true
 
 [node name="FlightLayer" type="Control" parent="HUD"]
 unique_name_in_owner = true

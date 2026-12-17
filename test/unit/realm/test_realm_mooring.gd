@@ -116,7 +116,7 @@ func test_cancelling_a_move_puts_the_pier_back() -> void:
 
 func test_no_furniture_can_stand_on_the_pier() -> void:
 	var realm := await _realm()
-	realm.lift_from_inventory(Realm.DEBUG_PIECE)
+	realm.lift_from_inventory(preload("res://data/realm/furniture/mushroom_stool.tres"))
 	realm.cursor.aim_at(Vector2i(5, -3))
 	assert_false(realm.carry.verdict().allowed)
 	realm.carry.cancel()
