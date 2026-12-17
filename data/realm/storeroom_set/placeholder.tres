@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="StoreroomSet" format=3 uid="uid://bg21gvq0e8tlr"]
+
+[ext_resource type="Script" uid="uid://c3k3ml2r0bg1r" path="res://realm/storeroom_set.gd" id="1_set"]
+[ext_resource type="Script" uid="uid://bo8sbi0x4nudo" path="res://realm/board/piece_definition.gd" id="2_def"]
+[ext_resource type="Resource" uid="uid://dn5cmslp0saoh" path="res://data/realm/furniture/mushroom_stool.tres" id="3_stool"]
+[ext_resource type="Resource" uid="uid://c8ul2pub6nbq6" path="res://data/realm/furniture/fern_bench.tres" id="4_bench"]
+[ext_resource type="Resource" uid="uid://df3nhg2utwtr" path="res://data/realm/furniture/standing_stone.tres" id="5_stone"]
+[ext_resource type="Resource" uid="uid://clhr4mcb6ixhn" path="res://data/realm/shrine/plain_shrine.tres" id="6_shrine"]
+
+[resource]
+script = ExtResource("1_set")
+pieces = Array[ExtResource("2_def")]([ExtResource("3_stool"), ExtResource("4_bench"), ExtResource("5_stone"), ExtResource("6_shrine")])
+amounts = Array[int]([3, 3, 3, 2])

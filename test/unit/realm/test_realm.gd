@@ -312,35 +312,36 @@ func test_a_wing_whose_lift_would_orphan_the_board_is_not_lifted() -> void:
 	assert_false(realm.carry.is_carrying())
 
 
-func test_lifting_from_an_empty_stock_does_nothing() -> void:
-	# Review Focus 3. Capacity is the only thing limiting shrines
-	# (https://github.com/snackpackgames/cosmicparade/issues/74), so an empty stock must
-	# be inert rather than conjuring one.
+func test_lifting_a_shrine_at_full_capacity_does_nothing() -> void:
+	# Capacity limits how many shrines stand
+	# (https://github.com/snackpackgames/cosmicparade/issues/325), so a lift past it must be
+	# inert rather than standing one more.
 	var realm := await _realm()
 	for hex in [Vector2i(-2, 0), Vector2i(2, 0)]:
 		_place(realm, _shrine_piece(), [hex] as Array[Vector2i])
-	assert_eq(realm.state.shrines_in_stock(), 0)
+	assert_eq(realm.state.shrine_room(), 0)
 
-	realm.lift_from_stock()
+	realm.lift_from_inventory(Realm.STOCK_SHRINE)
 
 	assert_false(realm.carry.is_carrying())
 	assert_eq(realm.state.placements.size(), 4, "the Altar, the Mooring and the two shrines")
 
 
-func test_a_shrine_lifted_from_stock_lands_as_a_shrine_placement() -> void:
+func test_a_shrine_lifted_from_the_storeroom_lands_as_a_shrine_placement() -> void:
 	var realm := await _realm()
-	realm.lift_from_stock()
+	realm.lift_from_inventory(Realm.STOCK_SHRINE)
 	realm.carry.aim(Vector2i(2, 0))
 	realm.carry.place()
 	assert_eq(realm.state.vessel_placements().size(), 1)
-	assert_eq(realm.state.shrines_in_stock(), 1)
+	assert_eq(realm.state.shrine_room(), 1)
+	assert_eq(realm.storeroom.count(Realm.STOCK_SHRINE), 1)
 
 
-func test_a_shrine_placed_from_stock_arrives_with_an_empty_vessel() -> void:
+func test_a_shrine_placed_from_the_storeroom_arrives_with_an_empty_vessel() -> void:
 	# https://github.com/snackpackgames/cosmicparade/issues/75 -- a shrine projects what is
 	# offered, and nothing has been offered yet.
 	var realm := await _realm()
-	realm.lift_from_stock()
+	realm.lift_from_inventory(Realm.STOCK_SHRINE)
 	realm.carry.place()
 	assert_eq(realm.state.shrine_zones().size(), 0)
 
@@ -362,11 +363,12 @@ func test_there_is_no_way_to_stow_the_altar() -> void:
 	# https://github.com/snackpackgames/cosmicparade/issues/77 — "must have one" is
 	# enforced by the absence of a destination, not by a check.
 	var realm := await _realm()
-	assert_eq(realm.state.shrines_in_stock(), 2)
+	assert_eq(realm.storeroom.count(Realm.STOCK_SHRINE), 2)
 	realm.cursor.aim_at(Vector2i.ZERO)
 	realm.lift_under_cursor()
 	realm.carry.cancel()
-	assert_eq(realm.state.shrines_in_stock(), 2)
+	assert_eq(realm.storeroom.count(Realm.STOCK_SHRINE), 2)
+	assert_false(realm.storeroom.holds(Realm.ALTAR))
 
 
 func test_an_unfunded_realm_cannot_swell() -> void:

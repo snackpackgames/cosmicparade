@@ -11,8 +11,9 @@ const STARTING_SHRINE_CAPACITY := 2
 var geometry: RealmGeometry
 var placements: Array[BoardPiece] = []
 
-## How many shrines the player owns. Stock is derived from it, never stored.
-## https://github.com/snackpackgames/cosmicparade/issues/74
+## How many shrines may stand on the board at once. The shrines the player owns are counted in the
+## Storeroom, and a Swell that raises this grants that many there.
+## https://github.com/snackpackgames/cosmicparade/issues/325
 var shrine_capacity: int = STARTING_SHRINE_CAPACITY
 ## The piece that keeps the Mooring's pier clear: it stands on every pier hex, so occupancy keeps
 ## everything else off, the same one rule that keeps any two pieces apart (adr/0018). Null until
@@ -82,10 +83,15 @@ func count_down_offerings() -> Array[BoardPiece]:
 	return lapsed
 
 
-## Shrines the player owns but has not placed. Derived: capacity minus what stands on the board.
-## https://github.com/snackpackgames/cosmicparade/issues/74
-func shrines_in_stock() -> int:
-	return shrine_capacity - vessel_placements().size()
+## Shrines standing on the board.
+func shrines_standing() -> int:
+	return vessel_placements().size()
+
+
+## How many more shrines may stand before capacity is full. Derived, never stored.
+## https://github.com/snackpackgames/cosmicparade/issues/325
+func shrine_room() -> int:
+	return shrine_capacity - shrines_standing()
 
 
 ## Stands the Altar on the origin in its default orientation, which exists at every core radius
