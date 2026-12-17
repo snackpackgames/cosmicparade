@@ -128,15 +128,23 @@ func detail_lines() -> Array[String]:
 	if _selected == null:
 		return lines
 	lines.append(_selected.piece_name)
-	if _selected.carriable != null:
-		for criterion in _selected.carriable.criteria:
-			lines.append(criterion.describe())
+	lines.append_array(criteria_lines(_selected))
 	var standing: String = _standing.call(_selected)
 	if standing != "":
 		lines.append(standing)
 	var refusal := _refusal_for(_selected)
 	if refusal != "":
 		lines.append(refusal)
+	return lines
+
+
+## Each placement criterion of `definition`, as the player reads it. The tray and drawer list
+## them the same way.
+static func criteria_lines(definition: PieceDefinition) -> Array[String]:
+	var lines: Array[String] = []
+	if definition.carriable != null:
+		for criterion in definition.carriable.criteria:
+			lines.append(criterion.describe())
 	return lines
 
 
