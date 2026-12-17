@@ -105,3 +105,10 @@ func test_cancel_closes_and_is_handled() -> void:
 	menu._input(event)
 	assert_false(menu.is_open())
 	assert_signal_emitted(menu, "closed")
+
+
+func test_selecting_a_piece_the_storeroom_never_listed_shows_its_detail() -> void:
+	var menu := await _menu()
+	var altar: PieceDefinition = load("res://data/realm/altar/altar.tres")
+	menu.select(altar)
+	assert_eq(menu.detail_lines()[0], altar.piece_name)

@@ -217,7 +217,8 @@ func _show_detail() -> void:
 	if _selected == null:
 		_lift.disabled = true
 		return
-	_card_for[_selected].set_pressed_no_signal(true)
+	if _card_for.has(_selected):
+		_card_for[_selected].set_pressed_no_signal(true)
 	_glyph.show_piece(_selected)
 	for text in detail_lines():
 		var label := Label.new()
