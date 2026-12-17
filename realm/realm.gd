@@ -7,9 +7,10 @@ extends Node3D
 ## https://github.com/snackpackgames/cosmicparade/issues/31
 ## https://github.com/snackpackgames/cosmicparade/issues/54
 ##
-## The DEBUG ONLY keys are on `RealmDebugActions`. They stand in for systems not built yet, and
-## `lift_from_inventory`, `take_ring`, `begin_wing_swell`, `lift_wing_under_cursor` and
-## `empty_vessel_under_cursor` are the seams those will attach to.
+## `lift_from_inventory` is the Inventory's way into a carry, through `pick_from_inventory`. The
+## DEBUG ONLY keys are on `RealmDebugActions`. They stand in for systems not built yet, and
+## `take_ring`, `begin_wing_swell`, `lift_wing_under_cursor` and `empty_vessel_under_cursor` are
+## the seams those will attach to.
 ## https://github.com/snackpackgames/cosmicparade/issues/85
 
 ## Emitted once the Storeroom has counted a piece that came back off the board or out of a lift.
@@ -22,8 +23,6 @@ signal nothing_satisfies(criteria: Array[PlacementCriterion])
 ## https://github.com/snackpackgames/cosmicparade/issues/274
 signal parade_passed
 
-const DEBUG_PIECE := preload("res://data/realm/furniture/mushroom_stool.tres")
-const STANDING_STONE := preload("res://data/realm/furniture/standing_stone.tres")
 const STOCK_SHRINE := preload("res://data/realm/shrine/plain_shrine.tres")
 const ALTAR := preload("res://data/realm/altar/altar.tres")
 const STOREROOM_SET := preload("res://data/realm/storeroom_set/placeholder.tres")

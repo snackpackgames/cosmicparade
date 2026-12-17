@@ -5,12 +5,13 @@ extends RefCounted
 ## Owned by the realm, which it drives only through the realm's own public verbs.
 ##
 ## Only in a debug build: `1` buys a wing Swell and hands the player the wing to site, `2` lifts
-## the wing under the cursor, `3` cycles which figure a wing Swell will hand over, `4` lifts a
-## placeholder stool from the Storeroom, `5` buys a ring Swell, `6` lifts a shrine from the
-## Storeroom, `7` grants adherents, `8` empties the vessel of the shrine under the cursor, `9`
-## lifts a Standing Stone, so Stone influence can exist, `0` refills the tile material stock, the
-## fruit, gifts, arrangements and the Storeroom, `-` raises the selected spirit's bond one tier,
-## `=` passes a parade and `]` opens or folds the moored ship's sails.
+## the wing under the cursor, `3` cycles which figure a wing Swell will hand over, `5` buys a ring
+## Swell, `7` grants adherents, `8` empties the vessel of the shrine under the cursor, `0` refills
+## the tile material stock, the fruit, gifts, arrangements and the Storeroom, `-` raises the
+## selected spirit's bond one tier, `=` passes a parade and `]` opens or folds the moored ship's
+## sails. `4`, `6` and `9` lifted pieces before the Storeroom did; the Inventory lifts now, and
+## those keys are left unbound so the others keep their numbers.
+## https://github.com/snackpackgames/cosmicparade/issues/329
 ##
 ## They are on digits and not function keys because **F5 to F8 are the Godot editor's own run
 ## controls** — Play, Play Scene, Pause and Stop. This scene is reached with F6, so the editor is
@@ -22,8 +23,7 @@ extends RefCounted
 ## In key order: `1` to `0`, then `-`, `=` and `]`.
 const ALL: Array[StringName] = [
 	&"debug_begin_wing_swell", &"debug_lift_wing", &"debug_cycle_wing_figure",
-	&"debug_lift_furniture", &"debug_take_ring", &"debug_lift_shrine",
-	&"debug_grant_adherents", &"debug_empty_vessel", &"debug_lift_stone",
+	&"debug_take_ring", &"debug_grant_adherents", &"debug_empty_vessel",
 	&"debug_refill_stock", &"debug_raise_bond", &"debug_pass_parade", &"debug_toggle_sails",
 ]
 ## The tile actions work over an open modal, which is where their effect is seen; the rest do not.
@@ -62,19 +62,13 @@ func run(action: StringName) -> bool:
 			_realm.lift_wing_under_cursor()
 		&"debug_cycle_wing_figure":
 			_wing_figure = (_wing_figure + 1) % Realm.WING_SHAPES.size()
-		&"debug_lift_furniture":
-			_realm.lift_from_inventory(Realm.DEBUG_PIECE)
 		&"debug_take_ring":
 			_realm.take_ring()
-		&"debug_lift_shrine":
-			_realm.lift_from_inventory(Realm.STOCK_SHRINE)
 		&"debug_grant_adherents":
 			_realm.balance.grant(Swell.DEBUG_GRANT)
 			_realm.refresh_readout()
 		&"debug_empty_vessel":
 			_realm.empty_vessel_under_cursor()
-		&"debug_lift_stone":
-			_realm.lift_from_inventory(Realm.STANDING_STONE)
 		&"debug_refill_stock":
 			_realm.refill_stock()
 		&"debug_raise_bond":

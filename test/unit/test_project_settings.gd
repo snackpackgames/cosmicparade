@@ -32,12 +32,9 @@ const EXPECTED_DEBUG_ACTIONS := {
 	"debug_begin_wing_swell": KEY_1,
 	"debug_lift_wing": KEY_2,
 	"debug_cycle_wing_figure": KEY_3,
-	"debug_lift_furniture": KEY_4,
 	"debug_take_ring": KEY_5,
-	"debug_lift_shrine": KEY_6,
 	"debug_grant_adherents": KEY_7,
 	"debug_empty_vessel": KEY_8,
-	"debug_lift_stone": KEY_9,
 	"debug_refill_stock": KEY_0,
 	"debug_raise_bond": KEY_MINUS,
 	"debug_pass_parade": KEY_EQUAL,
@@ -244,6 +241,14 @@ func test_bag_actions_have_controller_buttons() -> void:
 		assert_true(
 			InputMap.event_is_action(event, action), "%s should be on its button" % action
 		)
+
+
+## The Storeroom is the only way into a carry, so the debug lift keys are gone and 4, 6 and 9 are
+## left unbound.
+## https://github.com/snackpackgames/cosmicparade/issues/329
+func test_the_retired_debug_lift_actions_are_gone() -> void:
+	for action in ["debug_lift_furniture", "debug_lift_shrine", "debug_lift_stone"]:
+		assert_false(InputMap.has_action(action), action)
 
 
 func test_inventory_is_on_i_and_gamepad_y() -> void:
