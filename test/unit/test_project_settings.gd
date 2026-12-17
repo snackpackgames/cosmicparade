@@ -81,6 +81,10 @@ const EXPECTED_BAG_BUTTONS := {
 const EXPECTED_ROSTER_KEY := KEY_J
 const EXPECTED_ROSTER_BUTTON := JOY_BUTTON_START
 
+## Stow, on F and gamepad X. Keyboard X stays the walls toggle.
+## https://github.com/snackpackgames/cosmicparade/issues/329
+const EXPECTED_STOW := {"key": KEY_F, "button": JOY_BUTTON_X}
+
 const EXPECTED_REALM_ACTIONS := [
 	"realm_lift_or_place", "realm_cancel", "realm_rotate",
 	"realm_target_left", "realm_target_right", "realm_target_forward", "realm_target_back",
@@ -236,6 +240,22 @@ func test_bag_actions_have_controller_buttons() -> void:
 		assert_true(
 			InputMap.event_is_action(event, action), "%s should be on its button" % action
 		)
+
+
+func test_stow_is_on_f_and_gamepad_x() -> void:
+	assert_true(ProjectSettings.has_setting("input/realm_stow"))
+	var key := InputEventKey.new()
+	key.physical_keycode = EXPECTED_STOW["key"]
+	key.pressed = true
+	assert_true(InputMap.event_is_action(key, "realm_stow"))
+	var button := InputEventJoypadButton.new()
+	button.button_index = EXPECTED_STOW["button"]
+	button.pressed = true
+	assert_true(InputMap.event_is_action(button, "realm_stow"))
+	var walls := InputEventKey.new()
+	walls.physical_keycode = KEY_X
+	walls.pressed = true
+	assert_true(InputMap.event_is_action(walls, "realm_toggle_walls"))
 
 
 func test_the_roster_is_on_j_and_start() -> void:
