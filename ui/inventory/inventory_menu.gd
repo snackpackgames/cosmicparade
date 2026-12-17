@@ -13,10 +13,14 @@ extends Control
 
 signal lift_requested(definition: PieceDefinition)
 signal closed
+## Asks to pin the Inventory as a tray (`&"tray"`) or a drawer (`&"drawer"`).
+signal pin_requested(kind: StringName)
 
 const TABS := ["Storeroom", "Cabinet · later", "Pantry · later"]
 const LIFT := "Lift"
 const DIMMED := 0.45
+const PIN_TRAY := "Pin as tray"
+const PIN_DRAWER := "Pin as drawer"
 const COLUMNS := 4
 const CARD_SIZE := Vector2(150, 72)
 
@@ -27,6 +31,8 @@ var _selected: PieceDefinition
 var _card_for: Dictionary[PieceDefinition, Button] = {}
 var _cards := ButtonGroup.new()
 var _tab_buttons: Array[Button] = []
+var _pin_tray := Button.new()
+var _pin_drawer := Button.new()
 var _grid := GridContainer.new()
 var _glyph := FootprintGlyph.new()
 var _lines := VBoxContainer.new()
@@ -128,9 +134,7 @@ func detail_lines() -> Array[String]:
 	if _selected == null:
 		return lines
 	lines.append(_selected.piece_name)
-	if _selected.carriable != null:
-		for criterion in _selected.carriable.criteria:
-			lines.append(criterion.describe())
+	lines.append_array(criteria_lines(_selected))
 	var standing: String = _standing.call(_selected)
 	if standing != "":
 		lines.append(standing)
@@ -140,8 +144,26 @@ func detail_lines() -> Array[String]:
 	return lines
 
 
+## Each placement criterion of `definition`, as the player reads it. The tray and drawer list
+## them the same way.
+static func criteria_lines(definition: PieceDefinition) -> Array[String]:
+	var lines: Array[String] = []
+	if definition.carriable != null:
+		for criterion in definition.carriable.criteria:
+			lines.append(criterion.describe())
+	return lines
+
+
 func tab_buttons() -> Array[Button]:
 	return _tab_buttons.duplicate()
+
+
+func pin_tray_button() -> Button:
+	return _pin_tray
+
+
+func pin_drawer_button() -> Button:
+	return _pin_drawer
 
 
 func _input(event: InputEvent) -> void:
@@ -171,6 +193,12 @@ func _tab_row() -> HBoxContainer:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(spacer)
+	for pair in [[_pin_tray, PIN_TRAY, &"tray"], [_pin_drawer, PIN_DRAWER, &"drawer"]]:
+		var pin_button: Button = pair[0]
+		pin_button.text = pair[1]
+		pin_button.focus_mode = Control.FOCUS_NONE
+		pin_button.pressed.connect(pin_requested.emit.bind(pair[2]))
+		row.add_child(pin_button)
 	var close_button := Button.new()
 	close_button.text = "Close"
 	close_button.focus_mode = Control.FOCUS_NONE

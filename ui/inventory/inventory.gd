@@ -1,21 +1,35 @@
 class_name Inventory
 extends Control
 ## The Inventory on the realm's HUD: a button below the Spirits button that counts what is in the
-## Storeroom and opens the full menu. A lift closes the menu first, so the carry starts on a clear
-## board, then asks the realm to lift. The realm binds it to its Storeroom and its refusal and
-## standing text; the Inventory reads them and takes nothing.
+## Storeroom and opens the full menu, and a pinned shell, the tray or the drawer, that keeps the
+## Storeroom in view while the menu is closed. A new player starts with the tray. The menu's pin
+## buttons choose the shell, and Minimize unpins it, leaving only the HUD button. The choice is not
+## saved, because saving is not built yet.
+##
+## A lift from the menu closes the menu first, so the carry starts on a clear board, then asks the
+## realm to lift; a slot in the shell asks the same way. The realm binds it to its Storeroom and
+## its refusal and standing text; the Inventory reads them and takes nothing.
 ## https://github.com/snackpackgames/cosmicparade/issues/327
 ## https://github.com/snackpackgames/cosmicparade/issues/334
+## https://github.com/snackpackgames/cosmicparade/issues/335
 
 signal lift_requested(definition: PieceDefinition)
 
 const BUTTON_TEXT := "Inventory · %d"
 const MENU_SCENE := preload("res://ui/inventory/inventory_menu.tscn")
+const TRAY := &"tray"
+const DRAWER := &"drawer"
+const NONE := &""
+
+## Which shell shows while the menu is closed: `TRAY`, `DRAWER` or `NONE`.
+var pinned: StringName = TRAY
 
 var _storeroom: Storeroom
 var _refusal: Callable
 var _standing: Callable
 var _button := Button.new()
+var _tray := StoreroomTray.new()
+var _drawer := StoreroomDrawer.new()
 var _menu: InventoryMenu = MENU_SCENE.instantiate()
 
 
@@ -31,9 +45,17 @@ func _ready() -> void:
 	_button.focus_mode = Control.FOCUS_NONE
 	_button.pressed.connect(open_menu)
 	add_child(_button)
+	for shell: Control in [_tray, _drawer]:
+		add_child(shell)
+		shell.slot_pressed.connect(lift_requested.emit)
+		shell.full_menu_requested.connect(open_menu)
+		shell.minimize_requested.connect(minimize)
 	add_child(_menu)
 	_menu.lift_requested.connect(_on_lift_requested)
+	_menu.pin_requested.connect(pin)
+	_menu.closed.connect(_show_shell)
 	_show_total()
+	_show_shell()
 
 
 func bind(storeroom: Storeroom, refusal: Callable, standing: Callable) -> void:
@@ -41,6 +63,8 @@ func bind(storeroom: Storeroom, refusal: Callable, standing: Callable) -> void:
 	_refusal = refusal
 	_standing = standing
 	_storeroom.changed.connect(_show_total)
+	_tray.show_entries(storeroom, refusal, standing)
+	_drawer.show_entries(storeroom, refusal, standing)
 	_show_total()
 
 
@@ -48,6 +72,7 @@ func open_menu() -> void:
 	if _storeroom == null or is_menu_open():
 		return
 	_menu.open(_storeroom, _refusal, _standing)
+	_show_shell()
 
 
 func close_menu() -> void:
@@ -65,6 +90,24 @@ func is_menu_open() -> bool:
 	return _menu.is_open()
 
 
+## Pins `kind`, `TRAY` or `DRAWER`, and closes the menu so the shell shows.
+func pin(kind: StringName) -> void:
+	pinned = kind
+	close_menu()
+	_show_shell()
+
+
+## Unpins: only the HUD button is left.
+func minimize() -> void:
+	pinned = NONE
+	_show_shell()
+
+
+## Folds the drawer to its rail during a carry. The tray stays open, so it ignores this.
+func set_carrying(carrying: bool, piece_name: String) -> void:
+	_drawer.set_carrying(carrying, piece_name)
+
+
 func hud_button() -> Button:
 	return _button
 
@@ -73,9 +116,23 @@ func menu() -> InventoryMenu:
 	return _menu
 
 
+func tray() -> StoreroomTray:
+	return _tray
+
+
+func drawer() -> StoreroomDrawer:
+	return _drawer
+
+
 func _on_lift_requested(definition: PieceDefinition) -> void:
 	_menu.close()
 	lift_requested.emit(definition)
+
+
+# The pinned shell shows exactly when the menu is closed.
+func _show_shell() -> void:
+	_tray.visible = pinned == TRAY and not is_menu_open()
+	_drawer.visible = pinned == DRAWER and not is_menu_open()
 
 
 func _show_total() -> void:

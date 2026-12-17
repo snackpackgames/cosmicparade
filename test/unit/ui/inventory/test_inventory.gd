@@ -56,3 +56,80 @@ func test_toggle_closes_an_open_menu() -> void:
 	assert_true(inventory.is_menu_open())
 	inventory.toggle_menu()
 	assert_false(inventory.is_menu_open())
+
+
+func test_a_new_inventory_shows_the_tray() -> void:
+	var inventory := await _inventory()
+	assert_eq(inventory.pinned, Inventory.TRAY)
+	assert_true(inventory.tray().visible)
+	assert_false(inventory.drawer().visible)
+
+
+func test_pinning_the_drawer_swaps_the_shell_and_closes_the_menu() -> void:
+	var inventory := await _inventory()
+	inventory.open_menu()
+	inventory.menu().pin_drawer_button().pressed.emit()
+	assert_eq(inventory.pinned, Inventory.DRAWER)
+	assert_false(inventory.is_menu_open())
+	assert_true(inventory.drawer().visible)
+	assert_false(inventory.tray().visible)
+
+
+func test_pinning_the_tray_from_the_menu() -> void:
+	var inventory := await _inventory()
+	inventory.pin(Inventory.DRAWER)
+	inventory.open_menu()
+	assert_eq(inventory.menu().pin_tray_button().text, "Pin as tray")
+	assert_eq(inventory.menu().pin_drawer_button().text, "Pin as drawer")
+	inventory.menu().pin_tray_button().pressed.emit()
+	assert_eq(inventory.pinned, Inventory.TRAY)
+	assert_true(inventory.tray().visible)
+
+
+func test_minimize_unpins_and_leaves_the_button() -> void:
+	var inventory := await _inventory()
+	inventory.tray().minimize_button().pressed.emit()
+	assert_eq(inventory.pinned, Inventory.NONE)
+	assert_false(inventory.tray().visible)
+	assert_false(inventory.drawer().visible)
+	assert_true(inventory.hud_button().visible)
+
+
+func test_the_shell_hides_while_the_menu_is_open_and_returns_on_close() -> void:
+	var inventory := await _inventory()
+	inventory.open_menu()
+	assert_false(inventory.tray().visible)
+	inventory.close_menu()
+	assert_true(inventory.tray().visible)
+
+
+func test_the_shell_returns_after_a_lift_from_the_menu() -> void:
+	var inventory := await _inventory()
+	inventory.open_menu()
+	inventory.menu().select(BENCH)
+	inventory.menu().lift_button().pressed.emit()
+	assert_true(inventory.tray().visible)
+
+
+func test_the_shells_full_menu_button_opens_the_menu() -> void:
+	var inventory := await _inventory()
+	inventory.tray().full_menu_button().pressed.emit()
+	assert_true(inventory.is_menu_open())
+	inventory.close_menu()
+	inventory.pin(Inventory.DRAWER)
+	inventory.drawer().full_menu_button().pressed.emit()
+	assert_true(inventory.is_menu_open())
+
+
+func test_a_slot_goes_out_as_a_lift() -> void:
+	var inventory := await _inventory()
+	watch_signals(inventory)
+	inventory.tray().slot_for(BENCH).pressed.emit()
+	assert_signal_emitted_with_parameters(inventory, "lift_requested", [BENCH])
+
+
+func test_carrying_folds_only_the_drawer() -> void:
+	var inventory := await _inventory()
+	inventory.set_carrying(true, "Fern Bench")
+	assert_true(inventory.drawer().is_rail())
+	assert_true(inventory.tray().visible)
