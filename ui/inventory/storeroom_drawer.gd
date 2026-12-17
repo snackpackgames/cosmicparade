@@ -85,6 +85,11 @@ func row_for(definition: PieceDefinition) -> Button:
 	return _row_for.get(definition)
 
 
+## The rail's count chip for `definition`, where a return lands during a carry.
+func chip_for(definition: PieceDefinition) -> Label:
+	return _chip_for.get(definition)
+
+
 func full_menu_button() -> Button:
 	return _full_menu
 

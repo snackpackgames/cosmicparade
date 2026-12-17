@@ -20,6 +20,8 @@ const MENU_SCENE := preload("res://ui/inventory/inventory_menu.tscn")
 const TRAY := &"tray"
 const DRAWER := &"drawer"
 const NONE := &""
+const PULSE_SCALE := 1.25
+const PULSE_SECONDS := 0.4
 
 ## Which shell shows while the menu is closed: `TRAY`, `DRAWER` or `NONE`.
 var pinned: StringName = TRAY
@@ -108,6 +110,23 @@ func set_carrying(carrying: bool, piece_name: String) -> void:
 	_drawer.set_carrying(carrying, piece_name)
 
 
+## Where a returning piece lands: its slot in the pinned tray, its row in the pinned drawer (its
+## chip while the drawer is a rail), or the HUD button when nothing is pinned or the shell has no
+## place for it.
+func target_position(definition: PieceDefinition) -> Vector2:
+	var target := _target_for(definition)
+	return target.get_global_rect().get_center()
+
+
+## Pulses the control a return to `definition` lands on, as the cabinet indicator does.
+func pulse(definition: PieceDefinition) -> void:
+	var target := _target_for(definition)
+	target.pivot_offset = target.size / 2.0
+	var tween := target.create_tween()
+	tween.tween_property(target, "scale", Vector2.ONE * PULSE_SCALE, PULSE_SECONDS / 2.0)
+	tween.tween_property(target, "scale", Vector2.ONE, PULSE_SECONDS / 2.0)
+
+
 func hud_button() -> Button:
 	return _button
 
@@ -127,6 +146,15 @@ func drawer() -> StoreroomDrawer:
 func _on_lift_requested(definition: PieceDefinition) -> void:
 	_menu.close()
 	lift_requested.emit(definition)
+
+
+func _target_for(definition: PieceDefinition) -> Control:
+	var target: Control = null
+	if _tray.is_visible_in_tree():
+		target = _tray.slot_for(definition)
+	elif _drawer.is_visible_in_tree():
+		target = _drawer.chip_for(definition) if _drawer.is_rail() else _drawer.row_for(definition)
+	return target if target != null else _button
 
 
 # The pinned shell shows exactly when the menu is closed.

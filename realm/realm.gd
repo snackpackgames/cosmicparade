@@ -755,7 +755,10 @@ func _on_placed() -> void:
 	if unadopted != null:
 		unadopted.queue_free()
 	for piece in returned:
-		_return_to_storeroom(piece)
+		var from_world := cursor.global_position
+		if not piece.hexes.is_empty():
+			from_world = HexCoordinates.center_of(piece.hexes[0])
+		_return_to_storeroom(piece, from_world)
 		piece.queue_free()
 
 
@@ -783,35 +786,38 @@ func _on_carry_ended() -> void:
 # back to the Storeroom.
 func _on_cancelled() -> void:
 	_unwire_wing_swell()
-	var returned: PieceDefinition = null
-	if _inventory_piece != null:
-		returned = _inventory_piece.definition
+	var returned := _inventory_piece
 	var built := _built_for_carry
 	_on_carry_ended()
+	if returned != null:
+		_return_to_storeroom(returned, cursor.global_position)
 	if built != null:
 		built.queue_free()
-	if returned != null:
-		storeroom.add(returned)
-		piece_returned.emit(returned)
 
 
 # A stowed piece is off the board already (its lift detached it), so it only goes home.
 func _on_stowed() -> void:
 	var piece := _held_piece
 	_on_carry_ended()
-	_return_to_storeroom(piece)
+	_return_to_storeroom(piece, cursor.global_position)
 	piece.queue_free()
 
 
-# A piece back off the board: its offering to the fruit, itself to the Storeroom (#326). The
+# A piece back off the board or out of a lift: its offering to the fruit, itself to the Storeroom
+# at once, then a flight from `from_world` into the showing Inventory shell (#326, #336). The
 # caller frees the node.
-func _return_to_storeroom(piece: BoardPiece) -> void:
+func _return_to_storeroom(piece: BoardPiece, from_world: Vector3) -> void:
 	var vessel := piece.vessel()
 	if vessel != null and vessel.holds_offering():
 		fruit_stock.give_back(vessel.offering, vessel.parades_left)
 		vessel.empty()
-	storeroom.add(piece.definition)
-	piece_returned.emit(piece.definition)
+	var definition := piece.definition
+	storeroom.add(definition)
+	piece_returned.emit(definition)
+	PieceFlight.launch(
+		flight_layer, definition, camera.unproject_position(from_world),
+		inventory.target_position(definition), inventory.pulse.bind(definition)
+	)
 
 
 # The board takes the node that was carried as the one that draws the wing it became.
