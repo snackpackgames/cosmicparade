@@ -128,6 +128,7 @@ var _offerings: ShrineOfferings
 @onready var roster_screen: SpiritRosterScreen = %SpiritRosterScreen
 @onready var spirits_button: Button = %SpiritsButton
 @onready var flight_layer: Control = %FlightLayer
+@onready var inventory: Inventory = %Inventory
 
 
 func _ready() -> void:
@@ -162,6 +163,8 @@ func _ready() -> void:
 	register_ring_action(&"move", "Move", _move_from_ring)
 	summon_picker.chosen.connect(summon)
 	spirits_button.pressed.connect(open_roster)
+	inventory.bind(storeroom, lift_refusal, standing_text)
+	inventory.lift_requested.connect(pick_from_inventory)
 	cabinet.changed.connect(_on_cabinet_changed)
 	workbench.fired.connect(_on_fired)
 	cabinet_indicator.show_count(cabinet.total())
@@ -240,6 +243,14 @@ func lift_from_inventory(definition: PieceDefinition) -> bool:
 	carry.lift(piece.carriable(), cursor.targeted_hex, -1)
 	_announce_if_impossible(piece)
 	return true
+
+
+## The Inventory's pick: cancels any carry, then lifts `definition` from the Storeroom. A pick
+## mid-carry is a swap and nothing more, so a refused lift after the cancel leaves the hand empty.
+## https://github.com/snackpackgames/cosmicparade/issues/328
+func pick_from_inventory(definition: PieceDefinition) -> bool:
+	carry.cancel()
+	return lift_from_inventory(definition)
 
 
 ## Puts the piece in hand into the Storeroom (#326). False, inert, for a wing, the Mooring, the
@@ -507,6 +518,7 @@ func is_modal_open() -> bool:
 		or cabinet_screen.is_open()
 		or fruit_picker.is_open()
 		or _spirits.is_open()
+		or inventory.is_menu_open()
 	)
 
 
@@ -595,6 +607,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		stow()
 	elif event.is_action_pressed("realm_roster"):
 		open_roster()
+	elif event.is_action_pressed("realm_inventory"):
+		inventory.open_menu()
 	elif event.is_action_pressed("realm_rotate"):
 		if carry.is_carrying() or not _offers_ring_under_cursor():
 			_rotate()

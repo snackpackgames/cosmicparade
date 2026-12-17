@@ -85,6 +85,10 @@ const EXPECTED_ROSTER_BUTTON := JOY_BUTTON_START
 ## https://github.com/snackpackgames/cosmicparade/issues/329
 const EXPECTED_STOW := {"key": KEY_F, "button": JOY_BUTTON_X}
 
+## The Inventory, on I and gamepad Y.
+## https://github.com/snackpackgames/cosmicparade/issues/329
+const EXPECTED_INVENTORY := {"key": KEY_I, "button": JOY_BUTTON_Y}
+
 const EXPECTED_REALM_ACTIONS := [
 	"realm_lift_or_place", "realm_cancel", "realm_rotate",
 	"realm_target_left", "realm_target_right", "realm_target_forward", "realm_target_back",
@@ -240,6 +244,18 @@ func test_bag_actions_have_controller_buttons() -> void:
 		assert_true(
 			InputMap.event_is_action(event, action), "%s should be on its button" % action
 		)
+
+
+func test_inventory_is_on_i_and_gamepad_y() -> void:
+	assert_true(ProjectSettings.has_setting("input/realm_inventory"))
+	var key := InputEventKey.new()
+	key.physical_keycode = EXPECTED_INVENTORY["key"]
+	key.pressed = true
+	assert_true(InputMap.event_is_action(key, "realm_inventory"))
+	var button := InputEventJoypadButton.new()
+	button.button_index = EXPECTED_INVENTORY["button"]
+	button.pressed = true
+	assert_true(InputMap.event_is_action(button, "realm_inventory"))
 
 
 func test_stow_is_on_f_and_gamepad_x() -> void:
