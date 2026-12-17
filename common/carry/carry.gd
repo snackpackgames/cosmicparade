@@ -3,13 +3,17 @@ extends Node
 ## The carry state machine: click to lift, the thing rides one targeted hex, click to place,
 ## cancel to go back. Validity is a property of the current target, re-evaluated on every aim and
 ## rotate, and placing a refused target is inert. It only ever talks to a `Carriable`, and it
-## writes nothing itself: the carriable announces, and its owner writes.
+## writes nothing itself: the carriable announces, and its owner writes. There are three ways out:
+## place, cancel, and stow, which ends the carry with the thing put away rather than put down.
 ## https://github.com/snackpackgames/cosmicparade/issues/54
 
 signal lifted(carriable: Carriable)
 signal aimed(hexes: Array[Vector2i], verdict: CarryVerdict)
 signal placed(hexes: Array[Vector2i])
 signal cancelled
+## The carry ended with the thing neither committed nor restored: its owner puts it away.
+## https://github.com/snackpackgames/cosmicparade/issues/326
+signal stowed
 
 var carriable: Carriable
 var orientation := 0
@@ -74,6 +78,16 @@ func cancel() -> void:
 	carriable.restore()
 	_clear()
 	cancelled.emit()
+
+
+## Ends the carry without placing or restoring. False when not carrying. Only a place sets the
+## sticky orientation, so a stow leaves it alone.
+func stow() -> bool:
+	if not is_carrying():
+		return false
+	_clear()
+	stowed.emit()
+	return true
 
 
 func _evaluate() -> void:
