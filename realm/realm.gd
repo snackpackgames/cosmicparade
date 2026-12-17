@@ -87,6 +87,9 @@ var spirit_ground: SpiritGround
 var _touched: Dictionary = {}
 # The piece built for a lift from inventory, which a cancel frees.
 var _inventory_piece: BoardPiece
+# The piece in hand, from the board or the Storeroom: what a stow puts away. Null for a wing and
+# the Mooring.
+var _held_piece: BoardPiece
 # The wing in hand, kept because it is what knows which pieces it shook loose.
 var _carried_wing: Wing
 # A node built for this carry alone -- a piece from inventory or a wing just bought -- which a
@@ -166,6 +169,7 @@ func _ready() -> void:
 	carry.aimed.connect(_on_aimed)
 	carry.placed.connect(_on_placed.unbind(1))
 	carry.cancelled.connect(_on_cancelled)
+	carry.stowed.connect(_on_stowed)
 	cursor.targeted_hex_changed.connect(carry.aim)
 	cursor.targeted_hex_changed.connect(_on_hex_targeted)
 	_refresh_view()
@@ -231,10 +235,19 @@ func lift_from_inventory(definition: PieceDefinition) -> bool:
 	piece.carriable().grab_offset = piece.grab_offset_at(cursor.targeted_hex)
 	pieces.add_child(piece)
 	_inventory_piece = piece
+	_held_piece = piece
 	_built_for_carry = piece
 	carry.lift(piece.carriable(), cursor.targeted_hex, -1)
 	_announce_if_impossible(piece)
 	return true
+
+
+## Puts the piece in hand into the Storeroom (#326). False, inert, for a wing, the Mooring, the
+## Altar or an empty hand: only a piece the Storeroom keeps is stowed.
+func stow() -> bool:
+	if _held_piece == null or not storeroom.holds(_held_piece.definition):
+		return false
+	return carry.stow()
 
 
 ## Lifts the piece standing under the cursor, with the cursor's hex as the grab hex so the piece
@@ -249,6 +262,7 @@ func lift_under_cursor() -> void:
 		return
 	occupant.carriable().grab_offset = occupant.grab_offset_at(cursor.targeted_hex)
 	_inventory_piece = null
+	_held_piece = occupant
 	_touch_zone_of(occupant)
 	carry.lift(occupant.carriable(), cursor.targeted_hex, occupant.orientation)
 	_announce_if_impossible(occupant)
@@ -577,6 +591,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			lift_under_cursor()
 	elif event.is_action_pressed("realm_cancel"):
 		carry.cancel()
+	elif event.is_action_pressed("realm_stow"):
+		stow()
 	elif event.is_action_pressed("realm_roster"):
 		open_roster()
 	elif event.is_action_pressed("realm_rotate"):
@@ -731,6 +747,7 @@ func _on_placed() -> void:
 
 func _on_carry_ended() -> void:
 	_inventory_piece = null
+	_held_piece = null
 	_built_for_carry = null
 	if _carried_wing != null:
 		# A wing move changes the board's extent and takes its furniture with it, so every zone
@@ -761,6 +778,14 @@ func _on_cancelled() -> void:
 	if returned != null:
 		storeroom.add(returned)
 		piece_returned.emit(returned)
+
+
+# A stowed piece is off the board already (its lift detached it), so it only goes home.
+func _on_stowed() -> void:
+	var piece := _held_piece
+	_on_carry_ended()
+	_return_to_storeroom(piece)
+	piece.queue_free()
 
 
 # A piece back off the board: its offering to the fruit, itself to the Storeroom (#326). The

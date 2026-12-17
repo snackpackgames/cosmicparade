@@ -219,3 +219,36 @@ func test_the_altar_relocated_through_the_carry_is_still_the_altar_the_board_rea
 	# https://github.com/snackpackgames/cosmicparade/pull/102 -- a stored footprint went stale
 	# here once, and still answered with the hexes the Altar had left.
 	assert_false(state.altar_hexes().has(Vector2i.ZERO), "and not from where it stood")
+
+
+# https://github.com/snackpackgames/cosmicparade/issues/326 -- stow is a third way out.
+func test_stow_ends_the_carry_without_commit_or_restore() -> void:
+	var state := _state()
+	var carry := _carry()
+	var carriable := _unplaced(_stool(), state)
+	watch_signals(carriable)
+	watch_signals(carry)
+	carry.lift(carriable, Vector2i.ZERO)
+	assert_true(carry.stow())
+	assert_false(carry.is_carrying())
+	assert_signal_not_emitted(carriable, "committed")
+	assert_signal_not_emitted(carriable, "restored")
+	assert_signal_emitted(carry, "stowed")
+
+
+func test_stow_does_nothing_when_idle() -> void:
+	assert_false(_carry().stow())
+
+
+func test_stow_leaves_the_sticky_orientation_alone() -> void:
+	var state := _state()
+	var carry := _carry()
+	carry.lift(_unplaced(_stool(), state), Vector2i.ZERO)
+	carry.rotate_once()
+	carry.rotate_once()
+	assert_true(carry.place())
+	carry.lift(_unplaced(_stool(), state), Vector2i(1, 0), -1)
+	carry.rotate_once()
+	carry.stow()
+	carry.lift(_unplaced(_stool(), state), Vector2i(2, 0), -1)
+	assert_eq(carry.orientation, 2)
