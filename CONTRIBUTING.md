@@ -86,6 +86,8 @@ Conventional commit prefixes are encouraged but not enforced:
 | `chore:` | Tooling, config, dependency updates |
 | `repo:` | CI/CD, GitHub Actions, AI agent config, or project infrastructure |
 
+Split work into logical commits: one coherent change each (a refactor, a feature, its tests), not one commit for everything.
+
 When a commit message needs a body, use bullet points — not paragraphs:
 
 ```
@@ -274,6 +276,8 @@ Contributors using Claude Code get automatic AI skill coverage for Godot through
 
 ### Plugin installation
 
+`.claude/settings.json` registers the marketplace and enables both plugins, so a local session offers to install them after you trust the folder. Cloud sessions don't add a repository's marketplace; there, and if skills are missing, run the steps below.
+
 **Step 1 — Register the snackpackgames marketplace (once per machine):**
 
 In Claude Code:
@@ -304,7 +308,7 @@ When using Claude Code or other AI agents on this project:
 
 - Read `CLAUDE.md` first — it has architecture context, test commands, and common gotchas
 - Check `documentation/` for system-level specs before modifying an existing system
-- Check `notes/` for in-progress research and pending GitHub issue content
+- Search `notes/` when you need a feature's history rather than reading it up front; `README.md` and `documentation/` win when they disagree with a note
 - Open a PR (or at minimum a branch) rather than committing directly to `main`
 - Commit only files explicitly related to the task; do not auto-commit unrelated changes
 - When adding a new `class_name` script, note that `--import` must be run before tests will recognize the new class (see `CLAUDE.md` gotchas)

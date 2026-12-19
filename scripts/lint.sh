@@ -7,6 +7,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$PROJECT_ROOT"
 
+# .agents/skills/ must mirror .claude/skills/ (see scripts/sync-skills.sh).
+bash "$SCRIPT_DIR/sync-skills.sh" --check
+
 if command -v gdlint &>/dev/null; then
   GDLINT="gdlint"
 elif python -c "import gdtoolkit" &>/dev/null 2>&1; then
