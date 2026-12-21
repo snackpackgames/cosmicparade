@@ -1,9 +1,9 @@
 ---
-name: feedback-autofree-tests
-description: Use GUT's autofree() helper instead of manual free()/queue_free() in test teardown
-metadata:
-  type: feedback
+paths:
+  - "test/**"
 ---
+
+# Writing GUT tests
 
 Prefer the `autofree()` pattern in GUT tests instead of explicit `after_each` teardown.
 

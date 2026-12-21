@@ -122,18 +122,6 @@
       "skillPath": "skills/productivity/teach/SKILL.md",
       "computedHash": ""
     },
-    "to-issues": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
-      "skillPath": "skills/engineering/to-issues/SKILL.md",
-      "computedHash": ""
-    },
-    "to-prd": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
-      "skillPath": "skills/engineering/to-prd/SKILL.md",
-      "computedHash": ""
-    },
     "to-spec": {
       "source": "mattpocock/skills",
       "sourceType": "github",
