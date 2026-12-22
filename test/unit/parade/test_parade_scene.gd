@@ -25,6 +25,7 @@ func _parade() -> Parade:
 		load(ParadeGround.FIRST_PATH), [_bag()] as Array[BagSnapshot], _roster, rng
 	)
 	add_child_autofree(parade)
+	parade.log_player.beat = 0.0
 	parade.pageant.choose_bag(0)
 	parade.act(parade.pageant.choose_objective(0))
 	return parade
@@ -124,6 +125,24 @@ func test_running_alone_builds_a_bag() -> void:
 	assert_eq(parade.pageant.bags.size(), 1)
 	assert_eq(parade.pageant.bags[0].tiles.size(), 12)
 	assert_true(parade.pageant.choose_bag(0))
+	parade.log_player.beat = 0.0
 	parade.act(parade.pageant.choose_objective(0))
 	assert_eq(parade.pageant.drawn.size(), 3)
 	assert_true(parade.lift(0))
+
+
+func test_a_press_while_a_log_plays_only_finishes_it() -> void:
+	var parade := _parade()
+	parade.log_player.beat = 0.25
+	parade.lift(0)
+	parade.cursor.aim_at(Vector2i(1, 0))
+	parade._unhandled_input(_press(&"realm_lift_or_place"))
+	assert_true(parade.log_player.is_playing())
+	var round_number := parade.pageant.round_number
+	assert_false(parade.lift(0), "no lift while a log plays")
+	parade._unhandled_input(_press(&"realm_lift_or_place"))
+	assert_false(parade.log_player.is_playing())
+	assert_eq(parade.pageant.round_number, round_number)
+	assert_false(parade.carry.is_carrying())
+	assert_null(parade.hand)
+	assert_not_null(parade.ground_view.tile_node(Vector2i(1, 0)), "synced once done")

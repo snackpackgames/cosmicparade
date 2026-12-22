@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://parade/view/ground_view.tscn" id="2_ground"]
 [ext_resource type="Script" uid="uid://ch0f2tnen7uc0" path="res://common/carry/hex_cursor.gd" id="3_cursor"]
 [ext_resource type="Script" uid="uid://d0ck3kj7ayc8v" path="res://common/carry/carry.gd" id="4_carry"]
+[ext_resource type="Script" path="res://parade/view/log_player.gd" id="5_log"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
@@ -27,6 +28,9 @@ pick_mask = 16777216
 
 [node name="Carry" type="Node" parent="."]
 script = ExtResource("4_carry")
+
+[node name="LogPlayer" type="Node" parent="."]
+script = ExtResource("5_log")
 
 [node name="Camera3D" type="Camera3D" parent="."]
 current = true

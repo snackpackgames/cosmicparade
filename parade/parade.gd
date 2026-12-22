@@ -28,11 +28,14 @@ var _bags: Array[BagSnapshot] = []
 var _roster: TileRoster
 var _rng: RandomNumberGenerator
 var _held_index := -1
+# True while a skip lands the rest of a log, so nothing animates over it.
+var _skipping := false
 
 @onready var ground_view: GroundView = $GroundView
 @onready var cursor: HexCursor = $HexCursor
 @onready var carry: Carry = $Carry
 @onready var camera: Camera3D = $Camera3D
+@onready var log_player: LogPlayer = $LogPlayer
 
 
 ## Called before `add_child`.
@@ -55,12 +58,14 @@ func _ready() -> void:
 	cursor.targeted_hex_changed.connect(carry.aim)
 	carry.aimed.connect(_on_aimed)
 	carry.cancelled.connect(_clear_hand)
+	log_player.event_played.connect(_on_event_played)
+	log_player.done.connect(_on_log_done)
 
 
 ## Takes drawn tile `drawn_index` in hand at the targeted hex. False when there is no such tile,
-## it is not the player's turn, or a tile is already in hand.
+## it is not the player's turn, a tile is already in hand, or a log is still playing.
 func lift(drawn_index: int) -> bool:
-	if pageant.phase != Pageant.Phase.TURN or carry.is_carrying():
+	if pageant.phase != Pageant.Phase.TURN or carry.is_carrying() or log_player.is_playing():
 		return false
 	if drawn_index < 0 or drawn_index >= pageant.drawn.size():
 		return false
@@ -73,14 +78,19 @@ func lift(drawn_index: int) -> bool:
 	return true
 
 
-## Shows what a pageant action did, then the board as it now stands.
+## Plays back what a pageant action did a beat at a time, then shows the board as it now stands.
 func act(log: Array[PageantEvent]) -> void:
-	for event in log:
-		ground_view.play_event(event, 0.0)
-	ground_view.sync(pageant.next_blight())
+	log_player.play(log)
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# While a log plays, the press only finishes it: it never also places or lifts.
+	if log_player.is_playing() and event.is_action_pressed("realm_lift_or_place"):
+		get_viewport().set_input_as_handled()
+		_skipping = true
+		log_player.finish()
+		_skipping = false
+		return
 	if event is InputEventMouseMotion:
 		var hex: Variant = cursor.hex_under_pointer(camera, event.position)
 		if hex != null:
@@ -93,6 +103,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		carry.place()
 	elif event.is_action_pressed("realm_cancel"):
 		carry.cancel()
+
+
+func _on_event_played(event: PageantEvent) -> void:
+	ground_view.play_event(event, 0.0 if _skipping else log_player.beat)
+
+
+func _on_log_done() -> void:
+	ground_view.sync(pageant.next_blight())
 
 
 func _is_target_press(event: InputEvent) -> bool:
