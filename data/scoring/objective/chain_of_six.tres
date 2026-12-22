@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Objective" format=3 uid="uid://jjw15o1dr0s4"]
+
+[ext_resource type="Script" uid="uid://dw1bqx87exf25" path="res://scoring/objective.gd" id="1_objective"]
+[ext_resource type="Script" uid="uid://b7xo3abdrber6" path="res://scoring/structure.gd" id="2_structure"]
+
+[sub_resource type="Resource" id="Resource_structure"]
+script = ExtResource("2_structure")
+kind = 4
+size = 6
+
+[resource]
+script = ExtResource("1_objective")
+structure = SubResource("Resource_structure")
+count = 1
+objective_text = "Build a chain of 6"
