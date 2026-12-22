@@ -32,7 +32,7 @@ var _held: Dictionary[ParadeShape, Array] = {}
 func _init(board: ParadeBoard) -> void:
 	_board = board
 	for shape in _board.shapes:
-		_held[shape] = _holds(shape)
+		_held[shape] = overlaps(board, shape)
 
 
 ## How far a projecting effect reaches for this tile: its place, a blessing's extra step, and one
@@ -46,6 +46,16 @@ static func tally_of(board: ParadeBoard, placed: PlacedTile, effect: TileEffect)
 	if effect.for_each == null:
 		return 0
 	return TileMatch.matching(board, placed, effect.for_each.where, effect.for_each.whose).size()
+
+
+## What a shape holds now: [meld, meld of three, burgeon].
+static func overlaps(board: ParadeBoard, shape: ParadeShape) -> Array[bool]:
+	var distinct := board.distinct_domains(shape)
+	return [
+		distinct >= 2,
+		shape.is_triangle() and distinct >= 3,
+		not board.burgeon_domains(shape).is_empty(),
+	]
 
 
 ## The caller has checked that the hex is on the board and free.
@@ -221,7 +231,7 @@ func _refresh(quiet := false) -> void:
 		PageantEvent.Kind.BURGEON_FORMED,
 	]
 	for shape in _board.shapes:
-		var now := _holds(shape)
+		var now := overlaps(_board, shape)
 		var before: Array = _held[shape]
 		for i in kinds.size():
 			if now[i] and not before[i] and not quiet:
@@ -231,13 +241,6 @@ func _refresh(quiet := false) -> void:
 		_held[shape] = now
 
 
-func _holds(shape: ParadeShape) -> Array:
-	var distinct := _board.distinct_domains(shape)
-	return [
-		distinct >= 2,
-		shape.is_triangle() and distinct >= 3,
-		not _board.burgeon_domains(shape).is_empty(),
-	]
 
 
 func _event(kind: PageantEvent.Kind, placed: PlacedTile) -> PageantEvent:
