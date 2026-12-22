@@ -14,6 +14,11 @@ const FIRST_PATH := "res://data/parade/ground/first_ground.tres"
 @export var round_limit: int = 10
 ## The clean percentage that wins the pageant.
 @export var cleanse_target: int = 75
+## Each pageant draws three demands and three objective offers from these (#353).
+@export var demand_pool: Array[Demand] = []
+@export var objective_pool: Array[Objective] = []
+## The final score reaches one of these, and its faces are what the dice roll (#354).
+@export var reward_tiers: Array[RewardTier] = []
 
 
 ## A fresh board for one pageant, each call a new one.

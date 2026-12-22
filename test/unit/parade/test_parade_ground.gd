@@ -28,3 +28,13 @@ func test_each_board_is_new_and_starts_blighted() -> void:
 	for hex in ground.starting_blight:
 		assert_true(board.is_blighted(hex))
 	assert_false(board.is_blighted(Vector2i.ZERO))
+
+
+func test_the_first_ground_lists_every_demand_objective_and_tier() -> void:
+	var ground := _ground()
+	assert_eq(ground.demand_pool.size(), 6)
+	assert_eq(ground.objective_pool.size(), 4)
+	var tiers := ground.reward_tiers.map(func(tier: RewardTier) -> String: return tier.tier_name)
+	assert_eq(tiers, ["Bronze", "Silver", "Gold"])
+	for demand in ground.demand_pool:
+		assert_not_null(demand.structure)
