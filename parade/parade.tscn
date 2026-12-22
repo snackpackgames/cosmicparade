@@ -1,0 +1,50 @@
+[gd_scene format=3 uid="uid://dm2uyd4dxxh3t"]
+
+[ext_resource type="Script" path="res://parade/parade.gd" id="1_parade"]
+[ext_resource type="PackedScene" path="res://parade/view/ground_view.tscn" id="2_ground"]
+[ext_resource type="Script" uid="uid://ch0f2tnen7uc0" path="res://common/carry/hex_cursor.gd" id="3_cursor"]
+[ext_resource type="Script" uid="uid://d0ck3kj7ayc8v" path="res://common/carry/carry.gd" id="4_carry"]
+[ext_resource type="Script" path="res://parade/view/log_player.gd" id="5_log"]
+
+[sub_resource type="Environment" id="Environment_1"]
+background_mode = 1
+background_color = Color(0.05, 0.04, 0.12, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.6, 0.6, 0.75, 1)
+ambient_light_energy = 0.45
+glow_enabled = true
+glow_intensity = 0.55
+glow_bloom = 0.1
+glow_hdr_threshold = 0.85
+
+[node name="Parade" type="Node3D"]
+script = ExtResource("1_parade")
+
+[node name="GroundView" parent="." instance=ExtResource("2_ground")]
+
+[node name="HexCursor" type="Node3D" parent="."]
+script = ExtResource("3_cursor")
+pick_mask = 16777216
+
+[node name="Carry" type="Node" parent="."]
+script = ExtResource("4_carry")
+
+[node name="LogPlayer" type="Node" parent="."]
+script = ExtResource("5_log")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+current = true
+fov = 50.0
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.788011, 0.44287, -0.427674, 0, 0.694658, 0.71934, 0.615662, -0.566848, 0.547398, 0, 5, 0)
+light_energy = 1.7
+shadow_enabled = true
+
+[node name="Fill" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.788011, -0.19025, 0.585529, 0, 0.951057, 0.309017, -0.615661, 0.243509, -0.749443, 0, 5, 0)
+light_color = Color(0.72, 0.78, 1, 1)
+light_energy = 0.45
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_1")

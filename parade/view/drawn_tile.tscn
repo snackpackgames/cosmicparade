@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://ce4a7tivnp8ng"]
+
+[ext_resource type="Script" path="res://parade/view/drawn_tile.gd" id="1_drawn"]
+[ext_resource type="Script" path="res://common/carry/carriable.gd" id="2_carriable"]
+[ext_resource type="PackedScene" uid="uid://1ooy4i18ogpm" path="res://tiles/view/tile_view.tscn" id="3_view"]
+
+[node name="DrawnTile" type="Node3D"]
+script = ExtResource("1_drawn")
+
+[node name="Carriable" type="Node" parent="."]
+script = ExtResource("2_carriable")
+
+[node name="TileView" parent="." instance=ExtResource("3_view")]
