@@ -64,6 +64,8 @@ func _ready() -> void:
 	cursor.targeted_hex_changed.connect(_inspect_at)
 	carry.lifted.connect(_on_lifted)
 	sidebar.bind(pageant)
+	sidebar.bag_chosen.connect(_choose_bag)
+	sidebar.objective_chosen.connect(_choose_objective)
 	sidebar.tile_chosen.connect(lift)
 	sidebar.pass_pressed.connect(_take_turn.bind(pageant.pass_turn))
 	sidebar.withdraw_pressed.connect(_take_turn.bind(pageant.withdraw))
@@ -123,6 +125,15 @@ func _on_log_done() -> void:
 	sidebar.refresh()
 	sidebar.set_enabled(true)
 	_inspect_at(cursor.targeted_hex)
+
+
+func _choose_bag(index: int) -> void:
+	if pageant.choose_bag(index):
+		sidebar.refresh()
+
+
+func _choose_objective(index: int) -> void:
+	act(pageant.choose_objective(index))
 
 
 # Pass and Withdraw: a tile in hand goes back to the draw first.

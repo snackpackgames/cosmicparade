@@ -29,6 +29,13 @@ var _shown_paid: Dictionary[Demand, int] = {}
 var _shown_met := false
 
 var _content := VBoxContainer.new()
+var _landing := VBoxContainer.new()
+var _landing_demands := VBoxContainer.new()
+var _ground_rules := Label.new()
+var _prompt := Label.new()
+var _choices := VBoxContainer.new()
+var _choice_list: Array[Button] = []
+var _turn := VBoxContainer.new()
 var _round := Label.new()
 var _cleansed := Label.new()
 var _score := Label.new()
@@ -61,8 +68,10 @@ func _init() -> void:
 	scroll.add_child(_content)
 	_empty.text = EMPTY_BAG
 	_hint.text = HINT
-	for label in [_objective, _empty, _hint]:
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for label: Label in [
+		_round, _cleansed, _score, _objective, _blight, _drawn, _empty, _hint, _ground_rules, _prompt
+	]:
+		_wrap(label)
 	pass_button.text = "Pass"
 	withdraw_button.text = "Withdraw"
 	pass_button.pressed.connect(pass_pressed.emit)
@@ -70,11 +79,16 @@ func _init() -> void:
 	var buttons := HBoxContainer.new()
 	buttons.add_child(pass_button)
 	buttons.add_child(withdraw_button)
+	for container: VBoxContainer in [_landing, _turn]:
+		container.add_theme_constant_override("separation", 8)
+		_content.add_child(container)
+	for node: Control in [_landing_demands, _ground_rules, _prompt, _choices]:
+		_landing.add_child(node)
 	for node: Control in [
 		_round, meter, _cleansed, _score, _demands, _objective, _blight, _drawn, _rows, _empty,
 		_inspect, _hint, buttons,
 	]:
-		_content.add_child(node)
+		_turn.add_child(node)
 
 
 func bind(pageant: Pageant) -> void:
@@ -82,8 +96,16 @@ func bind(pageant: Pageant) -> void:
 	refresh()
 
 
-## Shows the pageant as it stands.
+## Shows the pageant as it stands: on landing, the choice to make; in a turn, the turn.
 func refresh() -> void:
+	var landing := _pageant.phase in [Pageant.Phase.CHOOSE_BAG, Pageant.Phase.CHOOSE_OBJECTIVE]
+	_landing.visible = landing
+	_turn.visible = not landing
+	_clear(_choices)
+	_choice_list = [] as Array[Button]
+	if landing:
+		_show_landing()
+		return
 	_shown_points = _pageant.score.points
 	_shown_met = _pageant.score.objective_met
 	_shown_paid.clear()
@@ -135,6 +157,11 @@ func set_focusable(focusable: bool) -> void:
 	_apply_buttons()
 
 
+## The landing's buttons: one per bag, or one per objective offer. Empty in a turn.
+func choices() -> Array[Button]:
+	return _choice_list
+
+
 func rows() -> Array[TileRow]:
 	return _row_list
 
@@ -150,6 +177,37 @@ func texts() -> PackedStringArray:
 		if label.is_visible_in_tree() and not _in_row(label) and not label.is_queued_for_deletion():
 			result.append(label.text)
 	return result
+
+
+func _show_landing() -> void:
+	_clear(_landing_demands)
+	for demand in _pageant.demands:
+		var label := Label.new()
+		label.text = "%s  +%d" % [demand.structure.describe(), demand.points]
+		_wrap(label)
+		_landing_demands.add_child(label)
+	var ground := _pageant.ground
+	_ground_rules.text = "The blight spreads %d spaces a round · %d rounds · cleanse %d%%" % [
+		ground.spread, ground.round_limit, ground.cleanse_target
+	]
+	var choosing_bag := _pageant.phase == Pageant.Phase.CHOOSE_BAG
+	_prompt.text = "Pick a bag" if choosing_bag else "Pick an objective (+1 die)"
+	var texts: Array[String] = []
+	if choosing_bag:
+		for bag in _pageant.bags:
+			texts.append("%s · %d tiles" % [bag.bag_name, bag.tiles.size()])
+	else:
+		for objective in _pageant.objective_offers:
+			texts.append(objective.objective_text)
+	var chosen := bag_chosen if choosing_bag else objective_chosen
+	for index in texts.size():
+		var button := Button.new()
+		button.text = texts[index]
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		button.pressed.connect(chosen.emit.bind(index))
+		_choices.add_child(button)
+		_choice_list.append(button)
 
 
 func _show_score() -> void:
@@ -171,6 +229,7 @@ func _show_score() -> void:
 		label.text = "%s  +%d  ×%d" % [
 			demand.structure.describe(), demand.points, _shown_paid.get(demand, 0)
 		]
+		_wrap(label)
 		_demands.add_child(label)
 	var objective := _pageant.score.objective
 	_objective.visible = objective != null
@@ -211,6 +270,12 @@ func _apply_buttons() -> void:
 	for button in buttons:
 		button.disabled = not _enabled
 		button.focus_mode = Control.FOCUS_ALL if _focusable else Control.FOCUS_NONE
+
+
+# A wrapped label asks for no width of its own, so no line can push the panel wider.
+func _wrap(label: Label) -> void:
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
 func _in_row(node: Node) -> bool:

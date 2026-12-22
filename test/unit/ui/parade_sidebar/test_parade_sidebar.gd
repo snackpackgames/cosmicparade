@@ -137,3 +137,73 @@ func test_the_panel_stops_the_mouse_and_has_the_sidebar_width() -> void:
 	_bind()
 	assert_eq(_sidebar.mouse_filter, Control.MOUSE_FILTER_STOP)
 	assert_eq(_sidebar.custom_minimum_size.x, float(Parade.SIDEBAR_WIDTH))
+
+
+func _landing() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var second := _bag(5)
+	second.bag_name = "Second bag"
+	_pageant = Pageant.new(
+		load(ParadeGround.FIRST_PATH), [_bag(), second] as Array[BagSnapshot], _roster, rng
+	)
+	_sidebar = autofree(ParadeSidebar.new())
+	add_child(_sidebar)
+	_sidebar.bind(_pageant)
+
+
+func test_choosing_a_bag_shows_the_demands_the_ground_and_one_button_per_bag() -> void:
+	_landing()
+	for demand in _pageant.demands:
+		assert_true(_has("%s  +%d" % [demand.structure.describe(), demand.points]))
+	assert_true(_has("The blight spreads 2 spaces a round · 10 rounds · cleanse 75%"))
+	assert_true(_has("Pick a bag"))
+	var texts: Array = _sidebar.choices().map(func(button: Button) -> String: return button.text)
+	assert_eq(texts, ["Test bag · 12 tiles", "Second bag · 5 tiles"])
+	assert_false(_sidebar.pass_button.is_visible_in_tree())
+	assert_false(_sidebar.withdraw_button.is_visible_in_tree())
+	assert_false(_has("Round 0 of 10"))
+
+
+func test_a_bag_button_emits_its_index() -> void:
+	_landing()
+	watch_signals(_sidebar)
+	_sidebar.choices()[1].pressed.emit()
+	assert_signal_emitted_with_parameters(_sidebar, "bag_chosen", [1])
+
+
+func test_choosing_an_objective_offers_each_one() -> void:
+	_landing()
+	_pageant.choose_bag(0)
+	_sidebar.refresh()
+	assert_true(_has("Pick an objective (+1 die)"))
+	assert_false(_has("Pick a bag"))
+	var texts: Array = _sidebar.choices().map(func(button: Button) -> String: return button.text)
+	var offers := _pageant.objective_offers.map(
+		func(objective: Objective) -> String: return objective.objective_text
+	)
+	assert_eq(texts, offers)
+	assert_false(_sidebar.pass_button.is_visible_in_tree())
+	watch_signals(_sidebar)
+	_sidebar.choices()[2].pressed.emit()
+	assert_signal_emitted_with_parameters(_sidebar, "objective_chosen", [2])
+
+
+func test_the_turn_shows_no_landing() -> void:
+	_bind()
+	assert_eq(_sidebar.choices().size(), 0)
+	assert_false(_has("Pick a bag"))
+	assert_true(_sidebar.pass_button.is_visible_in_tree())
+
+
+func test_long_lines_wrap_inside_the_sidebar_width() -> void:
+	_landing()
+	await wait_process_frames(2)
+	assert_eq(_sidebar.size.x, float(Parade.SIDEBAR_WIDTH))
+
+
+func test_a_turn_fits_the_sidebar_width() -> void:
+	_bind()
+	_sidebar.inspect(PlacedTile.create(ParadeTestTiles.tile([Domain.Kind.STONE]), Vector2i.ZERO))
+	await wait_process_frames(2)
+	assert_eq(_sidebar.size.x, float(Parade.SIDEBAR_WIDTH))

@@ -194,3 +194,19 @@ func test_the_sidebar_is_disabled_while_a_log_plays() -> void:
 	assert_true(parade.sidebar.pass_button.disabled)
 	parade.log_player.finish()
 	assert_false(parade.sidebar.pass_button.disabled)
+
+
+func test_landing_picks_a_bag_then_an_objective() -> void:
+	var parade: Parade = PARADE_SCENE.instantiate()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	parade.configure(load(ParadeGround.FIRST_PATH), [_bag()] as Array[BagSnapshot], _roster, rng)
+	add_child_autofree(parade)
+	parade.log_player.beat = 0.0
+	var blighted: Vector2i = parade.pageant.ground.starting_blight[0]
+	assert_true(parade.ground_view.space_at(blighted).blighted, "the ground is shown on landing")
+	parade.sidebar.choices()[0].pressed.emit()
+	assert_eq(parade.pageant.phase, Pageant.Phase.CHOOSE_OBJECTIVE)
+	parade.sidebar.choices()[0].pressed.emit()
+	assert_eq(parade.pageant.phase, Pageant.Phase.TURN)
+	assert_eq(parade.sidebar.rows().size(), 3)
