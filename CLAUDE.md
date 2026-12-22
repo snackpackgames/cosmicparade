@@ -30,7 +30,7 @@ Dependency directions are decisions, not accidents:
 - `terrain/` reads realm types; realm never reads terrain (`adr/0021`). Terrain generation is two systems: biome fill across overlap interiors, and feature spawning on boundaries (`adr/0008`).
 - `spirits/` reads realm and tile types; realm reads spirits only from the scene layer (`adr/0028`).
 - `parade/` reads tile and realm types; realm never reads `parade/`.
-- `scoring/` reads tile and realm types; realm reads `scoring/` only from the scene layer.
+- `scoring/` reads parade, tile and realm types; realm reads `scoring/` only from the scene layer.
 - The realm board is a `Core` node plus one `Wing` per placed wing; `HexSpace.hex` stays the board coordinate and lookups never see the tree (`adr/0015`).
 
 **Autoloads**: none ships. One must outlive a scene change *and* serve more than one system, and arrives with its first real signal or field. Cross-system events go on a single project-wide `SignalBus`; events inside a system stay node-to-node.
