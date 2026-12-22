@@ -4,7 +4,7 @@ const NAMES: Array[StringName] = [
 	&"flip",
 	&"project",
 	&"root",
-	&"stay",
+	&"bless",
 	&"manifest",
 	&"placed",
 	&"flips",
