@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="RewardTier" format=3 uid="uid://bge1tn4e6381b"]
+
+[ext_resource type="Script" path="res://scoring/reward_tier.gd" id="1_x"]
+[ext_resource type="Script" path="res://scoring/reward_face.gd" id="2_x"]
+
+[sub_resource type="Resource" id="f0"]
+script = ExtResource("2_x")
+kind = 0
+amount = 8
+
+[sub_resource type="Resource" id="f1"]
+script = ExtResource("2_x")
+kind = 0
+amount = 12
+
+[sub_resource type="Resource" id="f2"]
+script = ExtResource("2_x")
+kind = 0
+amount = 16
+
+[sub_resource type="Resource" id="f3"]
+script = ExtResource("2_x")
+kind = 1
+amount = 2
+
+[sub_resource type="Resource" id="f4"]
+script = ExtResource("2_x")
+kind = 2
+amount = 1
+
+[sub_resource type="Resource" id="f5"]
+script = ExtResource("2_x")
+kind = 3
+amount = 2
+
+[resource]
+script = ExtResource("1_x")
+tier_name = "Silver"
+min_score = 15
+faces = Array[ExtResource("2_x")]([SubResource("f0"), SubResource("f1"), SubResource("f2"), SubResource("f3"), SubResource("f4"), SubResource("f5")])
