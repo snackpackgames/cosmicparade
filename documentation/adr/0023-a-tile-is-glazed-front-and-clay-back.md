@@ -51,3 +51,9 @@ the pageant. Clay and glaze tiles always return.
 The parade ground's geometry is still open, so where a manifested zone reaches, and what
 "neighbouring" means to a trigger, belong to the pageant (M5). The tile data states *that* a lustre
 manifests, never *where*.
+
+## Amendment, 2026-12-22
+
+Amended by [#360](https://github.com/snackpackgames/cosmicparade/issues/360). **Every tile returns to the bag after two flips, and no lustre makes a
+tile stay.** The paragraph above stands as the original decision. Where a lustre would have kept a
+tile on the board, the tier-2 lustres leave a *blessing* on the hex instead (`adr/0033`).

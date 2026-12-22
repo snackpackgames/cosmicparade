@@ -249,8 +249,8 @@ size or shape within a ground** — a 4-player map might use a repeating
 octagon-and-diamond combination, while a 2-player map uses plain repeating hexes.
 Shapes should generally be regular and the layout pattern should repeat.
 
-Whether grounds are plain hex or a mixed-polygon tiling is still undecided; see open
-questions.
+The solo ground is a mixed-polygon tiling of hexes, squares and triangles
+(`adr/0032`).
 
 When the pageant ends, each player rolls dice — a number of dice determined by the
 goals they achieved — for their rewards. Reward weighting comes from the arena, final
@@ -266,8 +266,7 @@ tile influence, and any effects granted by tiles.
 - Every tile states plainly what effect it has on the board and the **trigger state
   that flips it**.
 - Tiles are two-faced. **After a tile flips twice** — back to its starting face — it
-  is removed from the board and returned to the **bag** in play, unless the tile says
-  otherwise.
+  is removed from the board and returned to the **bag** in play. No tile stays.
 - **Player interaction happens through tiles, never through combat.** Spirits do not
   fight each other. Choose a tile to advance your own goal, to create interactions
   with tiles on the board (including opponents'), or to disrupt an opponent's plan.
@@ -285,6 +284,12 @@ predetermined ways — you are building a mosaic.
 The interest is in how lingering effects **fuse and influence each other** to create
 new biomes and types, which in turn unlock new tile recipes. Tiles also flip when
 their criteria are met.
+
+A solo pageant is played in **rounds** (`adr/0034`). Each round the blight steps, you
+draw 3 tiles from your bag, place 1 or pass, and the rest go back. The pageant ends in
+**success** when the cleanse target is reached, or in **withdrawal** at the round limit
+or whenever you choose between turns. Withdrawing is never a game over. At landing you
+pick 1 of 3 **objectives**, which can only add reward dice.
 
 ### Multiplayer (2–4)
 
@@ -541,43 +546,33 @@ Decided; the document above reflects them. These are ADR candidates.
   and never a multiplier. **Shrines only:** furniture influence is not read. The range is
   0–4, the same ceiling as shrine capacity, and the reading is derived on demand and never
   stored, because an offering lapses between parades.
+- **The parade ground is hexes with squares and triangles between** (3.4.6.4, radius 3,
+  37 hexes). Tiles stand on hexes only. See `adr/0032`.
+- **Tile rules resolve as one queue**, each tile flipping at most once per cascade.
+  Every tile returns after two flips, and the tier-2 lustres leave a *blessing* instead
+  of staying. See `adr/0033`.
+- **A solo pageant ends in success or withdrawal.** Demand tuning is settled: three
+  demands paid on each new structure, with the score setting reward-die quality and
+  goals setting the dice count. There is no difficulty choice. See `adr/0034`.
 
 ## Open Design Questions
 
 Unresolved. Do not implement against these — they need decisions first.
 
-**Parade ground geometry — hex, or a mixed-polygon tiling?** *Decision: prototype both
-before committing.* Build two static 3D boards — geometry and a camera, no rules, no
-tiles, no scoring — and compare whether the pattern reads at a glance, whether grown
-terrain occludes neighbours, and whether the small interstitial shapes feel like
-*places* or like *gaps*.
-
-The trade-off being tested is player legibility. Plain repeating hexes are instantly
-readable, share one grid system with the realm, and only need terrain generation
-written once. A repeating pattern of different regular convex polygons gives **small
-shapes at regular intervals that can denote fusing of domain influences** — a
-dedicated physical home for interaction, which takes load off *communicating domain
-influence* below, since fusion would not have to be communicated by tinting the main
-spaces. It costs a second grid system: two sets of neighbour math, two
-placement-validity systems, terrain generation twice.
-
-**Viewer demand tuning.** The shape of scoring is settled, the numbers are not. How
-many demands are active per pageant? Are they revealed on landing, before bag
-selection? Are they shared by the table or one per player? Do they refresh mid-match?
-Does satisfying a demand consume it, or does it keep paying?
-
 **Communicating domain influence.** How is it shown on parade tiles and in the realm?
 The sketch: colours, with fused domains mixing into new colours, plus swirling effects
 — moving glaze emulating space dust or the domain's attributes. In 3D this question
 also covers how influence reads on terrain that has height and may occlude itself.
-The realm half is answered by `adr/0021`; the parade-tile half stays open.
+The realm half is answered by `adr/0021`, and the parade-tile half by `adr/0032`: fusion
+lights the squares and triangles between hexes.
 
-**What ends a solo pageant?** Multiplayer ends when a drafted secret objective
-triggers. Solo has no equivalent: options are a cleansing threshold (restore X% of the
-board), a round limit, an objective draft of its own, or the blight being fully pushed
-off the board. Related: does the blight spread purely deterministically, or react to
-where the player has been strongest? And is there a campaign structure across
-successive polluted realms, or are solo pageants standalone?
+**Should a tile's effect be able to weight the reward roll?**
+([#354](https://github.com/snackpackgames/cosmicparade/issues/354)) The roll's weights come
+from the arena and the final domain share. The `adr/0024` vocabulary has no reward
+action, so effects granted by tiles are deferred.
+
+Also open: is there a campaign structure across successive polluted realms, or are
+solo pageants standalone?
 
 ### Parked
 

@@ -27,3 +27,8 @@ have no guaranteed order. In order:
 
 Order is a property of one function and is tested there. M5's Parade action calls the same
 function.
+
+## Amendment, 2026-12-22
+
+Amended by [#350](https://github.com/snackpackgames/cosmicparade/issues/350). The parade is called on the return trip, before the rewards land, and
+the `=` debug key is gone. The text above stands as the original decision.
