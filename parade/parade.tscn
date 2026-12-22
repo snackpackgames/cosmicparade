@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://parade/view/ground_view.tscn" id="2_ground"]
 [ext_resource type="Script" uid="uid://ch0f2tnen7uc0" path="res://common/carry/hex_cursor.gd" id="3_cursor"]
 [ext_resource type="Script" uid="uid://d0ck3kj7ayc8v" path="res://common/carry/carry.gd" id="4_carry"]
+[ext_resource type="PackedScene" path="res://ui/parade_sidebar/parade_sidebar.tscn" id="6_sidebar"]
 [ext_resource type="Script" path="res://parade/view/log_player.gd" id="5_log"]
 
 [sub_resource type="Environment" id="Environment_1"]
@@ -48,3 +49,7 @@ light_energy = 0.45
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_1")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="ParadeSidebar" parent="HUD" instance=ExtResource("6_sidebar")]

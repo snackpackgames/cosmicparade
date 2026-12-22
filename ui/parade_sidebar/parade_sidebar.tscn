@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://ux1qoao34aqa"]
+
+[ext_resource type="Script" path="res://ui/parade_sidebar/parade_sidebar.gd" id="1_sidebar"]
+
+[node name="ParadeSidebar" type="PanelContainer"]
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -460.0
+grow_horizontal = 0
+script = ExtResource("1_sidebar")
