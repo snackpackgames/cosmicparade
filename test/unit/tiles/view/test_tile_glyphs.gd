@@ -11,6 +11,7 @@ const NAMES: Array[StringName] = [
 	&"meld",
 	&"burgeon",
 	&"present",
+	&"blight",
 ]
 
 
