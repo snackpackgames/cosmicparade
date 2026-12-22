@@ -105,3 +105,27 @@ func test_refill_restores_fruit_gifts_and_arrangements() -> void:
 	assert_eq(realm.spirit_stock.gifts(gift), realm.SPIRIT_RULES.starting_gifts)
 	assert_eq(realm.spirit_stock.arrangements, realm.SPIRIT_RULES.starting_arrangements)
 	assert_eq(realm.spirit_stock.seeds(plum), 1, "seeds are earned, not refilled")
+
+
+func test_coming_home_passes_one_parade_pays_and_opens_the_card() -> void:
+	var realm := await _realm()
+	var moss_loam: GameData = load("res://data/tiles/clay/moss_loam.tres")
+	var before := realm.balance.adherents
+	var held := realm.stock.count(moss_loam)
+	var passes := [0]
+	realm.parade_passed.connect(func() -> void: passes[0] += 1)
+	realm.come_home(26, {moss_loam: 3} as Dictionary[GameData, int])
+	assert_eq(passes[0], 1)
+	assert_eq(realm.balance.adherents, before + 26)
+	assert_eq(realm.stock.count(moss_loam), held + 3)
+	assert_true(realm.away_card.is_open())
+	assert_false(realm.is_modal_open())
+
+
+func test_choosing_a_spirit_on_the_card_selects_it() -> void:
+	var realm := await _realm()
+	_fed_shrine(realm, WEST)
+	realm.come_home(0, {} as Dictionary[GameData, int])
+	var warden := _warden(realm)
+	realm.away_card.spirit_chosen.emit(warden)
+	assert_eq(realm.selected_spirit(), realm.spirit_layer.spirit_for(warden))

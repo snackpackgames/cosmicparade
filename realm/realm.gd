@@ -128,6 +128,7 @@ var _offerings: ShrineOfferings
 @onready var spirits_button: Button = %SpiritsButton
 @onready var flight_layer: Control = %FlightLayer
 @onready var inventory: Inventory = %Inventory
+@onready var away_card: AwayCard = %AwayCard
 
 
 func _ready() -> void:
@@ -141,6 +142,7 @@ func _ready() -> void:
 	board.effect_table = INFLUENCE_EFFECTS
 	board.set_influence_layers(influence_layers)
 	_lay_out_board()
+	away_card.spirit_chosen.connect(_on_away_card_spirit_chosen)
 	_spirits = SpiritScreens.new(
 		circle, spirit_layer, spirit_card, summon_picker, roster_screen,
 		spirit_ground, spirit_stock, SPIRIT_ROSTER
@@ -417,14 +419,28 @@ func refill_stock() -> void:
 ## have no guaranteed order. The `=` debug key fires it until the Parade action exists.
 ## https://github.com/snackpackgames/cosmicparade/issues/251
 ## https://github.com/snackpackgames/cosmicparade/issues/274
-func pass_parade() -> void:
+func pass_parade() -> ParadeReport:
+	var report := ParadeReport.begin(circle)
 	circle.begin_parade()
 	circle.judge(state.vessel_placements(), state.zones())
-	state.count_down_offerings()
+	report.finish(circle, state.count_down_offerings())
 	refresh_boons()
 	spirit_layer.sync(circle, spirit_ground, state.altar_hexes())
 	_spirits.follow_sync()
 	parade_passed.emit()
+	return report
+
+
+## The realm takes a parade's return: one parade passes, then the rewards are paid, then the card
+## opens on what changed.
+## https://github.com/snackpackgames/cosmicparade/issues/350
+func come_home(adherents: int, materials: Dictionary[GameData, int]) -> void:
+	var report := pass_parade()
+	balance.grant(adherents)
+	for item in materials:
+		stock.add(item, materials[item])
+	refresh_readout()
+	away_card.open(RewardText.line(adherents, materials), report)
 
 
 ## Calls a met spirit to the Altar for its summon, burning one flower arrangement. Its boon reaches
@@ -437,6 +453,12 @@ func summon(record: SpiritRecord) -> void:
 	spirit_layer.sync(circle, spirit_ground, state.altar_hexes())
 	_spirits.follow_sync()
 	workbench.refresh()
+
+
+func _on_away_card_spirit_chosen(record: SpiritRecord) -> void:
+	var spirit := spirit_layer.spirit_for(record)
+	if spirit != null:
+		select_spirit(spirit)
 
 
 ## The present spirits' boons, set on the state and drawn on the board. Called on a tick or a
