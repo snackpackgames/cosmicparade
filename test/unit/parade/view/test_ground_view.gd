@@ -161,3 +161,14 @@ func test_every_slab_face_is_wound_so_it_is_not_culled() -> void:
 			. normalized()
 		)
 		assert_lt(right_hand.dot(normals[triangle]), 0.0, "triangle %d" % [triangle / 3])
+
+
+# The PlacedTile already holds the cascade's end state; the beat shows the face it landed on.
+func test_playing_placed_shows_the_face_it_landed_on() -> void:
+	var placed := _put(Vector2i(1, 0))
+	placed.front_up = false
+	var event := PageantEvent.of(KIND.PLACED, placed.hex)
+	event.placed = placed
+	event.front_up = true
+	_view.play_event(event, 0.0)
+	assert_true(_view.tile_node(Vector2i(1, 0)).is_front_up())

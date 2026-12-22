@@ -18,9 +18,11 @@ func _ready() -> void:
 		_apply()
 
 
-func show_placed(placed: PlacedTile) -> void:
+## `front_up` is the face to show, when it is not the tile's current one: a replayed beat shows
+## the face it happened on.
+func show_placed(placed: PlacedTile, front_up: Variant = null) -> void:
 	_placed = placed
-	_front_up = placed.front_up
+	_front_up = placed.front_up if front_up == null else front_up
 	if is_node_ready():
 		_apply()
 

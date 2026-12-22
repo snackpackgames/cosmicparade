@@ -122,7 +122,7 @@ func play_event(event: PageantEvent, seconds: float) -> void:
 		PageantEvent.Kind.PLACED:
 			if _tiles.has(event.hex):
 				_take_tile(event.hex, 0.0)
-			_add_tile(event.placed)
+			_add_tile(event.placed, event.front_up)
 		PageantEvent.Kind.FLIPPED:
 			if _tiles.has(event.hex):
 				_tiles[event.hex].turn(event.front_up, seconds)
@@ -173,10 +173,10 @@ func _paint_fusion(fusion: FusionSpace, lit: bool) -> void:
 	fusion.show_state(tint, lit, all_blighted, previewed)
 
 
-func _add_tile(placed: PlacedTile) -> void:
+func _add_tile(placed: PlacedTile, front_up: Variant = null) -> void:
 	var tile: ParadeTile = TILE_SCENE.instantiate()
 	tile.position = ParadeLattice.center_of(placed.hex)
-	tile.show_placed(placed)
+	tile.show_placed(placed, front_up)
 	add_child(tile)
 	_tiles[placed.hex] = tile
 
