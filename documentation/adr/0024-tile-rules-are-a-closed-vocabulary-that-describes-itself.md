@@ -38,3 +38,11 @@ and describes them and **nothing evaluates them yet**. They are built from a clo
 
 Adding an entry to the vocabulary is a code change with its `describe()` copy, never a data-only
 change. Evaluation, and what "adjacent" means on a given ground, belong to the pageant (M5).
+
+## Amendment, 2026-12-22
+
+Amended by [#360](https://github.com/snackpackgames/cosmicparade/issues/360) and [#349](https://github.com/snackpackgames/cosmicparade/issues/349); the original text above stands.
+
+- The lustre-only action **stay** becomes **blessing**.
+- The **Event** row gains ***the blight reaches***.
+- The pageant now evaluates the rules, as one queue (`adr/0033`), on the ground in `adr/0032`.
