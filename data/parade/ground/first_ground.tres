@@ -1,6 +1,22 @@
 [gd_resource type="Resource" script_class="ParadeGround" format=3 uid="uid://cying5ryh8ovq"]
 
 [ext_resource type="Script" path="res://parade/parade_ground.gd" id="1_ground"]
+[ext_resource type="Script" uid="uid://bucjb8aodvv12" path="res://scoring/demand.gd" id="s_demand"]
+[ext_resource type="Script" uid="uid://dw1bqx87exf25" path="res://scoring/objective.gd" id="s_objective"]
+[ext_resource type="Script" uid="uid://cccv4n60ux1mp" path="res://scoring/reward_tier.gd" id="s_tier"]
+[ext_resource type="Resource" path="res://data/scoring/demand/meld.tres" id="2_meld"]
+[ext_resource type="Resource" path="res://data/scoring/demand/burgeon.tres" id="3_burgeon"]
+[ext_resource type="Resource" path="res://data/scoring/demand/meld_of_three.tres" id="4_meld_of_three"]
+[ext_resource type="Resource" path="res://data/scoring/demand/burgeon_stack.tres" id="5_burgeon_stack"]
+[ext_resource type="Resource" path="res://data/scoring/demand/chain_of_four.tres" id="6_chain_of_four"]
+[ext_resource type="Resource" path="res://data/scoring/demand/cascade.tres" id="7_cascade"]
+[ext_resource type="Resource" path="res://data/scoring/objective/chain_of_six.tres" id="8_chain_of_six"]
+[ext_resource type="Resource" path="res://data/scoring/objective/three_burgeon_stacks.tres" id="9_three_burgeon_stacks"]
+[ext_resource type="Resource" path="res://data/scoring/objective/two_melds_of_three.tres" id="10_two_melds_of_three"]
+[ext_resource type="Resource" path="res://data/scoring/objective/cascade_of_three.tres" id="11_cascade_of_three"]
+[ext_resource type="Resource" path="res://data/scoring/reward_tier/bronze.tres" id="12_bronze"]
+[ext_resource type="Resource" path="res://data/scoring/reward_tier/silver.tres" id="13_silver"]
+[ext_resource type="Resource" path="res://data/scoring/reward_tier/gold.tres" id="14_gold"]
 
 [resource]
 script = ExtResource("1_ground")
@@ -10,3 +26,6 @@ starting_blight = Array[Vector2i]([Vector2i(-3, 0), Vector2i(-3, 1), Vector2i(-3
 spread = 2
 round_limit = 10
 cleanse_target = 75
+demand_pool = Array[ExtResource("s_demand")]([ExtResource("2_meld"), ExtResource("3_burgeon"), ExtResource("4_meld_of_three"), ExtResource("5_burgeon_stack"), ExtResource("6_chain_of_four"), ExtResource("7_cascade")])
+objective_pool = Array[ExtResource("s_objective")]([ExtResource("8_chain_of_six"), ExtResource("9_three_burgeon_stacks"), ExtResource("10_two_melds_of_three"), ExtResource("11_cascade_of_three")])
+reward_tiers = Array[ExtResource("s_tier")]([ExtResource("12_bronze"), ExtResource("13_silver"), ExtResource("14_gold")])
