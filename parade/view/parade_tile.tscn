@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://dar7nkdb617ia"]
+
+[ext_resource type="Script" path="res://parade/view/parade_tile.gd" id="1_tile"]
+[ext_resource type="PackedScene" uid="uid://1ooy4i18ogpm" path="res://tiles/view/tile_view.tscn" id="2_view"]
+
+[node name="ParadeTile" type="Node3D"]
+script = ExtResource("1_tile")
+
+[node name="TileView" parent="." instance=ExtResource("2_view")]
