@@ -11,6 +11,8 @@ var flips := 0
 var boosted := false
 ## How far its clay domains reach; -1 projects nothing.
 var projection_steps := -1
+## The roots this tile has laid; they end when it turns.
+var guards: Array[RootGuard] = []
 
 
 static func create(new_tile: Tile, new_hex: Vector2i) -> PlacedTile:
