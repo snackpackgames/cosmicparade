@@ -31,7 +31,7 @@ const EXPECTED := {
 		"Project this tile's domain influence once for each own tile within 2 steps."
 	],
 	"Sap glow": ["Root this tile."],
-	"Deep roots": ["Stay on the board instead of returning."],
+	"Deep roots": ["Leave a blessing here when this tile returns."],
 	"Warden's grove": ["Manifest the Moss Warden's presence."],
 }
 
@@ -112,7 +112,7 @@ func test_the_set_covers_every_vocabulary_entry() -> void:
 		FlipAction,
 		ProjectAction,
 		RootAction,
-		StayAction,
+		BlessAction,
 		ManifestAction,
 		PlacedTrigger,
 		FlipsTrigger,

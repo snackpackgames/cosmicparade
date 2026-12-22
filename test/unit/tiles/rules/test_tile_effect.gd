@@ -75,9 +75,9 @@ func test_manifest_names_its_spirit() -> void:
 	assert_true(effect.lustre_only())
 
 
-func test_stay_is_lustre_only_and_flip_is_not() -> void:
-	assert_true(StayAction.new().lustre_only())
-	assert_eq(StayAction.new().describe(), "Stay on the board instead of returning.")
+func test_bless_is_lustre_only_and_flip_is_not() -> void:
+	assert_true(BlessAction.new().lustre_only())
+	assert_eq(BlessAction.new().describe(), "Leave a blessing here when this tile returns.")
 	assert_false(FlipAction.new().lustre_only())
 
 
@@ -111,5 +111,5 @@ func test_each_action_names_its_glyph() -> void:
 	assert_eq(FlipAction.new().glyph_name(), &"flip")
 	assert_eq(ProjectAction.new().glyph_name(), &"project")
 	assert_eq(RootAction.new().glyph_name(), &"root")
-	assert_eq(StayAction.new().glyph_name(), &"stay")
+	assert_eq(BlessAction.new().glyph_name(), &"bless")
 	assert_eq(ManifestAction.new().glyph_name(), &"manifest")

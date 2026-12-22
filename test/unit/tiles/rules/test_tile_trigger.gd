@@ -73,3 +73,24 @@ func test_each_event_names_its_glyph() -> void:
 	assert_eq(MeldTrigger.new().glyph_name(), &"meld")
 	assert_eq(BurgeonTrigger.new().glyph_name(), &"burgeon")
 	assert_eq(PresentTrigger.new().glyph_name(), &"present")
+
+
+func test_the_blight_reaches_names_the_space() -> void:
+	assert_eq(
+		_trigger(BlightTrigger, TileWhere.Reach.ADJACENT, TileWhose.Owner.ANY).describe(),
+		"Flips when the blight reaches an adjacent space."
+	)
+	assert_eq(
+		_trigger(BlightTrigger, TileWhere.Reach.WITHIN, TileWhose.Owner.ANY).describe(),
+		"Flips when the blight reaches a space within 2 steps."
+	)
+	assert_eq(
+		_trigger(BlightTrigger, TileWhere.Reach.ANYWHERE, TileWhose.Owner.ANY).describe(),
+		"Flips when the blight reaches a space anywhere."
+	)
+
+
+func test_the_blight_reaching_this_tile_is_invalid() -> void:
+	assert_false(
+		_trigger(BlightTrigger, TileWhere.Reach.THIS_TILE, TileWhose.Owner.ANY).is_valid()
+	)
