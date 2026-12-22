@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Demand" format=3 uid="uid://blmqa852j316g"]
+
+[ext_resource type="Script" uid="uid://bucjb8aodvv12" path="res://scoring/demand.gd" id="1_demand"]
+[ext_resource type="Script" uid="uid://b7xo3abdrber6" path="res://scoring/structure.gd" id="2_structure"]
+
+[sub_resource type="Resource" id="Resource_structure"]
+script = ExtResource("2_structure")
+kind = 4
+size = 4
+
+[resource]
+script = ExtResource("1_demand")
+structure = SubResource("Resource_structure")
+points = 4
