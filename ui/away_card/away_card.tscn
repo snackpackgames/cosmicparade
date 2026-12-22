@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://cfjfe6050ignw"]
+
+[ext_resource type="Script" path="res://ui/away_card/away_card.gd" id="1_card"]
+
+[node name="AwayCard" type="PanelContainer"]
+offset_left = 16.0
+offset_top = 240.0
+offset_right = 366.0
+offset_bottom = 280.0
+script = ExtResource("1_card")

@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://cushggibhvyjb" path="res://realm/requirement_list.gd" id="8_list"]
 
 [ext_resource type="PackedScene" path="res://ui/action_ring/action_ring.tscn" id="13_ring"]
+[ext_resource type="PackedScene" path="res://ui/away_card/away_card.tscn" id="40_away_card"]
 [ext_resource type="PackedScene" path="res://ui/cabinet_indicator/cabinet_indicator.tscn" id="14_indicator"]
 [ext_resource type="PackedScene" path="res://ui/workbench/workbench.tscn" id="15_workbench"]
 [ext_resource type="PackedScene" path="res://ui/cabinet/cabinet_screen.tscn" id="16_cabinet_screen"]
@@ -110,6 +111,9 @@ unique_name_in_owner = true
 layout_mode = 3
 
 [node name="Inventory" parent="HUD" instance=ExtResource("23_inventory")]
+unique_name_in_owner = true
+
+[node name="AwayCard" parent="HUD" instance=ExtResource("40_away_card")]
 unique_name_in_owner = true
 
 [node name="FlightLayer" type="Control" parent="HUD"]
