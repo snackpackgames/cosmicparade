@@ -19,6 +19,7 @@ const WIDTH := 560.0
 
 var sail_button := Button.new()
 
+var _panel := PanelContainer.new()
 var _layout := VBoxContainer.new()
 var _lines := VBoxContainer.new()
 var _dice_row := HFlowContainer.new()
@@ -43,7 +44,7 @@ func _ready() -> void:
 	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(centre)
-	var panel := PanelContainer.new()
+	var panel := _panel
 	panel.custom_minimum_size.x = WIDTH
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.08, 0.07, 0.14, 0.95)
@@ -97,6 +98,11 @@ func finish() -> void:
 	for view in _views:
 		view.land()
 	_end_roll()
+
+
+## Where the panel sits on screen.
+func panel_rect() -> Rect2:
+	return _panel.get_global_rect()
 
 
 func is_open() -> bool:

@@ -140,3 +140,15 @@ func test_it_opens_shown_and_starts_hidden() -> void:
 	results.open(_result(OUTCOME.ROUND_LIMIT, false, [_adherents(2)] as Array[RewardDie]))
 	assert_true(results.is_open())
 	assert_true(results.visible)
+
+
+func test_a_click_on_the_panel_itself_lands_the_dice() -> void:
+	var results := _results()
+	var dice: Array[RewardDie] = [_adherents(3), _clay(2), _adherents(1)]
+	results.open(_result(OUTCOME.CLEANSED, false, dice))
+	await wait_process_frames(2)
+	var click := _click()
+	click.position = results.panel_rect().get_center()
+	assert_true(results.is_rolling(), "still rolling before the click")
+	results.get_viewport().push_input(click)
+	assert_false(results.is_rolling())
