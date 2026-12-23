@@ -36,6 +36,7 @@ var _skipping := false
 @onready var carry: Carry = $Carry
 @onready var camera: Camera3D = $Camera3D
 @onready var log_player: LogPlayer = $LogPlayer
+@onready var sidebar: ParadeSidebar = $HUD/ParadeSidebar
 
 
 ## Called before `add_child`.
@@ -60,6 +61,14 @@ func _ready() -> void:
 	carry.cancelled.connect(_clear_hand)
 	log_player.event_played.connect(_on_event_played)
 	log_player.done.connect(_on_log_done)
+	cursor.targeted_hex_changed.connect(_inspect_at)
+	carry.lifted.connect(_on_lifted)
+	sidebar.bind(pageant)
+	sidebar.bag_chosen.connect(_choose_bag)
+	sidebar.objective_chosen.connect(_choose_objective)
+	sidebar.tile_chosen.connect(lift)
+	sidebar.pass_pressed.connect(_take_turn.bind(pageant.pass_turn))
+	sidebar.withdraw_pressed.connect(_take_turn.bind(pageant.withdraw))
 
 
 ## Takes drawn tile `drawn_index` in hand at the targeted hex. False when there is no such tile,
@@ -80,6 +89,7 @@ func lift(drawn_index: int) -> bool:
 
 ## Plays back what a pageant action did a beat at a time, then shows the board as it now stands.
 func act(log: Array[PageantEvent]) -> void:
+	sidebar.set_enabled(false)
 	log_player.play(log)
 
 
@@ -107,10 +117,39 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _on_event_played(event: PageantEvent) -> void:
 	ground_view.play_event(event, 0.0 if _skipping else log_player.beat)
+	sidebar.hear(event)
 
 
 func _on_log_done() -> void:
 	ground_view.sync(pageant.next_blight())
+	sidebar.refresh()
+	sidebar.set_enabled(true)
+	_inspect_at(cursor.targeted_hex)
+
+
+func _choose_bag(index: int) -> void:
+	if pageant.choose_bag(index):
+		sidebar.refresh()
+
+
+func _choose_objective(index: int) -> void:
+	act(pageant.choose_objective(index))
+
+
+# Pass and Withdraw: a tile in hand goes back to the draw first.
+func _take_turn(action: Callable) -> void:
+	if log_player.is_playing():
+		return
+	carry.cancel()
+	act(action.call())
+
+
+func _on_lifted(_thing: Carriable) -> void:
+	sidebar.set_focusable(false)
+
+
+func _inspect_at(hex: Vector2i) -> void:
+	sidebar.inspect(pageant.board.tile_at(hex))
 
 
 func _is_target_press(event: InputEvent) -> bool:
@@ -141,6 +180,7 @@ func _clear_hand() -> void:
 	_held_index = -1
 	ground_view.show_preview(null)
 	ground_view.mark_refused([] as Array[Vector2i])
+	sidebar.set_focusable(true)
 
 
 # A fixed view, no controls: pitched down at the ground from the south, shifted so the

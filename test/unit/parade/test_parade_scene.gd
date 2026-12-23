@@ -146,3 +146,67 @@ func test_a_press_while_a_log_plays_only_finishes_it() -> void:
 	assert_false(parade.carry.is_carrying())
 	assert_null(parade.hand)
 	assert_not_null(parade.ground_view.tile_node(Vector2i(1, 0)), "synced once done")
+
+
+func test_choosing_a_row_lifts_its_tile() -> void:
+	var parade := _parade()
+	parade.sidebar.rows()[1].pressed.emit()
+	assert_true(parade.carry.is_carrying())
+	assert_eq(parade.hand.tile, parade.pageant.drawn[1])
+	assert_eq(parade.sidebar.rows()[0].focus_mode, Control.FOCUS_NONE, "no focus while in hand")
+	parade._unhandled_input(_press(&"realm_cancel"))
+	assert_eq(parade.sidebar.rows()[0].focus_mode, Control.FOCUS_ALL)
+
+
+func test_pass_and_withdraw_act_from_the_sidebar() -> void:
+	var parade := _parade()
+	parade.sidebar.pass_button.pressed.emit()
+	assert_eq(parade.pageant.round_number, 2)
+	assert_true(parade.sidebar.texts().has("Round 2 of 10"))
+	parade.sidebar.withdraw_button.pressed.emit()
+	assert_eq(parade.pageant.phase, Pageant.Phase.ENDED)
+
+
+func test_passing_mid_carry_puts_the_tile_back_first() -> void:
+	var parade := _parade()
+	parade.lift(0)
+	parade.sidebar.pass_button.pressed.emit()
+	assert_false(parade.carry.is_carrying())
+	assert_null(parade.hand)
+	assert_eq(parade.pageant.round_number, 2)
+
+
+func test_hovering_a_placed_tile_reads_it() -> void:
+	var parade := _parade()
+	parade.lift(0)
+	parade.cursor.aim_at(Vector2i(1, 0))
+	parade._unhandled_input(_press(&"realm_lift_or_place"))
+	parade.cursor.aim_at(Vector2i(0, 0))
+	assert_null(parade.sidebar.inspect_row())
+	parade.cursor.aim_at(Vector2i(1, 0))
+	assert_not_null(parade.sidebar.inspect_row())
+
+
+func test_the_sidebar_is_disabled_while_a_log_plays() -> void:
+	var parade := _parade()
+	parade.log_player.beat = 0.25
+	parade.sidebar.pass_button.pressed.emit()
+	assert_true(parade.sidebar.pass_button.disabled)
+	parade.log_player.finish()
+	assert_false(parade.sidebar.pass_button.disabled)
+
+
+func test_landing_picks_a_bag_then_an_objective() -> void:
+	var parade: Parade = PARADE_SCENE.instantiate()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	parade.configure(load(ParadeGround.FIRST_PATH), [_bag()] as Array[BagSnapshot], _roster, rng)
+	add_child_autofree(parade)
+	parade.log_player.beat = 0.0
+	var blighted: Vector2i = parade.pageant.ground.starting_blight[0]
+	assert_true(parade.ground_view.space_at(blighted).blighted, "the ground is shown on landing")
+	parade.sidebar.choices()[0].pressed.emit()
+	assert_eq(parade.pageant.phase, Pageant.Phase.CHOOSE_OBJECTIVE)
+	parade.sidebar.choices()[0].pressed.emit()
+	assert_eq(parade.pageant.phase, Pageant.Phase.TURN)
+	assert_eq(parade.sidebar.rows().size(), 3)
