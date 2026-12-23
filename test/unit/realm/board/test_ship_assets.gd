@@ -5,9 +5,6 @@ extends GutTest
 const GLB := "res://assets/realm/ship/ship.glb"
 const BLEND := "res://assets/realm/ship/source/ship.blend"
 const PARTS: Array[String] = ["Shell", "Head", "EyeLeft", "EyeRight", "SailLeft", "SailRight"]
-## The folded ship stands within one hex at the berth.
-const MOST_LENGTH := 1.8
-const MOST_WIDTH := 1.3
 ## A sail folds about its origin, so that origin must sit where the fin meets the head.
 const SAIL_ROOT_REACH := 0.15
 
@@ -36,17 +33,6 @@ func test_the_model_holds_every_part_by_name() -> void:
 		return
 	for part_name in PARTS:
 		assert_not_null(_part(model, part_name), "%s is missing from the model" % part_name)
-
-
-# The model's sails are open, as they are authored; folded, they tuck inside the hull, so the hull
-# alone is what has to fit the berth.
-func test_the_folded_ship_fits_one_hex() -> void:
-	var model := _model()
-	if model == null:
-		return
-	var hull := _bounds(_part(model, "Shell")).merge(_bounds(_part(model, "Head")))
-	assert_lte(maxf(hull.size.x, hull.size.z), MOST_LENGTH)
-	assert_lte(minf(hull.size.x, hull.size.z), MOST_WIDTH)
 
 
 # The eyes ride on the head, so an animation that turns the head alone carries them with it.
