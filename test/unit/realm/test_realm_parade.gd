@@ -83,13 +83,6 @@ func test_pass_parade_announces_itself() -> void:
 	assert_signal_emitted(realm, "parade_passed")
 
 
-func test_the_debug_key_passes_a_parade() -> void:
-	var realm := await _realm()
-	_fed_shrine(realm, WEST)
-	_press(realm, &"debug_pass_parade")
-	assert_eq(_warden(realm).state, SpiritRecord.State.VISITING)
-
-
 func test_refill_restores_fruit_gifts_and_arrangements() -> void:
 	var realm := await _realm()
 	var plum := _moss_plum()

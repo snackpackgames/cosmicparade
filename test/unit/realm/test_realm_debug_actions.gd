@@ -15,13 +15,6 @@ func _realm() -> Realm:
 	return realm
 
 
-func test_pass_parade_runs_from_the_dispatch() -> void:
-	var realm := await _realm()
-	watch_signals(realm)
-	assert_true(realm.run_debug_action(&"debug_pass_parade"))
-	assert_signal_emitted(realm, "parade_passed")
-
-
 func test_grant_adherents_refreshes_the_balance() -> void:
 	var realm := await _realm()
 	var before := realm.balance.adherents
@@ -38,9 +31,9 @@ func test_a_non_tile_action_does_nothing_while_a_modal_is_open() -> void:
 	var realm := await _realm()
 	realm.open_roster()
 	assert_true(realm.is_modal_open())
-	watch_signals(realm)
-	assert_false(realm.run_debug_action(&"debug_pass_parade"))
-	assert_signal_not_emitted(realm, "parade_passed")
+	var before := realm.balance.adherents
+	assert_false(realm.run_debug_action(&"debug_grant_adherents"))
+	assert_eq(realm.balance.adherents, before)
 
 
 func test_a_tile_action_still_runs_while_a_modal_is_open() -> void:
@@ -61,9 +54,9 @@ func test_the_menu_is_shown_only_in_a_debug_build() -> void:
 
 func test_a_menu_button_runs_its_action() -> void:
 	var realm := await _realm()
-	watch_signals(realm)
-	realm.debug_menu.action_button(&"debug_pass_parade").pressed.emit()
-	assert_signal_emitted(realm, "parade_passed")
+	var before := realm.balance.adherents
+	realm.debug_menu.action_button(&"debug_grant_adherents").pressed.emit()
+	assert_eq(realm.balance.adherents, before + Swell.DEBUG_GRANT)
 
 
 func test_the_menu_lists_every_debug_action() -> void:

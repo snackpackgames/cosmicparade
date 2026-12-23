@@ -422,7 +422,7 @@ func refill_stock() -> void:
 ## One parade passes over the realm, in the tick's order: summons count down, every spirit is
 ## judged against the board as the player left it, offerings count down, and the boons that
 ## result are laid on the board. One ordered call and never a signal, because a signal's listeners
-## have no guaranteed order. The `=` debug key fires it until the Parade action exists.
+## have no guaranteed order. Coming home from a pageant fires it, through `come_home`.
 ## https://github.com/snackpackgames/cosmicparade/issues/251
 ## https://github.com/snackpackgames/cosmicparade/issues/274
 func pass_parade() -> ParadeReport:

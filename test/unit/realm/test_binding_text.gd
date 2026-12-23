@@ -5,13 +5,13 @@ var _saved_events: Array[InputEvent] = []
 
 
 func before_each() -> void:
-	_saved_events = InputMap.action_get_events(&"debug_pass_parade")
+	_saved_events = InputMap.action_get_events(&"debug_grant_adherents")
 
 
 func after_each() -> void:
-	InputMap.action_erase_events(&"debug_pass_parade")
+	InputMap.action_erase_events(&"debug_grant_adherents")
 	for event in _saved_events:
-		InputMap.action_add_event(&"debug_pass_parade", event)
+		InputMap.action_add_event(&"debug_grant_adherents", event)
 	if InputMap.has_action(&"test_unbound"):
 		InputMap.erase_action(&"test_unbound")
 
@@ -47,6 +47,6 @@ func test_an_unbound_action_says_so() -> void:
 
 
 func test_a_rebind_shows_up() -> void:
-	InputMap.action_erase_events(&"debug_pass_parade")
-	InputMap.action_add_event(&"debug_pass_parade", _key(KEY_P))
-	assert_eq(BindingText.for_action(&"debug_pass_parade"), "P")
+	InputMap.action_erase_events(&"debug_grant_adherents")
+	InputMap.action_add_event(&"debug_grant_adherents", _key(KEY_P))
+	assert_eq(BindingText.for_action(&"debug_grant_adherents"), "P")

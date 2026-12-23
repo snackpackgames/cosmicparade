@@ -14,36 +14,53 @@ var realm: Realm
 ## The parade running now, or null while the player is in the realm.
 var parade: Parade
 
+# True from Sail home until the realm is back, so a second press finds nothing to do.
+var _heading_home := false
+
 @onready var _fade: ColorRect = $Fade/Black
 
 
 func _ready() -> void:
 	realm = $Realm
 	_fade.color.a = 0.0
+	realm.sail_requested.connect(sail_out)
 
 
-## Leaves the realm for a parade on the first ground, with the bags marked to travel.
+## The ship sails out of sight, then the realm gives way to a parade on the first ground, with
+## the bags marked to travel. Ignored while the ship is already away.
 func sail_out() -> void:
+	if realm.sailing:
+		return
+	realm.sailing = true
+	await realm.board.mooring_node().sail_out()
 	await _fade_to(1.0)
 	remove_child(realm)
 	parade = PARADE_SCENE.instantiate()
 	parade.configure(
 		load(ParadeGround.FIRST_PATH), realm.cabinet.snapshot(), Realm.TILE_ROSTER, _seeded()
 	)
+	parade.finished.connect(sail_home)
 	add_child(parade)
 	await _fade_to(0.0)
 
 
-## Leaves the parade for the realm, which takes the result's rewards.
+## The parade gives way to the realm, the ship sails back in to its berth, and only then does the
+## realm take the result's rewards. Ignored with no parade running, or once already heading home.
 func sail_home(result: PageantResult) -> void:
+	if parade == null or _heading_home:
+		return
+	_heading_home = true
 	await _fade_to(1.0)
 	remove_child(parade)
 	parade.queue_free()
 	parade = null
 	add_child(realm)
 	realm.camera.make_current()
-	await _fade_to(0.0)
+	_fade_to(0.0)
+	await realm.board.mooring_node().sail_in()
 	realm.come_home(result.adherents(), result.materials())
+	realm.sailing = false
+	_heading_home = false
 
 
 # The pageant's one random number generator, seeded here and nowhere else.

@@ -38,7 +38,6 @@ const EXPECTED_DEBUG_ACTIONS := {
 	"debug_empty_vessel": KEY_8,
 	"debug_refill_stock": KEY_0,
 	"debug_raise_bond": KEY_MINUS,
-	"debug_pass_parade": KEY_EQUAL,
 	"debug_toggle_sails": KEY_BRACKETRIGHT,
 	"debug_toggle_menu": KEY_QUOTELEFT,
 }
@@ -317,3 +316,11 @@ func test_cursor_stepping_is_left_stick_only() -> void:
 			"realm_target_forward", "realm_target_back"]:
 		for event in ProjectSettings.get_setting("input/%s" % action)["events"]:
 			assert_false(event is InputEventKey, "%s should have no key" % action)
+
+
+func test_no_debug_action_is_declared_beyond_the_expected_ones() -> void:
+	for property in ProjectSettings.get_property_list():
+		var setting: String = property.name
+		if setting.begins_with("input/debug_"):
+			var action := setting.trim_prefix("input/")
+			assert_true(EXPECTED_DEBUG_ACTIONS.has(action), "%s is not expected" % action)
