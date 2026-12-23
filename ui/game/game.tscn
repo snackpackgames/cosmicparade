@@ -1,0 +1,21 @@
+[gd_scene format=3 uid="uid://cx5dnhiter8oh"]
+
+[ext_resource type="Script" path="res://ui/game/game.gd" id="1_game"]
+[ext_resource type="PackedScene" path="res://realm/realm.tscn" id="2_realm"]
+
+[node name="Game" type="Node"]
+script = ExtResource("1_game")
+
+[node name="Realm" parent="." instance=ExtResource("2_realm")]
+
+[node name="Fade" type="CanvasLayer" parent="."]
+layer = 100
+
+[node name="Black" type="ColorRect" parent="Fade"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0)
