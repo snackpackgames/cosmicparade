@@ -28,5 +28,5 @@ func test_play_sits_under_the_name_and_goes_to_the_game() -> void:
 	assert_eq(play.get_index(), title.get_node("Layout/GameName").get_index() + 1)
 	assert_true(play.pressed.is_connected(title.play), "pressing Play plays")
 	assert_true(ResourceLoader.exists(Title.GAME_SCENE))
-	var game: Node = autofree(load(Title.GAME_SCENE).instantiate())
+	var game: Node = add_child_autofree(load(Title.GAME_SCENE).instantiate())
 	assert_true(game is Game, "the scene Play goes to is the Game")
