@@ -105,6 +105,60 @@ func test_the_ship_faces_along_the_stem() -> void:
 		assert_almost_eq(heading, stem.normalized(), Vector3.ONE * 0.01, "turned %d" % steps)
 
 
+# Moored as it floats, sails folded and doubled, the ship lies over no pier hex but the far end its
+# berth touches, where its bow tucks under the deck; at every turn of the pier.
+# https://github.com/snackpackgames/cosmicparade/issues/299
+func test_the_moored_ship_clears_every_pier_hex_but_the_far_end() -> void:
+	var anchor := Vector2i(4, 4)
+	for steps in 6:
+		var pier := _pier(steps, anchor)
+		var board := _board()
+		board.set_layout(CORE, [] as Array[PlacedWing], null, pier)
+		var ship := board.mooring_node().ship()
+		assert_eq(ship.sail_open_amount(), 0.0, "turned %d, the sails are folded" % steps)
+		var footprint := _footprint(ship)
+		var berth := anchor + HexCoordinates.rotate(Mooring.SHIP_BERTH, steps)
+		for hex in pier.hexes():
+			if HexCoordinates.neighbors(berth).has(hex):
+				continue
+			var overlap := Geometry2D.intersect_polygons(footprint, _hexagon(hex))
+			assert_true(overlap.is_empty(), "turned %d, the ship lies over %s" % [steps, hex])
+
+
+# The ship's outline on the water: the box round every mesh but the wake, taken in the ship's own
+# frame so a turned ship is not bloated, then laid flat in world space.
+func _footprint(ship: Ship) -> PackedVector2Array:
+	var to_ship := ship.global_transform.affine_inverse()
+	var box := AABB()
+	var first := true
+	for mesh: MeshInstance3D in ship.find_children("*", "MeshInstance3D", true, false):
+		if mesh.name == &"Wake":
+			continue
+		var part := (to_ship * mesh.global_transform) * mesh.get_aabb()
+		box = part if first else box.merge(part)
+		first = false
+	var outline := PackedVector2Array()
+	for corner in [
+		Vector2(box.position.x, box.position.z),
+		Vector2(box.end.x, box.position.z),
+		Vector2(box.end.x, box.end.z),
+		Vector2(box.position.x, box.end.z),
+	]:
+		var world := ship.global_transform * Vector3(corner.x, 0.0, corner.y)
+		outline.append(Vector2(world.x, world.z))
+	return outline
+
+
+func _hexagon(hex: Vector2i) -> PackedVector2Array:
+	var center := HexCoordinates.center_of(hex)
+	var outline := PackedVector2Array()
+	for corner in 6:
+		var angle := deg_to_rad(60.0 * corner)
+		var reach := Vector2(cos(angle), sin(angle)) * HexCoordinates.CIRCUMRADIUS
+		outline.append(Vector2(center.x, center.z) + reach)
+	return outline
+
+
 func test_the_attach_rule_follows_the_geometry() -> void:
 	var geometry := RealmGeometry.new()
 	geometry.moor(PIER, RealmGeometry.MOORING_START_STEPS, RealmGeometry.MOORING_START_ANCHOR)
