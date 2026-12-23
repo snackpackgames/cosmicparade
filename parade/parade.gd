@@ -30,6 +30,8 @@ var _rng: RandomNumberGenerator
 var _held_index := -1
 # True while a skip lands the rest of a log, so nothing animates over it.
 var _skipping := false
+# True once Sail home is heard, so a second press finishes nothing.
+var _sailed := false
 
 @onready var ground_view: GroundView = $GroundView
 @onready var cursor: HexCursor = $HexCursor
@@ -37,6 +39,7 @@ var _skipping := false
 @onready var camera: Camera3D = $Camera3D
 @onready var log_player: LogPlayer = $LogPlayer
 @onready var sidebar: ParadeSidebar = $HUD/ParadeSidebar
+@onready var results: PageantResults = $HUD/PageantResults
 
 
 ## Called before `add_child`.
@@ -69,6 +72,7 @@ func _ready() -> void:
 	sidebar.tile_chosen.connect(lift)
 	sidebar.pass_pressed.connect(_take_turn.bind(pageant.pass_turn))
 	sidebar.withdraw_pressed.connect(_take_turn.bind(pageant.withdraw))
+	results.sail_home.connect(_sail_home)
 
 
 ## Takes drawn tile `drawn_index` in hand at the targeted hex. False when there is no such tile,
@@ -94,6 +98,8 @@ func act(log: Array[PageantEvent]) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if results.is_open():
+		return
 	# While a log plays, the press only finishes it: it never also places or lifts.
 	if log_player.is_playing() and event.is_action_pressed("realm_lift_or_place"):
 		get_viewport().set_input_as_handled()
@@ -125,6 +131,15 @@ func _on_log_done() -> void:
 	sidebar.refresh()
 	sidebar.set_enabled(true)
 	_inspect_at(cursor.targeted_hex)
+	if pageant.phase == Pageant.Phase.ENDED:
+		results.open(pageant.result)
+
+
+func _sail_home() -> void:
+	if _sailed:
+		return
+	_sailed = true
+	finished.emit(pageant.result)
 
 
 func _choose_bag(index: int) -> void:
