@@ -20,6 +20,8 @@ const SHIP_HEIGHT := -0.25
 const SHIP_SCALE := 2.0
 ## How long the ship takes to fade out when its pier is lifted, and back in when it is set down.
 ## The posts and their puddles fade with it.
+## How far along its heading the ship glides when it sails out.
+const SAIL_DISTANCE := 12.0
 const SHIP_FADE_SECONDS := 0.3
 ## The posts the deck stands on, one per corner of the pier that the rock does not already hold
 ## up, each reaching the board's base and standing in a cosmic puddle there, or the rock top where
@@ -40,7 +42,12 @@ var mooring: PlacedWing
 ## pier's edges are one material.
 var post_material: Material
 
+## How long the sails take to open, and then the glide along the ship's heading, each way. Zero
+## skips both, which is how the tests run it.
+var sail_seconds := 2.5
+
 var _drawn_anchor: Vector2i
+var _berth_position := Vector3.ZERO
 # Per-carry state, reset by `begin_carry`.
 var _state: RealmState
 var _origin_anchor := Vector2i.ZERO
@@ -69,6 +76,7 @@ func configure(placed: PlacedWing) -> void:
 		+ Vector3(0.0, SHIP_HEIGHT, 0.0)
 	)
 	var along := HexCoordinates.center_of(HexCoordinates.rotate(Vector2i(0, 1), placed.steps))
+	_berth_position = moored.position
 	moored.rotation = Vector3(0.0, atan2(along.x, along.z), 0.0)
 	moored.scale = Vector3.ONE * SHIP_SCALE
 
@@ -76,6 +84,40 @@ func configure(placed: PlacedWing) -> void:
 ## The ship moored at the berth.
 func ship() -> Ship:
 	return $Ship
+
+
+## Opens the sails, then glides the ship out along its own heading while it fades.
+func sail_out() -> void:
+	var moored := ship()
+	moored.depart()
+	if sail_seconds > 0.0:
+		await get_tree().create_timer(sail_seconds).timeout
+	await _glide(_away_position(), 0.0)
+
+
+## The reverse: the ship glides back in from the open water and folds its sails at the berth.
+func sail_in() -> void:
+	var moored := ship()
+	moored.position = _away_position()
+	moored.set_shown(0.0)
+	await _glide(_berth_position, 1.0)
+	moored.return_to_berth()
+
+
+func _away_position() -> Vector3:
+	return _berth_position + ship().basis.z.normalized() * SAIL_DISTANCE
+
+
+func _glide(target: Vector3, shown: float) -> void:
+	var moored := ship()
+	if sail_seconds <= 0.0:
+		moored.position = target
+		moored.set_shown(shown)
+		return
+	var tween := create_tween().set_parallel()
+	tween.tween_property(moored, "position", target, sail_seconds)
+	tween.tween_method(moored.set_shown, moored.shown(), shown, sail_seconds)
+	await tween.finished
 
 
 ## Where the node stands, as against where the pier now says it belongs.

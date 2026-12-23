@@ -22,6 +22,10 @@ const UNFURL_SECONDS := 1.6
 const FOLDED_SCALE := 0.25
 const UNFURL := &"unfurl"
 
+## The physics layer the ship's pick body sits on, `ship` in `project.godot`: bit 4, value 8.
+const PICK_MASK := 8
+const PICK_RAY_LENGTH := 1000.0
+
 var _time := 0.0
 var _shown := 1.0
 # Where the sails rest once the animation stops (the player then has no position to read), and
@@ -69,9 +73,11 @@ func depart() -> void:
 
 ## Folds the sails, from wherever they are; a ship already folded stays folded.
 func return_to_berth() -> void:
-	if is_zero_approx(sail_open_amount()):
-		return
 	_sails_heading = 0.0
+	if is_zero_approx(sail_open_amount()):
+		_sails().stop()
+		_sails_rest = 0.0
+		return
 	# `play_backwards` from the current position, never from the end: a ship still opening folds
 	# back from where its sails have reached.
 	_sails().play_backwards(UNFURL)
@@ -100,10 +106,22 @@ func set_shown(amount: float) -> void:
 	for mesh: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
 		mesh.transparency = 1.0 - amount
 		mesh.visible = amount > 0.0
+	$Pick/Shape.disabled = amount <= 0.0
 
 
 func shown() -> float:
 	return _shown
+
+
+## Whether the pointer's ray hits the moored ship's hull; never while the ship is gone.
+func is_under_pointer(camera: Camera3D, screen_point: Vector2) -> bool:
+	var origin := camera.project_ray_origin(screen_point)
+	var query := PhysicsRayQueryParameters3D.create(
+		origin, origin + camera.project_ray_normal(screen_point) * PICK_RAY_LENGTH
+	)
+	query.collision_mask = PICK_MASK
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	return not hit.is_empty() and hit["collider"] == $Pick
 
 
 func _on_sails_finished(_animation: StringName) -> void:

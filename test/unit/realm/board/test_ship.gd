@@ -268,3 +268,29 @@ func test_the_wake_shader_hull_follows_the_wake_node() -> void:
 	add_child_autofree(ship)
 	var material: ShaderMaterial = wake.material_override
 	assert_eq(material.get_shader_parameter(&"hull"), Vector2(-0.3, 1.1))
+
+
+func test_the_pick_body_is_on_the_ship_layer_and_masks_nothing() -> void:
+	var pick: StaticBody3D = _ship().get_node("Pick")
+	assert_eq(pick.collision_layer, 1 << 3)
+	assert_eq(pick.collision_mask, 0)
+
+
+func _camera_above(ship: Ship, offset_x: float) -> Camera3D:
+	var camera := Camera3D.new()
+	add_child_autofree(camera)
+	camera.global_position = ship.global_position + Vector3(offset_x, 10.0, 0.0)
+	camera.look_at(ship.global_position + Vector3(offset_x, 0.0, 0.0), Vector3.FORWARD)
+	return camera
+
+
+func test_a_pointer_over_the_hull_is_under_the_ship_and_one_beside_it_is_not() -> void:
+	var ship := _ship()
+	await wait_physics_frames(2)
+	var over := _camera_above(ship, 0.0)
+	assert_true(ship.is_under_pointer(over, get_viewport().get_visible_rect().size / 2.0))
+	var beside := _camera_above(ship, 6.0)
+	assert_false(ship.is_under_pointer(beside, get_viewport().get_visible_rect().size / 2.0))
+	ship.set_shown(0.0)
+	await wait_physics_frames(2)
+	assert_false(ship.is_under_pointer(over, get_viewport().get_visible_rect().size / 2.0))

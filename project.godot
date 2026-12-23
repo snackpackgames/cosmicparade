@@ -235,6 +235,7 @@ debug_toggle_menu={
 3d_physics/layer_1="realm_space"
 3d_physics/layer_2="furniture"
 3d_physics/layer_3="fixture"
+3d_physics/layer_4="ship"
 3d_physics/layer_9="biome_ground"
 3d_physics/layer_10="terrain_feature"
 3d_physics/layer_17="spirit"

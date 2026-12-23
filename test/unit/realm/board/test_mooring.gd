@@ -282,3 +282,38 @@ func test_a_rock_as_high_as_the_deck_underside_still_holds_it() -> void:
 	var rock_corners := _corners(rock)
 	for post in node.posts():
 		assert_false(rock_corners.has(_key(post.global_position)), "no post at the rock")
+
+
+func _moored_ship() -> Mooring:
+	var board := _board()
+	board.set_layout(CORE, [] as Array[PlacedWing], null, _pier())
+	var node := board.mooring_node()
+	node.sail_seconds = 0.0
+	return node
+
+
+func test_sailing_out_takes_the_ship_off_its_berth_and_hides_it() -> void:
+	var node := _moored_ship()
+	var berth := node.ship().position
+	await node.sail_out()
+	assert_gt(node.ship().position.distance_to(berth), 10.0)
+	assert_eq(node.ship().shown(), 0.0)
+	assert_true(node.ship().is_departing(), "the sails are open")
+
+
+func test_sailing_in_returns_the_ship_to_the_exact_berth() -> void:
+	var node := _moored_ship()
+	var berth := node.ship().position
+	await node.sail_out()
+	await node.sail_in()
+	assert_eq(node.ship().position, berth)
+	assert_eq(node.ship().shown(), 1.0)
+	assert_false(node.ship().is_departing(), "the sails fold")
+
+
+func test_the_ship_glides_out_along_its_own_heading() -> void:
+	var node := _moored_ship()
+	var berth := node.ship().position
+	await node.sail_out()
+	var gone := (node.ship().position - berth).normalized()
+	assert_almost_eq(gone, node.ship().basis.z.normalized(), Vector3.ONE * 0.001)
