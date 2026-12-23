@@ -22,6 +22,8 @@ signal nothing_satisfies(criteria: Array[PlacementCriterion])
 ## Emitted once a parade has passed and the board shows its boons.
 ## https://github.com/snackpackgames/cosmicparade/issues/274
 signal parade_passed
+## Emitted when the player presses Set sail on the panel. The trip itself is the Game root's.
+signal sail_requested
 
 const STOCK_SHRINE := preload("res://data/realm/shrine/plain_shrine.tres")
 const ALTAR := preload("res://data/realm/altar/altar.tres")
@@ -34,7 +36,6 @@ const SHRINES_STANDING := "%d/%d standing"
 const PIER := preload("res://data/realm/wing_shape/mooring_pier.tres")
 const MOORING_FIXTURE := preload("res://data/realm/mooring/mooring_fixture.tres")
 const MOORING := preload("res://realm/board/mooring.tscn")
-const NO_PARADE_YET := "No parade grounds charted yet"
 const INFLUENCE_EFFECTS := preload("res://data/realm/influence_effect_table/board.tres")
 ## The placeholder tile roster and bag rules the realm's tile state is built from.
 ## https://github.com/snackpackgames/cosmicparade/issues/240
@@ -59,6 +60,9 @@ const WING_SHAPES: Array[WingShape] = [
 ]
 
 var state := RealmState.new(RealmGeometry.new())
+## Whether the ship is away, which counts as modal. Whoever runs the departure sets it, and clears
+## it when the ship is home.
+var sailing := false
 ## The realm owns its wallet and the Swell that spends it; nothing global does.
 ## https://github.com/snackpackgames/cosmicparade/issues/76
 var balance := AdherentBalance.new()
@@ -129,6 +133,8 @@ var _offerings: ShrineOfferings
 @onready var flight_layer: Control = %FlightLayer
 @onready var inventory: Inventory = %Inventory
 @onready var away_card: AwayCard = %AwayCard
+@onready var sail_panel: SailPanel = %SailPanel
+@onready var parade_button: Button = %ParadeButton
 
 
 func _ready() -> void:
@@ -155,15 +161,15 @@ func _ready() -> void:
 	register_ring_action(&"fire", "Fire", _open_workbench.bind(&"fire"))
 	register_ring_action(&"lustre", "Lustre", _open_workbench.bind(&"lustre"))
 	register_ring_action(&"carry", "Carry", _carry_from_ring)
-	register_ring_action(
-		&"parade", "Parade", _no_parade_yet, func(_piece: BoardPiece) -> String: return NO_PARADE_YET
-	)
+	register_ring_action(&"parade", "Parade", _open_sail_panel_from_ring)
 	register_ring_action(&"offer", "Offer", _offerings.open_picker)
 	register_ring_action(&"pull_out", "Pull out", pull_out_offering, _offerings.pull_out_refusal)
 	register_ring_action(&"bags", "Bags", _open_cabinet_screen)
 	register_ring_action(&"move", "Move", _move_from_ring)
 	summon_picker.chosen.connect(summon)
 	spirits_button.pressed.connect(open_roster)
+	parade_button.pressed.connect(open_sail_panel)
+	sail_panel.set_sail.connect(sail_requested.emit)
 	inventory.bind(storeroom, lift_refusal, standing_text)
 	inventory.lift_requested.connect(pick_from_inventory)
 	cabinet.changed.connect(_on_cabinet_changed)
@@ -538,6 +544,8 @@ func is_modal_open() -> bool:
 		or workbench.is_open()
 		or cabinet_screen.is_open()
 		or fruit_picker.is_open()
+		or sail_panel.is_open()
+		or sailing
 		or _spirits.is_open()
 		or inventory.is_menu_open()
 	)
@@ -573,10 +581,23 @@ func _redraw_after_offering() -> void:
 	_refresh_view()
 
 
-# Parade is M5's: the verb is offered so the ring reads the same now as it will then, and its
-# refusal says why it can't be chosen yet.
-func _no_parade_yet(_piece: BoardPiece) -> void:
-	pass
+func _open_sail_panel_from_ring(_piece: BoardPiece) -> void:
+	open_sail_panel()
+
+
+## Opens the sail panel on the bags that can travel, read as they stand now. Inert while carrying,
+## while a modal has the player's attention, and while the ship is already away.
+func open_sail_panel() -> void:
+	if carry.is_carrying() or sailing:
+		return
+	sail_panel.open(cabinet.snapshot())
+
+
+func _ship_under_pointer() -> bool:
+	var mooring_node := board.mooring_node()
+	if _mouse_point == null or mooring_node == null:
+		return false
+	return mooring_node.ship().is_under_pointer(camera, _mouse_point)
 
 
 # Bags opens the cabinet screen on its Bags tab.
@@ -620,6 +641,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("realm_lift_or_place"):
 		if carry.is_carrying():
 			carry.place()
+		elif _ship_under_pointer():
+			open_sail_panel()
 		elif not select_spirit_at_cursor() and not open_ring_under_cursor():
 			lift_under_cursor()
 	elif event.is_action_pressed("realm_cancel"):

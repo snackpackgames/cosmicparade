@@ -1,6 +1,6 @@
 extends GutTest
 ## Every realm starts with the Shipyard Mooring: a pier kept clear by its fixture, whose ring offers
-## Parade (disabled), Bags and Move.
+## Parade, Bags and Move.
 
 const REALM_SCENE := preload("res://realm/realm.tscn")
 const START_HEXES: Array[Vector2i] = [
@@ -62,13 +62,14 @@ func test_selecting_a_pier_hex_opens_parade_bags_and_move() -> void:
 	assert_eq(_labels(realm), ["Parade", "Bags", "Move"] as Array[String])
 
 
-func test_parade_shows_disabled_with_its_reason() -> void:
+func test_parade_opens_the_sail_panel() -> void:
 	var realm := await _realm()
 	realm.cursor.aim_at(Vector2i(6, -4))
 	realm.open_ring_under_cursor()
 	var parade := _ring_button(realm, "Parade")
-	assert_true(parade.disabled)
-	assert_eq(parade.tooltip_text, "No parade grounds charted yet")
+	assert_false(parade.disabled)
+	realm.action_ring.chosen.emit(&"parade")
+	assert_true(realm.sail_panel.is_open())
 	assert_false(_ring_button(realm, "Move").disabled)
 	assert_false(_ring_button(realm, "Bags").disabled)
 
