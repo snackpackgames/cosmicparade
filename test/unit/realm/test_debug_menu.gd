@@ -52,9 +52,9 @@ func test_the_toggle_key_collapses_and_expands() -> void:
 
 func test_each_action_gets_a_button_with_its_binding() -> void:
 	_show_actions()
-	var button := _menu.action_button(&"debug_pass_parade")
-	assert_string_contains(button.text, "Pass parade")
-	assert_string_contains(button.text, "[Equal]")
+	var button := _menu.action_button(&"debug_grant_adherents")
+	assert_string_contains(button.text, "Grant adherents")
+	assert_string_contains(button.text, "[7]")
 	assert_eq(_menu.get_node("%Actions").get_child_count(), RealmDebugActions.ALL.size())
 
 

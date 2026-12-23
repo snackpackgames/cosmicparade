@@ -5,11 +5,21 @@ extends Control
 ## Replaced by the real title screen. Until there is 3D geometry, the
 ## environment line below is the only thing that would reveal a degraded boot.
 
+## The scene Play goes to.
+const GAME_SCENE := "res://ui/game/game.tscn"
+
 @onready var _environment_line: Label = %EnvironmentLine
+@onready var _play: Button = %Play
 
 
 func _ready() -> void:
 	_environment_line.text = _describe_environment()
+	_play.pressed.connect(play)
+	_play.grab_focus()
+
+
+func play() -> void:
+	get_tree().change_scene_to_file(GAME_SCENE)
 
 
 ## Reads the live environment rather than ProjectSettings. Godot's

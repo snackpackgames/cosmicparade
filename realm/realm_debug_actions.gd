@@ -8,9 +8,10 @@ extends RefCounted
 ## the wing under the cursor, `3` cycles which figure a wing Swell will hand over, `5` buys a ring
 ## Swell, `7` grants adherents, `8` empties the vessel of the shrine under the cursor, `0` refills
 ## the tile material stock, the fruit, gifts, arrangements and the Storeroom, `-` raises the
-## selected spirit's bond one tier, `=` passes a parade and `]` opens or folds the moored ship's
-## sails. `4`, `6` and `9` lifted pieces before the Storeroom did; the Inventory lifts now, and
-## those keys are left unbound so the others keep their numbers.
+## selected spirit's bond one tier and `]` opens or folds the moored ship's sails. `4`, `6` and `9`
+## lifted pieces before the Storeroom did; the Inventory lifts now, and those keys are left unbound
+## so the others keep their numbers. `=` passed a parade until sailing to one did, and is left
+## unbound too.
 ## https://github.com/snackpackgames/cosmicparade/issues/329
 ##
 ## They are on digits and not function keys because **F5 to F8 are the Godot editor's own run
@@ -20,11 +21,11 @@ extends RefCounted
 ## never passes it on. Every affordance is a declared InputMap action, which is what puts its
 ## binding under `test_project_settings.gd`.
 
-## In key order: `1` to `0`, then `-`, `=` and `]`.
+## In key order: `1` to `0`, then `-` and `]`.
 const ALL: Array[StringName] = [
 	&"debug_begin_wing_swell", &"debug_lift_wing", &"debug_cycle_wing_figure",
 	&"debug_take_ring", &"debug_grant_adherents", &"debug_empty_vessel",
-	&"debug_refill_stock", &"debug_raise_bond", &"debug_pass_parade", &"debug_toggle_sails",
+	&"debug_refill_stock", &"debug_raise_bond", &"debug_toggle_sails",
 ]
 ## The tile actions work over an open modal, which is where their effect is seen; the rest do not.
 const TILE: Array[StringName] = [&"debug_refill_stock", &"debug_raise_bond", &"debug_toggle_sails"]
@@ -73,8 +74,6 @@ func run(action: StringName) -> bool:
 			_realm.refill_stock()
 		&"debug_raise_bond":
 			_realm.raise_bond()
-		&"debug_pass_parade":
-			_realm.pass_parade()
 		&"debug_toggle_sails":
 			_realm.toggle_sails()
 	return true
