@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://d0ck3kj7ayc8v" path="res://common/carry/carry.gd" id="4_carry"]
 [ext_resource type="PackedScene" path="res://ui/parade_sidebar/parade_sidebar.tscn" id="6_sidebar"]
 [ext_resource type="Script" path="res://parade/view/log_player.gd" id="5_log"]
+[ext_resource type="PackedScene" path="res://ui/pageant_results/pageant_results.tscn" id="7_results"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
@@ -53,3 +54,5 @@ environment = SubResource("Environment_1")
 [node name="HUD" type="CanvasLayer" parent="."]
 
 [node name="ParadeSidebar" parent="HUD" instance=ExtResource("6_sidebar")]
+
+[node name="PageantResults" parent="HUD" instance=ExtResource("7_results")]

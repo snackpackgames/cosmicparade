@@ -210,3 +210,30 @@ func test_landing_picks_a_bag_then_an_objective() -> void:
 	parade.sidebar.choices()[0].pressed.emit()
 	assert_eq(parade.pageant.phase, Pageant.Phase.TURN)
 	assert_eq(parade.sidebar.rows().size(), 3)
+
+
+func test_the_results_open_only_after_the_last_of_the_log() -> void:
+	var parade := _parade()
+	while parade.pageant.round_number < parade.pageant.ground.round_limit:
+		parade.sidebar.pass_button.pressed.emit()
+	assert_false(parade.results.is_open())
+	parade.log_player.beat = 0.25
+	var free: Array[Vector2i] = parade.pageant.board.hexes.filter(parade.pageant.can_place)
+	parade.act(parade.pageant.place(0, free[0]))
+	assert_eq(parade.pageant.phase, Pageant.Phase.ENDED)
+	assert_true(parade.log_player.is_playing(), "the last placement takes beats")
+	assert_false(parade.results.is_open(), "the ending still plays out")
+	parade.log_player.finish()
+	assert_true(parade.results.is_open())
+	assert_eq(parade.results.lines()[0], "The rounds ran out")
+
+
+func test_sail_home_finishes_with_the_result_once() -> void:
+	var parade := _parade()
+	var heard: Array[PageantResult] = []
+	parade.finished.connect(func(result: PageantResult) -> void: heard.append(result))
+	parade.sidebar.withdraw_button.pressed.emit()
+	parade.results.finish()
+	parade.results.sail_home.emit()
+	parade.results.sail_home.emit()
+	assert_eq(heard, [parade.pageant.result] as Array[PageantResult])
