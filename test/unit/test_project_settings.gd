@@ -14,6 +14,7 @@ const EXPECTED_LAYER_NAMES := {
 	1: "realm_space",
 	2: "furniture",
 	3: "fixture",
+	4: "ship",
 	9: "biome_ground",
 	10: "terrain_feature",
 	17: "spirit",

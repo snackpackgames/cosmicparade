@@ -10,6 +10,7 @@ unclaimed.
 | 1 | `realm_space` | realm | Each hex space of the realm board | — (passive target) |
 | 2 | `furniture` | realm | Furniture volumes (`adr/0001`) | `realm_space`, `furniture`, `fixture` |
 | 3 | `fixture` | realm | Shrines and the Altar | `realm_space`, `fixture` |
+| 4 | `ship` | realm | The moored ship, so a pointer can pick it | — (passive target) |
 | 9 | `biome_ground` | terrain | An interior hex's own `HexSpace` body, beside `realm_space` (`adr/0021`) | — (passive target) |
 | 10 | `terrain_feature` | terrain | Each feature scene's `StaticBody3D` (authored shape) (`adr/0021`) | — (passive target) |
 | 17 | `spirit` | spirits | Roaming spirits | `biome_ground`, `terrain_feature` |
@@ -28,7 +29,7 @@ coordinates per domain — grid data, not `Area3D` volumes — because `adr/0008
 overlap interior and boundary as set and adjacency operations. Do not fill the gap with
 an ad-hoc bit; the "many simultaneous overlaps" constraint applies to the grid data
 structure, not to physics. Pointer and camera picking also get no bit: build the query's
-`collision_mask` per context (realm: `realm_space | furniture | fixture | spirit`;
+`collision_mask` per context (realm: `realm_space | furniture | fixture | spirit`, and `ship` for the moored ship;
 parade ground: `parade_space | tile`).
 
 Godot gives 3D physics its own 32 layers, independent of the 2D set. `Area3D`,
